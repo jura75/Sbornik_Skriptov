@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TW Custom Tactical Hub (30 Links, 2 Columns)
 // @namespace    https://www.innogames.com/
-// @version      2.1
+// @version      2.2
 // @match        https://*.tribalwars.net/game.php*
 // @match        https://*.voynamisli.ru/game.php*
 // @match        https://*.plemiona.pl/game.php*
@@ -24,14 +24,12 @@
         else if (i === 3) defaultLinks['script3'] = "https://raw.githack.com/jura75/tw-snipe-planner/main/tw-snipe-planner.js";
         else if (i === 4) defaultLinks['script4'] = "https://raw.githack.com/jura75/tw-custom-hub-panel/main/tw-custom-hub-panel.js";
         else if (i === 5) defaultLinks['script5'] = "https://raw.githack.com/jura75/Sbornik_Skriptov/refs/heads/main/AvtoMassPisem.js"; 
-        else if (i === 6) defaultLinks['script5'] = "https://raw.githack.com/jura75/Sbornik_Skriptov/refs/heads/main/Massfeyk.js"; 
+        else if (i === 6) defaultLinks['script6'] = "https://raw.githack.com/jura75/Sbornik_Skriptov/refs/heads/main/Massfeyk.js"; 
         else defaultLinks['script' + i] = "";
     }
 
-    // Если ты уже сохранял настройки, сбросим старый кэш localStorage или перезапишем
+    // Загружаем сохраненные данные из памяти (принудительную очистку 5-го слота убрали)
     let scriptLinks = JSON.parse(localStorage.getItem('twHubLinks30') || JSON.stringify(defaultLinks));
-    // Принудительно очищаем 5-й слот в текущей сессии памяти, если там остался старый текст
-    scriptLinks['script5'] = ""; 
 
     let panel = document.createElement('div');
     panel.id = 'tw-custom-hub-panel';
@@ -48,7 +46,7 @@
     let inputsHTML = '';
 
     for (let i = 1; i <= 30; i++) {
-        let name = (i === 1) ? "Сканер-Планировщик" : (i === 2) ? "Казуал / 20:1 Сканер" : (i === 3) ? "Мульти-Планер" : (i === 4) ? "Верстак" : (i === 5) ? "Масс-Рассылка-Писем" : (i === 6) ? "ФейкПисьма" :`Скрипт ${i}`;
+        let name = (i === 1) ? "Сканер-Планировщик" : (i === 2) ? "Казуал / 20:1 Сканер" : (i === 3) ? "Мульти-Планер" : (i === 4) ? "Верстак" : (i === 5) ? "Масс-Рассылка-Писем" : (i === 6) ? "ФейкПисьма" : `Скрипт ${i}`;
         
         buttonsHTML += `
             <button class="tw-hub-btn" data-target="script${i}" style="background: #3b2812; border: 1px solid #7d510f; color: #f4e4bc; padding: 6px 8px; text-align: left; font-size: 10px; font-weight: bold; cursor: pointer; border-radius: 3px; display: flex; align-items: center; justify-content: space-between; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
@@ -73,7 +71,7 @@
         
         <div style="padding: 10px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; flex-grow: 1;">
             <div style="font-size: 10px; color: #c8b188; border-bottom: 1px dashed #5a3b0c; padding-bottom: 4px;">
-                💡 Кликни на кнопку для запуска скрипта. Все 30 слотов распределены в две колонки. Слот #5 очищен.
+                💡 Кликни на кнопку для запуска скрипта. Все 30 слотов распределены в две колонки.
             </div>
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
@@ -92,8 +90,8 @@
         </div>
 
         <div style="background: #1a1006; padding: 5px 12px; font-size: 9px; color: #a98a5c; border-top: 1px solid #7d510f; display: flex; justify-content: space-between; flex-shrink: 0;">
-            <span>Статус: Слот #5 очищен</span>
-            <span>v2.1</span>
+            <span>Статус: Панель активна (v2.2)</span>
+            <span>v2.2</span>
         </div>
     `;
 
