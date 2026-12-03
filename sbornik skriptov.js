@@ -23,6 +23,7 @@
         if (i === 1) defaultLinks['script1'] = "https://raw.githack.com/jura75/Mega-Skanner-Plan-Builder/main/Mega-Skanner-Plan-Builder.js";
         else if (i === 2) defaultLinks['script2'] = "https://raw.githack.com/jura75/Skaner-KAZUAL-20-1/main/Skaner-KAZUAL-20-1.js";
         else if (i === 3) defaultLinks['script3'] = "https://raw.githack.com/jura75/tw-snipe-planner/main/tw-snipe-planner.js";
+       else if (i === 3) defaultLinks['script3'] = "https://raw.githack.com/jura75/tw-custom-hub-panel/main/tw-custom-hub-panel.js";
         else defaultLinks['script' + i] = "";
     }
 
