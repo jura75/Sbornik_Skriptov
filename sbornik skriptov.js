@@ -45,7 +45,7 @@
     let inputsHTML = '';
 
     for (let i = 1; i <= 30; i++) {
-        let name = (i === 1) ? "Сканер-Планировщик" : (i === 2) ? "Казуал / 20:1 Сканер" : (i === 3) ? "Снайп-планировщик" :(i === 4) ? "Верстак" : `Скрипт ${i}`;
+        let name = (i === 1) ? "Сканер-Планировщик" : (i === 2) ? "Казуал / 20:1 Сканер" : (i === 3) ? "Мульти-Планер" :(i === 4) ? "Верстак" : `Скрипт ${i}`;
         
         buttonsHTML += `
             <button class="tw-hub-btn" data-target="script${i}" style="background: #3b2812; border: 1px solid #7d510f; color: #f4e4bc; padding: 6px 8px; text-align: left; font-size: 10px; font-weight: bold; cursor: pointer; border-radius: 3px; display: flex; align-items: center; justify-content: space-between; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
