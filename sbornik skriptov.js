@@ -23,7 +23,7 @@
         else if (i === 2) defaultLinks['script2'] = "https://raw.githack.com/jura75/Skaner-KAZUAL-20-1/main/Skaner-KAZUAL-20-1.js";
         else if (i === 3) defaultLinks['script3'] = "https://raw.githack.com/jura75/tw-snipe-planner/main/tw-snipe-planner.js";
         else if (i === 4) defaultLinks['script4'] = "https://raw.githack.com/jura75/tw-custom-hub-panel/main/tw-custom-hub-panel.js";
-        else if (i === 5) defaultLinks['script5'] = ""; // Очищено по умолчанию
+        else if (i === 5) defaultLinks['script5'] = "https://raw.githack.com/jura75/Sbornik_Skriptov/refs/heads/main/AvtoMassPisem.js"; 
         else defaultLinks['script' + i] = "";
     }
 
@@ -47,7 +47,7 @@
     let inputsHTML = '';
 
     for (let i = 1; i <= 30; i++) {
-        let name = (i === 1) ? "Сканер-Планировщик" : (i === 2) ? "Казуал / 20:1 Сканер" : (i === 3) ? "Мульти-Планер" : (i === 4) ? "Верстак" : (i === 5) ? "Скрипт 5 (Пусто)" : `Скрипт ${i}`;
+        let name = (i === 1) ? "Сканер-Планировщик" : (i === 2) ? "Казуал / 20:1 Сканер" : (i === 3) ? "Мульти-Планер" : (i === 4) ? "Верстак" : (i === 5) ? "Масс-Рассылка-Писем" : `Скрипт ${i}`;
         
         buttonsHTML += `
             <button class="tw-hub-btn" data-target="script${i}" style="background: #3b2812; border: 1px solid #7d510f; color: #f4e4bc; padding: 6px 8px; text-align: left; font-size: 10px; font-weight: bold; cursor: pointer; border-radius: 3px; display: flex; align-items: center; justify-content: space-between; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
