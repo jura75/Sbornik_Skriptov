@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TW Custom Tactical Hub (30 Links, 2 Columns)
 // @namespace    https://www.innogames.com/
-// @version      2.3
+// @version      2.4
 // @match        https://*.tribalwars.net/game.php*
 // @match        https://*.voynamisli.ru/game.php*
 // @match        https://*.plemiona.pl/game.php*
@@ -25,15 +25,484 @@
         else if (i === 4) defaultLinks['script4'] = "https://raw.githack.com/jura75/tw-custom-hub-panel/main/tw-custom-hub-panel.js";
         else if (i === 5) defaultLinks['script5'] = "https://raw.githack.com/jura75/Sbornik_Skriptov/refs/heads/main/AvtoMassPisem.js";
         else if (i === 6) defaultLinks['script6'] = "https://raw.githack.com/jura75/Sbornik_Skriptov/refs/heads/main/Massfeyk.js";
-        else if (i === 7) defaultLinks['script7'] = "https://raw.githubusercontent.com/jura75/Srez-Otmenoy/refs/heads/main/Srez-Otmenoy.js";
         else defaultLinks['script' + i] = "";
     }
 
-    // Загружаем сохранённые данные из памяти и подставляем ссылку для #7, если она ещё не задана
     let scriptLinks = JSON.parse(localStorage.getItem('twHubLinks30') || JSON.stringify(defaultLinks));
-    if (!scriptLinks['script7']) {
-        scriptLinks['script7'] = defaultLinks['script7'];
-        localStorage.setItem('twHubLinks30', JSON.stringify(scriptLinks));
+
+    function runEmbeddedSrezOtmenoy() {
+        if (typeof game_data === 'undefined' || game_data.screen !== 'place') {
+            alert("Ошибка: Скрипт нужно запускать на площади!");
+            return;
+        }
+
+        const STORAGE_LAUNCH_MS = "tw_sniper_launch_ms";
+        const STORAGE_SEND_TARGET_DT = "tw_sniper_send_target_dt";
+        const STORAGE_ENEMY_ARRIVAL_DT = "tw_sniper_enemy_arrival_dt";
+        const STORAGE_HOUR_OFFSET = "tw_sniper_hour_offset";
+        const STORAGE_STAGE1_ARMED = "tw_sniper_stage1_armed";
+
+        function pad2(n) {
+            return String(n).padStart(2, "0");
+        }
+
+        function pad3(n) {
+            return String(n).padStart(3, "0");
+        }
+
+        function getDomServerBaseMs() {
+            let baseMs = null;
+            if (typeof Timing !== "undefined" && typeof Timing.getCurrentServerTime === "function") {
+                const tVal = Number(Timing.getCurrentServerTime());
+                if (!isNaN(tVal) && tVal > 0) baseMs = tVal;
+            }
+
+            const timeEl = document.getElementById("serverTime");
+            const dateEl = document.getElementById("serverDate");
+            if (timeEl && timeEl.textContent) {
+                const tm = timeEl.textContent.trim().match(/^(\d{1,2}):(\d{2}):(\d{2})(?:[.:](\d{1,3}))?$/);
+                if (tm) {
+                    const hh = parseInt(tm[1], 10);
+                    const mm = parseInt(tm[2], 10);
+                    const ss = parseInt(tm[3], 10);
+                    const ms = tm[4] ? parseInt(tm[4].padEnd(3, "0").slice(0, 3), 10) : null;
+
+                    let day, month, year;
+                    const dm = (dateEl && dateEl.textContent ? dateEl.textContent.trim() : "").match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})$/);
+                    if (dm) {
+                        day = parseInt(dm[1], 10);
+                        month = parseInt(dm[2], 10) - 1;
+                        year = parseInt(dm[3], 10);
+                        if (year < 100) year += 2000;
+                    } else {
+                        const ref = new Date(baseMs || Date.now());
+                        day = ref.getDate();
+                        month = ref.getMonth();
+                        year = ref.getFullYear();
+                    }
+
+                    const curMs = (ms !== null) ? ms : (baseMs ? new Date(baseMs).getMilliseconds() : new Date().getMilliseconds());
+                    return new Date(year, month, day, hh, mm, ss, curMs).getTime();
+                }
+            }
+
+            if (baseMs !== null) return baseMs;
+            if (typeof Timing !== "undefined" && typeof Timing.server_time_diff !== "undefined") {
+                return Date.now() + Number(Timing.server_time_diff);
+            }
+            return Date.now();
+        }
+
+        let serverAnchorMs = getDomServerBaseMs();
+        let realAnchorMs = Date.now();
+        let hourOffset = parseInt(localStorage.getItem(STORAGE_HOUR_OFFSET) || "0", 10) || 0;
+        let launchTimestamp = parseInt(localStorage.getItem(STORAGE_LAUNCH_MS) || "0", 10) || 0;
+        let stage1Armed = localStorage.getItem(STORAGE_STAGE1_ARMED) === "true";
+        let stage1Submitted = false;
+
+        let selectedRow = null;
+        let autoCancelTriggered = false;
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const isConfirmPage = urlParams.get("try") === "confirm";
+
+        function syncServerClockAnchor() {
+            serverAnchorMs = getDomServerBaseMs();
+            realAnchorMs = Date.now();
+        }
+
+        function getServerNowMs() {
+            const elapsed = Date.now() - realAnchorMs;
+            return serverAnchorMs + elapsed + (hourOffset * 3600000);
+        }
+
+        function formatDateTimeMs(ms) {
+            const d = new Date(ms);
+            return `${pad2(d.getDate())}.${pad2(d.getMonth() + 1)}.${d.getFullYear()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}.${pad3(d.getMilliseconds())}`;
+        }
+
+        function getDefaultSendStr() {
+            const base = new Date(getServerNowMs() + 10000);
+            return `${pad2(base.getDate())}.${pad2(base.getMonth() + 1)}.${base.getFullYear()} ${pad2(base.getHours())}:${pad2(base.getMinutes())}:${pad2(base.getSeconds())}.500`;
+        }
+
+        function getDefaultEnemyStr() {
+            const base = new Date(getServerNowMs() + 120000);
+            return `${pad2(base.getDate())}.${pad2(base.getMonth() + 1)}.${base.getFullYear()} ${pad2(base.getHours())}:${pad2(base.getMinutes())}:${pad2(base.getSeconds())}.150`;
+        }
+
+        function parseDateTimeMs(str) {
+            if (!str) return NaN;
+            const m = str.trim().match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})\s+(\d{1,2}):(\d{1,2}):(\d{1,2})(?:[.:](\d{1,3}))?$/);
+            if (!m) return NaN;
+            const day = parseInt(m[1], 10);
+            const month = parseInt(m[2], 10) - 1;
+            const year = parseInt(m[3], 10);
+            const hour = parseInt(m[4], 10);
+            const minute = parseInt(m[5], 10);
+            const second = parseInt(m[6], 10);
+            const millis = m[7] ? parseInt(m[7].padEnd(3, "0").slice(0, 3), 10) : 0;
+            return new Date(year, month, day, hour, minute, second, millis).getTime();
+        }
+
+        function findConfirmSubmitButton() {
+            return document.getElementById("troop_confirm_submit") ||
+                document.getElementById("troop_confirm_go") ||
+                document.querySelector(".btn-attack") ||
+                document.querySelector(".btn-support") ||
+                document.querySelector("button[type='submit']") ||
+                document.querySelector("input[type='submit']");
+        }
+
+        function executeConfirmSubmit() {
+            if (stage1Submitted) return;
+            stage1Submitted = true;
+            stage1Armed = false;
+            localStorage.setItem(STORAGE_STAGE1_ARMED, "false");
+
+            syncServerClockAnchor();
+            const exactSendMs = getServerNowMs();
+            launchTimestamp = exactSendMs;
+            localStorage.setItem(STORAGE_LAUNCH_MS, String(exactSendMs));
+
+            const btn = findConfirmSubmitButton();
+            const form = document.getElementById("command-data-form") || (btn ? btn.closest("form") : null) || document.querySelector("form");
+
+            if (btn) {
+                try { btn.removeAttribute("disabled"); } catch (e) {}
+                try { btn.click(); } catch (e) {}
+            }
+            if (form) {
+                setTimeout(function() {
+                    try {
+                        if (typeof form.requestSubmit === "function") form.requestSubmit();
+                        else form.submit();
+                    } catch (e) {}
+                }, 40);
+            }
+        }
+
+        function getCancelLinkForRow(row) {
+            if (!row) return null;
+            const link = row.querySelector("a[href*='action=cancel'], .command-cancel a");
+            if (link) return link;
+            const nextRow = row.nextElementSibling;
+            if (nextRow) {
+                return nextRow.querySelector("a[href*='action=cancel'], .command-cancel a");
+            }
+            return null;
+        }
+
+        function clearRowHighlight(row) {
+            if (!row) return;
+            row.style.backgroundColor = "";
+            row.style.boxShadow = "";
+            Array.from(row.children).forEach(td => {
+                td.style.backgroundColor = "";
+            });
+        }
+
+        function highlightRowYellow(row) {
+            if (!row) return;
+            row.style.backgroundColor = "#fff3a8";
+            row.style.boxShadow = "inset 0 0 0 2px #e0a800";
+            Array.from(row.children).forEach(td => {
+                td.style.backgroundColor = "#fff3a8";
+            });
+        }
+
+        function triggerCancelClick(row) {
+            if (autoCancelTriggered) return;
+            const link = getCancelLinkForRow(row) || document.querySelector("a[href*='action=cancel']");
+            if (!link) return;
+            autoCancelTriggered = true;
+            link.style.outline = "3px solid #28a745";
+            link.style.backgroundColor = "#28a745";
+            link.style.color = "#fff";
+            link.click();
+        }
+
+        function bindCommandRows() {
+            const cancelLinks = Array.from(document.querySelectorAll("a[href*='action=cancel']"));
+            const rowsSet = new Set();
+
+            cancelLinks.forEach(link => {
+                const tr = link.closest("tr");
+                if (tr) rowsSet.add(tr);
+            });
+
+            document.querySelectorAll("tr.command-row, table.vis tr").forEach(tr => {
+                const hasTime = /\b\d{1,3}:\d{2}:\d{2}\b/.test(tr.textContent || "");
+                const hasCancel = !!tr.querySelector("a[href*='action=cancel']") || !!(tr.nextElementSibling && tr.nextElementSibling.querySelector("a[href*='action=cancel']"));
+                if (hasTime && hasCancel) rowsSet.add(tr);
+            });
+
+            rowsSet.forEach(row => {
+                if (row.dataset.twSniperBound === "1") return;
+                row.dataset.twSniperBound = "1";
+
+                const cells = Array.from(row.children);
+                const targets = cells.filter(td => !td.querySelector("a[href*='action=cancel']"));
+
+                targets.forEach(cell => {
+                    cell.style.cursor = "pointer";
+                    cell.title = "Нажмите, чтобы выбрать этот приказ для отмены";
+                    cell.addEventListener("click", function(e) {
+                        if (e.target.closest("a[href*='action=cancel']")) return;
+
+                        if (selectedRow && selectedRow !== row) {
+                            clearRowHighlight(selectedRow);
+                        }
+                        selectedRow = row;
+                        highlightRowYellow(selectedRow);
+                        autoCancelTriggered = false;
+
+                        const link = getCancelLinkForRow(selectedRow);
+                        if (link) {
+                            link.style.outline = "3px solid red";
+                            link.style.padding = "2px";
+                        }
+                    });
+                });
+            });
+        }
+
+        const savedSendDt = localStorage.getItem(STORAGE_SEND_TARGET_DT) || getDefaultSendStr();
+        const savedEnemyDt = localStorage.getItem(STORAGE_ENEMY_ARRIVAL_DT) || getDefaultEnemyStr();
+
+        const oldPanel = document.getElementById("tw-two-stage-sniper");
+        if (oldPanel) oldPanel.remove();
+
+        const p = document.createElement("div");
+        p.id = "tw-two-stage-sniper";
+        p.style.cssText = "position:fixed;top:85px;left:25px;z-index:999999;background:#f4ebd0;padding:12px;border:3px solid #804000;border-radius:8px;font-family:Arial,sans-serif;box-shadow:0 8px 20px rgba(0,0,0,0.4);color:#333;width:355px;";
+
+        p.innerHTML = `
+            <h4 style="margin:0 0 8px 0;color:#804000;text-align:center;font-size:14px;font-weight:bold;">
+                Срез отменой (2 этапа) — ${isConfirmPage ? "ЭТАП 1: Отправка" : "ЭТАП 2: Площадь / Отмена"}
+            </h4>
+
+            <div style="font-size:10px;font-weight:bold;color:#653200;margin-bottom:2px;">
+                1. Текущие дата и время сервера:
+            </div>
+            <div id="tw-st-clock" style="font-size:13px;font-weight:bold;text-align:center;margin-bottom:6px;background:#fff;padding:5px;border:1px solid #dfcca6;border-radius:4px;font-family:monospace;">
+                00.00.0000 00:00:00.000
+            </div>
+
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:8px;background:#e8d5b0;padding:4px 6px;border-radius:4px;border:1px solid #c7b28f;">
+                <span style="font-size:10px;font-weight:bold;color:#653200;">Коррекция часа сервера:</span>
+                <div style="display:flex;align-items:center;gap:3px;">
+                    <button id="tw-st-hr-minus" type="button" style="background:#804000;color:#fff;border:none;width:24px;height:20px;font-weight:bold;border-radius:3px;cursor:pointer;">-1ч</button>
+                    <input type="number" id="tw-st-hr-input" value="${hourOffset}" min="-23" max="23" step="1" style="width:42px;font-size:11px;font-weight:bold;text-align:center;padding:1px;border:1px solid #804000;border-radius:3px;background:#fff;">
+                    <button id="tw-st-hr-plus" type="button" style="background:#804000;color:#fff;border:none;width:24px;height:20px;font-weight:bold;border-radius:3px;cursor:pointer;">+1ч</button>
+                    <button id="tw-st-hr-sync" type="button" style="background:#28a745;color:#fff;border:none;padding:2px 5px;font-size:10px;font-weight:bold;border-radius:3px;cursor:pointer;">Сброс ч</button>
+                </div>
+            </div>
+
+            <div style="margin-bottom:7px;">
+                <label for="tw-st-send" style="font-size:10px;font-weight:bold;display:block;color:#653200;">
+                    2. Время отправки нашей атаки (ДД.ММ.ГГГГ ЧЧ:ММ:СС.мс):
+                </label>
+                <input type="text" id="tw-st-send" value="${savedSendDt}" style="width:100%;font-size:12px;padding:4px;margin-top:2px;box-sizing:border-box;text-align:center;font-family:monospace;font-weight:bold;color:#004085;background:#fff;border:1px solid #dfcca6;border-radius:4px;">
+            </div>
+
+            <div style="margin-bottom:7px;">
+                <label for="tw-st-enemy" style="font-size:10px;font-weight:bold;display:block;color:#653200;">
+                    3. Время прихода атаки врага в нашу деревню (ДД.ММ.ГГГГ ЧЧ:ММ:СС.мс):
+                </label>
+                <input type="text" id="tw-st-enemy" value="${savedEnemyDt}" style="width:100%;font-size:12px;padding:4px;margin-top:2px;box-sizing:border-box;text-align:center;font-family:monospace;font-weight:bold;color:#dc3545;background:#fff;border:1px solid #dfcca6;border-radius:4px;">
+            </div>
+
+            <div style="margin-bottom:8px;font-size:11px;background:#fff;padding:6px;border:1px solid #dfcca6;text-align:center;border-radius:4px;">
+                <div style="font-size:10px;font-weight:bold;color:#653200;margin-bottom:2px;">
+                    4. Расчётное время отмены приказа:
+                </div>
+                <b id="tw-st-cancel-time" style="font-size:12px;font-family:monospace;color:#28a745;">---</b>
+                <div id="tw-st-launch-info" style="font-size:10px;color:#555;margin-top:3px;font-family:monospace;"></div>
+            </div>
+
+            <div style="font-size:10px;font-weight:bold;color:#653200;margin-bottom:2px;text-align:center;" id="tw-st-timer-label">
+                ${isConfirmPage ? "5. Отсчёт до автоотправки атаки:" : "5. Отсчёт до автоотмены приказа (крестик):"}
+            </div>
+            <div id="tw-st-countdown" style="font-size:20px;font-weight:bold;text-align:center;color:#004085;font-family:monospace;background:#e2e3e5;padding:6px;border-radius:4px;">
+                ---
+            </div>
+
+            ${isConfirmPage ? `
+                <button id="tw-st-start-btn" type="button" style="width:100%;margin-top:7px;padding:6px;font-size:12px;font-weight:bold;background:${stage1Armed ? "#b22222" : "#28a745"};color:#fff;border:none;border-radius:4px;cursor:pointer;">
+                    ${stage1Armed ? "СТОП (ожидание отправки)" : "СТАРТ (отправить атаку по времени из окна 2)"}
+                </button>
+            ` : `
+                <div id="tw-st-row-hint" style="margin-top:6px;font-size:10px;text-align:center;color:#653200;font-weight:bold;">
+                    Кликните по нужному приказу внизу — он станет жёлтым
+                </div>
+            `}
+
+            <button id="tw-st-clear" type="button" style="width:100%;margin-top:6px;padding:4px;font-size:11px;font-weight:bold;background:#6c757d;color:#fff;border:none;border-radius:3px;cursor:pointer;">
+                Сбросить данные
+            </button>
+        `;
+
+        document.body.appendChild(p);
+
+        const clockEl = document.getElementById("tw-st-clock");
+        const sendInput = document.getElementById("tw-st-send");
+        const enemyInput = document.getElementById("tw-st-enemy");
+        const cancelTimeEl = document.getElementById("tw-st-cancel-time");
+        const launchInfoEl = document.getElementById("tw-st-launch-info");
+        const countdownEl = document.getElementById("tw-st-countdown");
+        const hrInput = document.getElementById("tw-st-hr-input");
+
+        function setHourOffset(val) {
+            const parsed = parseInt(val, 10);
+            hourOffset = isNaN(parsed) ? 0 : Math.max(-23, Math.min(23, parsed));
+            hrInput.value = String(hourOffset);
+            localStorage.setItem(STORAGE_HOUR_OFFSET, String(hourOffset));
+        }
+
+        document.getElementById("tw-st-hr-minus").onclick = function() { setHourOffset(hourOffset - 1); };
+        document.getElementById("tw-st-hr-plus").onclick = function() { setHourOffset(hourOffset + 1); };
+        document.getElementById("tw-st-hr-sync").onclick = function() { syncServerClockAnchor(); setHourOffset(0); };
+        hrInput.onchange = function() { setHourOffset(hrInput.value); };
+
+        sendInput.addEventListener("input", function() {
+            localStorage.setItem(STORAGE_SEND_TARGET_DT, sendInput.value.trim());
+        });
+        enemyInput.addEventListener("input", function() {
+            autoCancelTriggered = false;
+            localStorage.setItem(STORAGE_ENEMY_ARRIVAL_DT, enemyInput.value.trim());
+        });
+
+        const startBtn = document.getElementById("tw-st-start-btn");
+        if (startBtn) {
+            startBtn.onclick = function() {
+                const sendMs = parseDateTimeMs(sendInput.value);
+                const enemyMs = parseDateTimeMs(enemyInput.value);
+                if (isNaN(sendMs)) {
+                    alert("Неверный формат времени отправки (окно 2)! Используйте ДД.ММ.ГГГГ ЧЧ:ММ:СС.мс");
+                    return;
+                }
+                if (isNaN(enemyMs)) {
+                    alert("Неверный формат времени прихода атаки врага (окно 3)! Используйте ДД.ММ.ГГГГ ЧЧ:ММ:СС.мс");
+                    return;
+                }
+                localStorage.setItem(STORAGE_SEND_TARGET_DT, sendInput.value.trim());
+                localStorage.setItem(STORAGE_ENEMY_ARRIVAL_DT, enemyInput.value.trim());
+
+                stage1Armed = !stage1Armed;
+                localStorage.setItem(STORAGE_STAGE1_ARMED, String(stage1Armed));
+                startBtn.innerText = stage1Armed ? "СТОП (ожидание отправки)" : "СТАРТ (отправить атаку по времени из окна 2)";
+                startBtn.style.background = stage1Armed ? "#b22222" : "#28a745";
+            };
+        }
+
+        document.getElementById("tw-st-clear").onclick = function() {
+            localStorage.removeItem(STORAGE_LAUNCH_MS);
+            localStorage.removeItem(STORAGE_SEND_TARGET_DT);
+            localStorage.removeItem(STORAGE_ENEMY_ARRIVAL_DT);
+            localStorage.setItem(STORAGE_STAGE1_ARMED, "false");
+            launchTimestamp = 0;
+            stage1Armed = false;
+            autoCancelTriggered = false;
+            if (selectedRow) {
+                clearRowHighlight(selectedRow);
+                selectedRow = null;
+            }
+            syncServerClockAnchor();
+            sendInput.value = getDefaultSendStr();
+            enemyInput.value = getDefaultEnemyStr();
+            if (startBtn) {
+                startBtn.innerText = "СТАРТ (отправить атаку по времени из окна 2)";
+                startBtn.style.background = "#28a745";
+            }
+            cancelTimeEl.innerText = "---";
+            launchInfoEl.innerText = "";
+            countdownEl.innerText = "---";
+            countdownEl.style.color = "#004085";
+            countdownEl.style.background = "#e2e3e5";
+        };
+
+        if (!isConfirmPage) {
+            bindCommandRows();
+        }
+
+        setInterval(function() {
+            syncServerClockAnchor();
+            if (!isConfirmPage) bindCommandRows();
+        }, 1000);
+
+        function update() {
+            if (!document.getElementById("tw-two-stage-sniper")) return;
+
+            const nowMs = getServerNowMs();
+            clockEl.innerText = formatDateTimeMs(nowMs);
+
+            const parsedSendMs = parseDateTimeMs(sendInput.value);
+            const parsedEnemyMs = parseDateTimeMs(enemyInput.value);
+
+            const refLaunchMs = isConfirmPage
+                ? parsedSendMs
+                : (launchTimestamp > 0 ? launchTimestamp : parsedSendMs);
+
+            if (!isNaN(refLaunchMs) && !isNaN(parsedEnemyMs) && parsedEnemyMs > refLaunchMs) {
+                const targetCancelMs = Math.round(refLaunchMs + ((parsedEnemyMs - refLaunchMs) / 2));
+                cancelTimeEl.innerText = formatDateTimeMs(targetCancelMs);
+                cancelTimeEl.style.color = "#1e7e34";
+                launchInfoEl.innerText = `Выход приказа: ${formatDateTimeMs(refLaunchMs)}`;
+            } else {
+                cancelTimeEl.innerText = "---";
+                cancelTimeEl.style.color = "#653200";
+                launchInfoEl.innerText = launchTimestamp > 0 ? `Зафиксирован выход: ${formatDateTimeMs(launchTimestamp)}` : "";
+            }
+
+            if (isConfirmPage) {
+                if (stage1Armed && !isNaN(parsedSendMs)) {
+                    const diffSend = parsedSendMs - nowMs;
+                    if (diffSend > 0) {
+                        countdownEl.innerText = `${(diffSend / 1000).toFixed(3)} сек`;
+                        countdownEl.style.color = "#004085";
+                        countdownEl.style.background = "#e2e3e5";
+                    } else {
+                        countdownEl.innerText = "ОТПРАВКА!";
+                        countdownEl.style.color = "#fff";
+                        countdownEl.style.background = "#28a745";
+                        executeConfirmSubmit();
+                    }
+                } else {
+                    countdownEl.innerText = "---";
+                    countdownEl.style.color = "#004085";
+                    countdownEl.style.background = "#e2e3e5";
+                }
+            } else {
+                if (selectedRow && !isNaN(refLaunchMs) && !isNaN(parsedEnemyMs) && parsedEnemyMs > refLaunchMs) {
+                    const targetCancelMs = Math.round(refLaunchMs + ((parsedEnemyMs - refLaunchMs) / 2));
+                    const diffCancel = targetCancelMs - nowMs;
+
+                    if (diffCancel > 0) {
+                        countdownEl.innerText = `${(diffCancel / 1000).toFixed(3)} сек`;
+                        countdownEl.style.color = "#004085";
+                        countdownEl.style.background = "#e2e3e5";
+                    } else if (diffCancel <= 0 && diffCancel > -2000) {
+                        countdownEl.innerText = "ОТМЕНА!";
+                        countdownEl.style.color = "#fff";
+                        countdownEl.style.background = "#28a745";
+                        triggerCancelClick(selectedRow);
+                    } else {
+                        countdownEl.innerText = "ВРЕМЯ ВЫШЛО";
+                        countdownEl.style.color = "#721c24";
+                        countdownEl.style.background = "#f8d7da";
+                    }
+                } else {
+                    countdownEl.innerText = selectedRow ? "Проверьте даты/время" : "Ждёт выбор строки";
+                    countdownEl.style.color = "#004085";
+                    countdownEl.style.background = "#e2e3e5";
+                }
+            }
+
+            window.requestAnimationFrame(update);
+        }
+
+        update();
     }
 
     let panel = document.createElement('div');
@@ -102,8 +571,8 @@
         </div>
 
         <div style="background: #1a1006; padding: 5px 12px; font-size: 9px; color: #a98a5c; border-top: 1px solid #7d510f; display: flex; justify-content: space-between; flex-shrink: 0;">
-            <span>Статус: Панель активна (v2.3)</span>
-            <span>v2.3</span>
+            <span>Статус: Панель активна (v2.4)</span>
+            <span>v2.4</span>
         </div>
     `;
 
@@ -160,6 +629,13 @@
 
         btn.onclick = function() {
             let targetKey = this.getAttribute('data-target');
+
+            if (targetKey === 'script7') {
+                panel.remove();
+                runEmbeddedSrezOtmenoy();
+                return;
+            }
+
             let urlToLoad = scriptLinks[targetKey];
 
             if (!urlToLoad) {
