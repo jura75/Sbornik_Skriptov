@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TW Custom Tactical Hub (30 Links, 2 Columns)
 // @namespace    https://www.innogames.com/
-// @version      2.2
+// @version      2.3
 // @match        https://*.tribalwars.net/game.php*
 // @match        https://*.voynamisli.ru/game.php*
 // @match        https://*.plemiona.pl/game.php*
@@ -23,13 +23,18 @@
         else if (i === 2) defaultLinks['script2'] = "https://raw.githack.com/jura75/Skaner-KAZUAL-20-1/main/Skaner-KAZUAL-20-1.js";
         else if (i === 3) defaultLinks['script3'] = "https://raw.githack.com/jura75/tw-snipe-planner/main/tw-snipe-planner.js";
         else if (i === 4) defaultLinks['script4'] = "https://raw.githack.com/jura75/tw-custom-hub-panel/main/tw-custom-hub-panel.js";
-        else if (i === 5) defaultLinks['script5'] = "https://raw.githack.com/jura75/Sbornik_Skriptov/refs/heads/main/AvtoMassPisem.js"; 
-        else if (i === 6) defaultLinks['script6'] = "https://raw.githack.com/jura75/Sbornik_Skriptov/refs/heads/main/Massfeyk.js"; 
+        else if (i === 5) defaultLinks['script5'] = "https://raw.githack.com/jura75/Sbornik_Skriptov/refs/heads/main/AvtoMassPisem.js";
+        else if (i === 6) defaultLinks['script6'] = "https://raw.githack.com/jura75/Sbornik_Skriptov/refs/heads/main/Massfeyk.js";
+        else if (i === 7) defaultLinks['script7'] = "https://raw.githubusercontent.com/jura75/Srez-Otmenoy/refs/heads/main/Srez-Otmenoy.js";
         else defaultLinks['script' + i] = "";
     }
 
-    // Загружаем сохраненные данные из памяти (принудительную очистку 5-го слота убрали)
+    // Загружаем сохранённые данные из памяти и подставляем ссылку для #7, если она ещё не задана
     let scriptLinks = JSON.parse(localStorage.getItem('twHubLinks30') || JSON.stringify(defaultLinks));
+    if (!scriptLinks['script7']) {
+        scriptLinks['script7'] = defaultLinks['script7'];
+        localStorage.setItem('twHubLinks30', JSON.stringify(scriptLinks));
+    }
 
     let panel = document.createElement('div');
     panel.id = 'tw-custom-hub-panel';
@@ -46,8 +51,15 @@
     let inputsHTML = '';
 
     for (let i = 1; i <= 30; i++) {
-        let name = (i === 1) ? "Сканер-Планировщик" : (i === 2) ? "Казуал / 20:1 Сканер" : (i === 3) ? "Мульти-Планер" : (i === 4) ? "Верстак" : (i === 5) ? "Масс-Рассылка-Писем" : (i === 6) ? "ФейкПисьма" : `Скрипт ${i}`;
-        
+        let name = (i === 1) ? "Сканер-Планировщик"
+            : (i === 2) ? "Казуал / 20:1 Сканер"
+            : (i === 3) ? "Мульти-Планер"
+            : (i === 4) ? "Верстак"
+            : (i === 5) ? "Масс-Рассылка-Писем"
+            : (i === 6) ? "ФейкПисьма"
+            : (i === 7) ? "Срез-Отменой"
+            : `Скрипт ${i}`;
+
         buttonsHTML += `
             <button class="tw-hub-btn" data-target="script${i}" style="background: #3b2812; border: 1px solid #7d510f; color: #f4e4bc; padding: 6px 8px; text-align: left; font-size: 10px; font-weight: bold; cursor: pointer; border-radius: 3px; display: flex; align-items: center; justify-content: space-between; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
                 <span style="overflow: hidden; text-overflow: ellipsis;">⚡ ${name}</span>
@@ -68,7 +80,7 @@
             <b style="font-size: 12px; color: #f4e4bc;">🛠️ Тактический Хаб Обезбашки (30 Скриптов)</b>
             <span id="tw-hub-close" style="cursor: pointer; color: #a63a3a; font-weight: bold; font-size: 14px; padding: 0 4px;" title="Закрыть">✕</span>
         </div>
-        
+
         <div style="padding: 10px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; flex-grow: 1;">
             <div style="font-size: 10px; color: #c8b188; border-bottom: 1px dashed #5a3b0c; padding-bottom: 4px;">
                 💡 Кликни на кнопку для запуска скрипта. Все 30 слотов распределены в две колонки.
@@ -80,18 +92,18 @@
 
             <details style="background: #1f1408; border: 1px solid #5a3b0c; border-radius: 3px; padding: 6px; margin-top: 6px;">
                 <summary style="font-size: 10px; font-weight: bold; color: #ffd700; cursor: pointer; user-select: none;">⚙️ Редактор всех 30 ссылок (Открыть/Закрыть)</summary>
-                
+
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px;">
                     ${inputsHTML}
                 </div>
-                
+
                 <button id="tw-save-links" style="margin-top: 10px; background: #4a3b2c; color: #fff; border: 1px solid #7d510f; font-size: 10px; padding: 6px 12px; cursor: pointer; border-radius: 2px; font-weight: bold; display: block; width: 100%;">💾 Сохранить все 30 ссылок</button>
             </details>
         </div>
 
         <div style="background: #1a1006; padding: 5px 12px; font-size: 9px; color: #a98a5c; border-top: 1px solid #7d510f; display: flex; justify-content: space-between; flex-shrink: 0;">
-            <span>Статус: Панель активна (v2.2)</span>
-            <span>v2.2</span>
+            <span>Статус: Панель активна (v2.3)</span>
+            <span>v2.3</span>
         </div>
     `;
 
@@ -145,7 +157,7 @@
     panel.querySelectorAll('.tw-hub-btn').forEach(btn => {
         btn.onmouseover = () => { btn.style.background = '#5a3b0c'; };
         btn.onmouseout = () => { btn.style.background = '#3b2812'; };
-        
+
         btn.onclick = function() {
             let targetKey = this.getAttribute('data-target');
             let urlToLoad = scriptLinks[targetKey];
