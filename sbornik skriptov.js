@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TW Custom Tactical Hub (30 Links, 2 Columns)
 // @namespace    https://www.innogames.com/
-// @version      2.4
+// @version      2.7
 // @match        https://*.tribalwars.net/game.php*
 // @match        https://*.voynamisli.ru/game.php*
 // @match        https://*.plemiona.pl/game.php*
@@ -505,6 +505,575 @@
         update();
     }
 
+    function runEmbeddedDsCoordinates() {
+        var win = window;
+
+        win.ScriptAPI = win.ScriptAPI || {};
+        win.ScriptAPI.lib = win.ScriptAPI.lib || {
+            launchOnScreen: function (screen, onError, noConflict) {
+                if (typeof game_data === 'undefined' || game_data.screen != screen) {
+                    if (onError == null) return false;
+                    if (onError.substring(0, 1) == "/") window.location.href = onError;
+                    else if (typeof UI !== 'undefined' && typeof UI.ErrorMessage === 'function') UI.ErrorMessage(onError, 5000);
+                    else alert(onError);
+                    return false;
+                }
+                if (win.ScriptAPI.preventLaunch === true) {
+                    if (typeof UI !== 'undefined' && typeof UI.ErrorMessage === 'function') UI.ErrorMessage('Скрипт уже запущен', 5000);
+                    else alert('Скрипт уже запущен');
+                    return false;
+                }
+                win.DSSelectVillages.enableScript();
+                win.ScriptAPI.preventLaunch = (noConflict !== false) ? true : false;
+                return true;
+            }
+        };
+
+        win.DSSelectVillages = {
+            currentLang: 'ru',
+
+            showWithCoords: true,
+
+            showWithCounter: true,
+
+            showWithNewLine: true,
+
+            breakAfter: -1,
+
+            enabled: false,
+
+            villages: [],
+
+            villagesId: [],
+
+            lang: {
+                ru: {
+                    UI: {
+                        selectedVillages: "Выбранные деревни:",
+                        enableShowWithCoords: "Показать с BB-кодами",
+                        enableShowWithCounter: "Показать со счётчиком",
+                        enableShowWithNewLine: "С новой строки"
+                    }
+                },
+                de: {
+                    UI: {
+                        selectedVillages: "Ausgewählte Dörfer:",
+                        enableShowWithCoords: "Mit BBCodes anzeigen",
+                        enableShowWithCounter: "Mit Zähler anzeigen",
+                        enableShowWithNewLine: "Neue Zeile"
+                    }
+                },
+                fr: {
+                    UI: {
+                        selectedVillages: "Selectionner des Villages",
+                        enableShowWithCoords: "BBcodes",
+                        enableShowWithCounter: "Liste",
+                        enableShowWithNewLine: "Nouvelle ligne"
+                    }
+                }
+            },
+
+            enableScript: function () {
+                this.enabled = true;
+                this.showWithCoords = win.showWithCoords !== undefined ? win.showWithCoords : this.showWithCoords;
+                this.showWithCounter = win.showWithCounter !== undefined ? win.showWithCounter : this.showWithCounter;
+                this.breakAfter = win.breakAfter !== undefined ? win.breakAfter : this.breakAfter;
+                win.TWMap.mapHandler.integratedSpawnSector = win.TWMap.mapHandler.spawnSector;
+                win.TWMap.mapHandler.spawnSector = this.spawnSector;
+
+                this.oldClickFunction = win.TWMap.mapHandler.onClick;
+                win.TWMap.mapHandler.onClick = this.clickFunction;
+                win.TWMap.reload();
+
+                this.showUi();
+            },
+
+            spawnSector: function (data, sector) {
+                win.TWMap.mapHandler.integratedSpawnSector(data, sector);
+                for (var i = 0; i < win.DSSelectVillages.villagesId.length; i++) {
+                    var villageId = win.DSSelectVillages.villagesId[i];
+                    if (villageId === null) {
+                        continue;
+                    }
+                    var v = $('#map_village_' + villageId);
+                    $('<div class="DSSelectVillagesOverlay" id="DSSelectVillages_overlay_' + villageId + '" style="width:52px; height:37px; position: absolute; z-index: 50; left:' + $(v).css('left') + '; top: ' + $(v).css('top') + ';"></div>').appendTo(v.parent());
+                    $('#DSSelectVillages_overlay_' + villageId).css('outline', 'rgba(51, 255, 0, 0.7) solid 2px').css('background-color', 'rgba(155, 252, 10, 0.14)');
+                }
+            },
+
+            markVillageAsSelected: function (id) {
+                $('#DSSelectVillages_overlay_' + id).css('outline', 'rgba(51, 255, 0, 0.7) solid 2px').css('background-color', 'rgba(155, 252, 10, 0.14)');
+            },
+
+            demarkVillageAsSelected: function (id) {
+                $('#DSSelectVillages_overlay_' + id).css('outline', '').css('background-color', '');
+            },
+
+            disableScript: function () {
+                this.enabled = false;
+                this.villages = [];
+                this.villagesId = [];
+                win.TWMap.mapHandler.onClick = this.oldClickFunction;
+                win.TWMap.mapHandler.spawnSector = win.TWMap.mapHandler.integratedSpawnSector;
+                win.TWMap.reload();
+                $('#bb_main_div').remove();
+            },
+
+            showUi: function () {
+                var uiLang = this.lang[this.currentLang] ? this.lang[this.currentLang].UI : this.lang.ru.UI;
+
+                $('#map_config').prepend(
+                    '<table id="bb_main_div" class="vis" style="border-spacing:0px;border-collapse:collapse;margin-top:15px;" width="100%"><tbody>'
+                    + '<tr><th colspan="3">' + uiLang.selectedVillages + '</th></tr>'
+                    + '<tr>'
+                    + '   <td><input type="checkbox" id="bbcode"></td>'
+                    + '   <td><label for="bbcode">' + uiLang.enableShowWithCoords + '</label></td>'
+                    + '</tr>'
+                    + '<tr>'
+                    + '   <td><input type="checkbox" id="zaehlen"></td>'
+                    + '   <td><label for="zaehlen">' + uiLang.enableShowWithCounter + '</label></td>'
+                    + '</tr>'
+                    + '<tr>'
+                    + '   <td><input type="checkbox" id="new-line"></td>'
+                    + '   <td><label for="new-line">' + uiLang.enableShowWithNewLine + '</label></td>'
+                    + '</tr>'
+                    + '<tr><td></td>'
+                    + '   <td><textarea id="output" rows="5" style="width:95%;" readonly></textarea></td>'
+                    + '</tr>'
+                    + '</tbody></table>'
+                );
+
+                var chkbxBBcode = $('#bbcode');
+                var chkbxcounter = $('#zaehlen');
+                var chkbxShowWithNewLine = $('#new-line');
+
+                chkbxBBcode.prop('checked', this.showWithCoords);
+                chkbxcounter.prop('checked', this.showWithCounter);
+                chkbxShowWithNewLine.prop('checked', this.showWithNewLine);
+
+                chkbxBBcode.change(function () {
+                    win.DSSelectVillages.showWithCoords = this.checked;
+                    win.DSSelectVillages.outputCoords();
+                });
+                chkbxcounter.change(function () {
+                    win.DSSelectVillages.showWithCounter = this.checked;
+                    win.DSSelectVillages.outputCoords();
+                });
+                chkbxShowWithNewLine.change(function () {
+                    win.DSSelectVillages.showWithNewLine = this.checked;
+                    win.DSSelectVillages.outputCoords();
+                });
+            },
+
+            outputCoords: function () {
+                var coordsOutput = "";
+                for (var i = 0; i < this.villages.length; i++) {
+                    if (this.villages[i] === null) {
+                        continue;
+                    }
+                    var realCount = 0;
+                    for (var j = 0; j <= i; j++) {
+                        if (this.villages[j] != null) {
+                            realCount++;
+                        }
+                    }
+                    coordsOutput += (this.showWithCounter ? realCount + ". " : "")
+                        + (this.showWithCoords ? "[coord]" : "")
+                        + this.villages[i]
+                        + (this.showWithCoords ? "[/coord]" : "")
+                        + (this.showWithNewLine ? "\n" : " ");
+                    if (this.breakAfter != -1 && realCount % this.breakAfter == 0) {
+                        coordsOutput += "\n";
+                    }
+                }
+                $('#output').val(coordsOutput);
+                $("#output").select();
+            },
+
+            handleVillage: function (x, y) {
+                var coord = x + "|" + y;
+                var index = this.villages.indexOf(coord);
+                var village = win.TWMap.villages[(x) * 1000 + y];
+                if (!village) {
+                    return;
+                }
+                if (index === -1) {
+                    this.villages.push(coord);
+                    this.villagesId.push(village.id);
+                    this.markVillageAsSelected(village.id);
+                    win.TWMap.reload();
+                } else {
+                    this.villages[index] = null;
+                    var indexId = this.villagesId.indexOf(village.id);
+                    this.villagesId[indexId] = null;
+                    this.demarkVillageAsSelected(village.id);
+                }
+                this.outputCoords();
+            },
+
+            clickFunction: function (x, y, event) {
+                win.DSSelectVillages.handleVillage(x, y);
+                return false;
+            },
+
+            oldClickFunction: null
+        };
+
+        win.ScriptAPI.lib.launchOnScreen('map', "Этот скрипт нужно запускать с карты");
+    }
+
+    function runEmbeddedCoordExtractor() {
+        var scriptName = "Извлекатель координат";
+        var scriptTag = "fmCoord";
+        var forumLink = "https://forum.tribalwars.net/index.php?threads/coordinates-extractor.286949/";
+        var storageKey = "twCoordExtractorBaseGroups_v1";
+
+        function escapeHtml(str) {
+            return String(str || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        function loadGroups() {
+            try {
+                const raw = localStorage.getItem(storageKey);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveGroups(groups) {
+            try {
+                localStorage.setItem(storageKey, JSON.stringify(groups));
+            } catch (e) {}
+        }
+
+        function notifyError(msg) {
+            if (typeof UI !== 'undefined' && typeof UI.ErrorMessage === 'function') {
+                UI.ErrorMessage(msg, 4000);
+            } else {
+                alert(msg);
+            }
+        }
+
+        function focusSelect() {
+            this.focus();
+            this.select();
+        }
+
+        function getSeparator() {
+            const rawSep = $(`#${scriptTag}_separator`).val();
+            return rawSep === undefined ? " " : rawSep.replace(/\\n/g, "\n").replace(/\\t/g, "\t");
+        }
+
+        function pageExtract() {
+            const sep = getSeparator();
+            const pageText = $("body").text() || "";
+            const coords = pageText.match(/\d+\|\d+/g);
+            if (!coords || coords.length === 0) {
+                $(`#${scriptTag}_coordsText`).val("");
+                return;
+            }
+            if (coords.length > 1) {
+                coords.shift();
+            }
+            $(`#${scriptTag}_coordsText`).val(coords.join(sep));
+        }
+
+        function textExtract() {
+            const text = $(`#${scriptTag}_coordsText`).val() || "";
+            const sep = getSeparator();
+            $(`#${scriptTag}_coordsText`).val((text.match(/\d+\|\d+/g) || []).join(sep));
+        }
+
+        function renderBaseGroups() {
+            const container = $(`#${scriptTag}_baseList`);
+            if (!container.length) return;
+
+            const groups = loadGroups();
+            $(`#${scriptTag}_baseCount`).text(groups.length);
+
+            if (!groups.length) {
+                container.html('<div class="fm_base_empty">База пуста. Сними координаты со страницы, укажи название группы (например, «1» или ник игрока) и нажми «Сохранить в базу».</div>');
+                return;
+            }
+
+            let html = "";
+            groups.forEach((grp, idx) => {
+                const coordMatches = String(grp.coords || "").match(/\d+\|\d+/g) || [];
+                html += `
+                <div class="fm_base_item" data-idx="${idx}">
+                    <div class="fm_base_head">
+                        <span class="fm_base_title">📁 ${escapeHtml(grp.name)} (${coordMatches.length})</span>
+                        <span class="fm_base_actions">
+                            <button type="button" class="btn fm_copy_group" data-idx="${idx}">Копировать</button>
+                            <button type="button" class="btn fm_del_group" data-idx="${idx}">✕</button>
+                        </span>
+                    </div>
+                    <textarea rows="2" readonly class="fm_base_area">${escapeHtml(grp.coords)}</textarea>
+                </div>`;
+            });
+
+            container.html(html);
+
+            container.find(".fm_base_area").off("click").on("click", focusSelect);
+
+            container.find(".fm_copy_group").off("click").on("click", function() {
+                const idx = parseInt($(this).attr("data-idx"), 10);
+                const list = loadGroups();
+                if (!list[idx]) return;
+                const area = container.find(`.fm_base_item[data-idx="${idx}"] .fm_base_area`)[0];
+                if (area) {
+                    area.focus();
+                    area.select();
+                    try { document.execCommand("copy"); } catch (e) {}
+                }
+            });
+
+            container.find(".fm_del_group").off("click").on("click", function() {
+                const idx = parseInt($(this).attr("data-idx"), 10);
+                const list = loadGroups();
+                list.splice(idx, 1);
+                saveGroups(list);
+                renderBaseGroups();
+            });
+        }
+
+        function saveCurrentToBase() {
+            const sep = getSeparator();
+            const rawText = $(`#${scriptTag}_coordsText`).val() || "";
+            const extracted = rawText.match(/\d+\|\d+/g) || [];
+
+            if (!extracted.length) {
+                notifyError("Нет координат для сохранения в базу!");
+                return;
+            }
+
+            const existingGroups = loadGroups();
+            const rawName = ($(`#${scriptTag}_groupName`).val() || "").trim();
+            const groupName = rawName || String(existingGroups.length + 1);
+            const coordsStr = extracted.join(sep);
+
+            const foundIndex = existingGroups.findIndex(g => String(g.name).toLowerCase() === groupName.toLowerCase());
+            if (foundIndex !== -1) {
+                existingGroups[foundIndex].coords = coordsStr;
+            } else {
+                existingGroups.push({
+                    name: groupName,
+                    coords: coordsStr
+                });
+            }
+
+            saveGroups(existingGroups);
+            $(`#${scriptTag}_groupName`).val(String(existingGroups.length + 1));
+            renderBaseGroups();
+        }
+
+        function clearAllBase() {
+            localStorage.removeItem(storageKey);
+            $(`#${scriptTag}_groupName`).val("1");
+            renderBaseGroups();
+        }
+
+        function closePopup() {
+            $(`#${scriptTag}_popup_container`).remove();
+        }
+
+        function addAuthor(containerSelector) {
+            let authorHTML = `
+            <div style="border: 1px solid #804000; padding: 5px; margin-top: 6px;">
+                <b>Скрипт:</b> <a href="${forumLink}" target="_blank">${scriptName}</a>
+                <br>
+                <b>Автор:</b> <a href="https://forum.tribalwars.net/index.php?members/the-quacks.124200/" target="_blank">fmthemaster aka The Quacks</a>
+            </div>`;
+            $(containerSelector).append(authorHTML);
+        }
+
+        function setHTML() {
+            const nextDefaultGroup = String(loadGroups().length + 1);
+            let html = `
+            <div id="${scriptTag}_popup_container" class="fm_popup_container">
+                <div class="fm_popup_content" id="${scriptTag}_popup_contentContainer">
+                    <a class="popup_box_close tooltip-delayed" id="${scriptTag}_popup_cross" href="javascript:void(0)"></a>
+                    <div id="${scriptTag}_popup_content">
+                        <h3 class="fm_centered">${scriptName}</h3>
+                        <textarea id="${scriptTag}_coordsText" placeholder="Сюда попадут координаты со страницы или вставьте вручную..." rows="3"></textarea>
+                        <p>
+                            <input class="btn" id="${scriptTag}_extractFromPage" type="button" value="Взять со страницы">
+                            <input class="btn" id="${scriptTag}_extractFromText" type="button" value="Очистить в текст">
+                        </p>
+                        <div class="fm_save_row">
+                            <label for="${scriptTag}_groupName">Группа / ник:</label>
+                            <input id="${scriptTag}_groupName" value="${escapeHtml(nextDefaultGroup)}" placeholder="1 или ник игрока">
+                            <input class="btn" id="${scriptTag}_saveToBase" type="button" value="Сохранить в базу">
+                        </div>
+                        <p class="fm_sep_row">
+                            Разделитель: <input id="${scriptTag}_separator" value=" " style="width:32px">
+                        </p>
+
+                        <div class="fm_base_box">
+                            <div class="fm_base_header">
+                                <span><b>Вкладка «База»</b> (<span id="${scriptTag}_baseCount">0</span>)</span>
+                                <button type="button" class="btn fm_clear_base" id="${scriptTag}_clearBase">Очистить базу</button>
+                            </div>
+                            <div id="${scriptTag}_baseList" class="fm_base_scroll"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <style>
+                #${scriptTag}_popup_content textarea {
+                    width:95%;
+                }
+                #${scriptTag}_popup_content p {
+                    text-align: center;
+                    margin: 6px 0;
+                }
+                #${scriptTag}_popup_content {
+                    overflow-y:auto;
+                    max-height:72vh;
+                    padding: 0 6px 6px 6px;
+                }
+                .fm_save_row {
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    gap: 4px;
+                    margin: 6px 0;
+                    flex-wrap: wrap;
+                    font-size: 11px;
+                }
+                .fm_save_row input[type="text"],
+                #${scriptTag}_groupName {
+                    width: 95px;
+                    padding: 2px 4px;
+                }
+                .fm_base_box {
+                    margin-top: 8px;
+                    border: 1px solid #804000;
+                    background: rgba(255, 248, 225, 0.9);
+                    border-radius: 3px;
+                    padding: 5px;
+                }
+                .fm_base_header {
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    border-bottom: 1px solid #c7b28f;
+                    padding-bottom: 4px;
+                    margin-bottom: 5px;
+                    font-size: 11px;
+                }
+                .fm_clear_base {
+                    font-size: 10px !important;
+                    padding: 1px 6px !important;
+                }
+                .fm_base_scroll {
+                    max-height: 150px;
+                    overflow-y: auto;
+                    padding-right: 2px;
+                }
+                .fm_base_empty {
+                    font-size: 10px;
+                    color: #555;
+                    text-align: center;
+                    padding: 8px 4px;
+                }
+                .fm_base_item {
+                    border: 1px solid #c7b28f;
+                    background: #fff;
+                    border-radius: 3px;
+                    padding: 4px;
+                    margin-bottom: 5px;
+                }
+                .fm_base_head {
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    margin-bottom: 3px;
+                    gap: 4px;
+                }
+                .fm_base_title {
+                    font-size: 11px;
+                    font-weight: bold;
+                    color: #653200;
+                    word-break: break-word;
+                }
+                .fm_base_actions {
+                    display: flex;
+                    gap: 3px;
+                    flex-shrink: 0;
+                }
+                .fm_copy_group, .fm_del_group {
+                    font-size: 10px !important;
+                    padding: 1px 5px !important;
+                }
+                .fm_base_area {
+                    width: 97% !important;
+                    font-size: 10px;
+                }
+                .fm_popup_container {
+                    border: 19px solid #804000;
+                    -moz-border-image: url("/graphic/popup/border.png") 9 19 19 19 repeat;
+                    -webkit-border-image: url("/graphic/popup/border.png") 9 19 19 19 repeat;
+                    -o-border-image: url("/graphic/popup/border.png") 19 19 19 19 repeat;
+                    border-image: url("/graphic/popup/border.png") 19 19 19 19 repeat;
+                    display: block;
+                    position: fixed;
+                    top: 8%;
+                    left: 65%;
+                    z-index: 14000;
+                }
+                .fm_popup_content {
+                    min-width: 320px;
+                    min-height: 120px;
+                    height:100%;
+                    background-image: url('/graphic/popup/content_background.png');
+                }
+                .fm_centered {
+                    text-align: center;
+                    margin: 6px 0;
+                }
+                @media only screen and (max-width: 1000px) {
+                    .fm_popup_container {
+                        top: 8%;
+                        left: 5%;
+                    }
+                }
+                @media only screen and (max-width: 300px) {
+                    .fm_popup_content {
+                        width: 90vw;
+                        left: 5%;
+                    }
+                }
+            </style>`;
+            $("body").append(html);
+            if (typeof $.fn !== 'undefined' && typeof $.fn.draggable === 'function') {
+                $(`#${scriptTag}_popup_container`).draggable();
+            }
+            $(`#${scriptTag}_popup_cross`).click(closePopup);
+            $(`#${scriptTag}_coordsText`).click(focusSelect);
+            $(`#${scriptTag}_groupName`).click(focusSelect);
+            $(`#${scriptTag}_separator`).click(focusSelect);
+            $(`#${scriptTag}_extractFromPage`).click(pageExtract);
+            $(`#${scriptTag}_extractFromText`).click(textExtract);
+            $(`#${scriptTag}_saveToBase`).click(saveCurrentToBase);
+            $(`#${scriptTag}_clearBase`).click(clearAllBase);
+            renderBaseGroups();
+            addAuthor(`#${scriptTag}_popup_contentContainer`);
+        }
+
+        if ($(`#${scriptTag}_popup_container`).length) {
+            notifyError("Скрипт уже запущен, обновите страницу перед повторным вызовом");
+            return;
+        }
+        setHTML();
+    }
+
     let panel = document.createElement('div');
     panel.id = 'tw-custom-hub-panel';
     panel.style.cssText = `
@@ -527,6 +1096,8 @@
             : (i === 5) ? "Масс-Рассылка-Писем"
             : (i === 6) ? "ФейкПисьма"
             : (i === 7) ? "Срез-Отменой"
+            : (i === 8) ? "ДС-Координаты"
+            : (i === 9) ? "Извлекатель координат"
             : `Скрипт ${i}`;
 
         buttonsHTML += `
@@ -571,8 +1142,8 @@
         </div>
 
         <div style="background: #1a1006; padding: 5px 12px; font-size: 9px; color: #a98a5c; border-top: 1px solid #7d510f; display: flex; justify-content: space-between; flex-shrink: 0;">
-            <span>Статус: Панель активна (v2.4)</span>
-            <span>v2.4</span>
+            <span>Статус: Панель активна (v2.7)</span>
+            <span>v2.7</span>
         </div>
     `;
 
@@ -633,6 +1204,18 @@
             if (targetKey === 'script7') {
                 panel.remove();
                 runEmbeddedSrezOtmenoy();
+                return;
+            }
+
+            if (targetKey === 'script8') {
+                panel.remove();
+                runEmbeddedDsCoordinates();
+                return;
+            }
+
+            if (targetKey === 'script9') {
+                panel.remove();
+                runEmbeddedCoordExtractor();
                 return;
             }
 
