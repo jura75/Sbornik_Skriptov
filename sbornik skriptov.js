@@ -21,10 +21,11 @@
     for (let i = 1; i <= 30; i++) {
         if (i === 1) defaultLinks['script1'] = "https://raw.githack.com/jura75/Mega-Skanner-Plan-Builder/main/Mega-Skanner-Plan-Builder.js";
         else if (i === 2) defaultLinks['script2'] = "https://raw.githack.com/jura75/Skaner-KAZUAL-20-1/main/Skaner-KAZUAL-20-1.js";
-        else if (i === 3) defaultLinks['script3'] = "https://raw.githack.com/jura75/tw-snipe-planner/main/tw-snipe-planner.js";
-        else if (i === 4) defaultLinks['script4'] = "https://raw.githack.com/jura75/tw-custom-hub-panel/main/tw-custom-hub-panel.js";
+        else if (i === 3) defaultLinks['script3'] = "https://raw.githubusercontent.com/jura75/tw-snipe-planner/main/tw-snipe-planner.js";
+        else if (i === 4) defaultLinks['script4'] = "https://raw.githubusercontent.com/jura75/tw-custom-hub-panel/main/tw-custom-hub-panel.js";
         else if (i === 5) defaultLinks['script5'] = "https://raw.githack.com/jura75/Sbornik_Skriptov/refs/heads/main/AvtoMassPisem.js";
         else if (i === 6) defaultLinks['script6'] = "https://raw.githack.com/jura75/Sbornik_Skriptov/refs/heads/main/Massfeyk.js";
+        else if (i === 10) defaultLinks['script10'] = "https://raw.githubusercontent.com/jura75/Sbornik_Skriptov/refs/heads/main/Feyk-Parovoz.js";
         else defaultLinks['script' + i] = "";
     }
 
@@ -1098,6 +1099,7 @@
             : (i === 7) ? "Срез-Отменой"
             : (i === 8) ? "ДС-Координаты"
             : (i === 9) ? "Извлекатель координат"
+            : (i === 10) ? "Фейк Паровоз"
             : `Скрипт ${i}`;
 
         buttonsHTML += `
