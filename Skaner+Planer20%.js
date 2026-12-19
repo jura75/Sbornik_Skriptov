@@ -497,7 +497,7 @@ javascript:(function(){
       <div class="resize-handle resize-bottom-right" style="position:absolute; bottom:-8px; right:-8px; width:22px; height:22px; cursor:se-resize; z-index:1000000;"></div>
 
       <div id="twScannerHeader" style="background:linear-gradient(to bottom, #f4e4bc 0%, #e3c696 100%); border-bottom:1px solid #7d510f; padding:8px 10px; display:flex; justify-content:space-between; align-items:center; cursor:move; user-select:none; flex-shrink:0;">
-          <h3 style="margin:0; color:#5b3511; font-size:14px;">🎯 Мега-Сканер + Спойлер-Код <small style="font-size:10px; color:darkblue">(${version})</small></h3>
+          <h3 style="margin:0; color:#5b3511; font-size:14px;">🎯 🤡Сканер + Планер20%-Код <small style="font-size:10px; color:darkblue">(${version})</small></h3>
           <button class="btn btn-default" onclick="$('#twAdvancedScannerWin').remove(); $('#twVillageActionPopup').remove();" style="padding:2px 6px; font-weight:bold; background:#d9534f; color:#fff; border:1px solid #b52b27; cursor:pointer;">✕</button>
       </div>
 
