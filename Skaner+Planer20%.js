@@ -6,266 +6,186 @@ javascript:(function(){
 
   $('#twVillageActionPopup').remove();
 
-  // 1. Инициализация twLib для очередей запросов
   if (typeof window.twLib === 'undefined') {
     window.twLib = {
       queues: null,
       init: function () {
-        if (this.queues === null) {
-          this.queues = this.queueLib.createQueues(5);
-        }
+        if (this.queues === null) this.queues = this.queueLib.createQueues(5);
       },
       queueLib: {
         maxAttempts: 3,
         Item: function (action, arg, promise = null) {
-          this.action = action;
-          this.arguments = arg;
-          this.promise = promise;
-          this.attempts = 0;
+          this.action = action; this.arguments = arg; this.promise = promise; this.attempts = 0;
         },
         Queue: function () {
-          this.list = [];
-          this.working = false;
-          this.length = 0;
+          this.list = []; this.working = false; this.length = 0;
           this.doNext = function () {
-            let item = this.dequeue();
-            let self = this;
+            let item = this.dequeue(), self = this;
             if (item.action === 'openWindow') {
-              window.open(...item.arguments).addEventListener('DOMContentLoaded', function () {
-                self.start();
-              });
+              window.open(...item.arguments).addEventListener('DOMContentLoaded', () => self.start());
             } else {
               $[item.action](...item.arguments).done(function () {
-                item.promise.resolve.apply(null, arguments);
-                self.start();
+                item.promise.resolve.apply(null, arguments); self.start();
               }).fail(function () {
                 item.attempts += 1;
-                if (item.attempts < twLib.queueLib.maxAttempts) {
-                  self.enqueue(item, true);
-                } else {
-                  item.promise.reject.apply(null, arguments);
-                }
+                if (item.attempts < twLib.queueLib.maxAttempts) self.enqueue(item, true);
+                else item.promise.reject.apply(null, arguments);
                 self.start();
               });
             }
           };
-          this.start = function () {
-            if (this.length) {
-              this.working = true;
-              this.doNext();
-            } else {
-              this.working = false;
-            }
-          };
-          this.dequeue = function () {
-            this.length -= 1;
-            return this.list.shift();
-          };
+          this.start = function () { if (this.length) { this.working = true; this.doNext(); } else this.working = false; };
+          this.dequeue = function () { this.length -= 1; return this.list.shift(); };
           this.enqueue = function (item, front = false) {
             (front) ? this.list.unshift(item) : this.list.push(item);
             this.length += 1;
-            if (!this.working) {
-              this.start();
-            }
+            if (!this.working) this.start();
           };
         },
         createQueues: function (amount) {
           let arr = [];
-          for (let i = 0; i < amount; i++) {
-            arr[i] = new twLib.queueLib.Queue();
-          }
+          for (let i = 0; i < amount; i++) arr.push(new twLib.queueLib.Queue());
           return arr;
         },
         addItem: function (item) {
-          let leastBusyQueue = twLib.queues.map(q => q.length).reduce((next, curr) => (curr < next) ? curr : next, 0);
-          twLib.queues[leastBusyQueue].enqueue(item);
+          let idx = twLib.queues.map(q => q.length).reduce((best, cur, i, a) => cur < a[best] ? i : best, 0);
+          twLib.queues[idx].enqueue(item);
         },
         orchestrator: function (type, arg) {
-          let promise = $.Deferred();
-          let item = new twLib.queueLib.Item(type, arg, promise);
-          twLib.queueLib.addItem(item);
-          return promise;
+          let p = $.Deferred();
+          twLib.queueLib.addItem(new twLib.queueLib.Item(type, arg, p));
+          return p;
         }
       },
       ajax: function () { return twLib.queueLib.orchestrator('ajax', arguments); },
       get: function () { return twLib.queueLib.orchestrator('get', arguments); },
       post: function () { return twLib.queueLib.orchestrator('post', arguments); },
-      openWindow: function () {
-        let item = new twLib.queueLib.Item('openWindow', arguments);
-        twLib.queueLib.addItem(item);
-      }
+      openWindow: function () { twLib.queueLib.addItem(new twLib.queueLib.Item('openWindow', arguments)); }
     };
     window.twLib.init();
   }
 
-  // 2. LZString для кэширования карты
   if (typeof window.LZString === 'undefined') {
-    window.LZString = function () {
+    window.LZString = (function () {
       var r = String.fromCharCode;
-      var i = {
+      return {
         compressToUTF16: function (o) {
-          return null == o ? '' : i._compress(o, 15, function (o) { return r(o + 32); }) + ' ';
-        },
-        decompressFromUTF16: function (r) {
-          return null == r ? '' : '' == r ? null : i._decompress(r.length, 16384, function (o) { return r.charCodeAt(o) - 32; });
-        },
-        _compress: function (r, o, n) {
-          if (null == r) return '';
+          if (o == null) return '';
           var e, t, i, s = {}, u = {}, a = '', p = '', c = '', l = 2, f = 3, h = 2, d = [], m = 0, v = 0;
-          for (i = 0; i < r.length; i += 1) if (a = r.charAt(i), Object.prototype.hasOwnProperty.call(s, a) || (s[a] = f++, u[a] = !0), p = c + a, Object.prototype.hasOwnProperty.call(s, p)) c = p; else {
-            if (Object.prototype.hasOwnProperty.call(u, c)) {
-              if (c.charCodeAt(0) < 256) {
-                for (e = 0; e < h; e++) m <<= 1, v == o - 1 ? (v = 0, d.push(n(m)), m = 0) : v++;
-                for (t = c.charCodeAt(0), e = 0; e < 8; e++) m = m << 1 | 1 & t, v == o - 1 ? (v = 0, d.push(n(m)), m = 0) : v++, t >>= 1;
+          var n = function (x) { return r(x + 32); };
+          for (i = 0; i < o.length; i++) {
+            a = o.charAt(i);
+            if (!Object.prototype.hasOwnProperty.call(s, a)) { s[a] = f++; u[a] = true; }
+            p = c + a;
+            if (Object.prototype.hasOwnProperty.call(s, p)) c = p; else {
+              if (Object.prototype.hasOwnProperty.call(u, c)) {
+                if (c.charCodeAt(0) < 256) {
+                  for (e = 0; e < h; e++) { m <<= 1; if (v === 14) { v = 0; d.push(n(m)); m = 0; } else v++; }
+                  t = c.charCodeAt(0);
+                  for (e = 0; e < 8; e++) { m = (m << 1) | (1 & t); if (v === 14) { v = 0; d.push(n(m)); m = 0; } else v++; t >>= 1; }
+                } else {
+                  t = 1;
+                  for (e = 0; e < h; e++) { m = (m << 1) | t; if (v === 14) { v = 0; d.push(n(m)); m = 0; } else v++; t = 0; }
+                  t = c.charCodeAt(0);
+                  for (e = 0; e < 16; e++) { m = (m << 1) | (1 & t); if (v === 14) { v = 0; d.push(n(m)); m = 0; } else v++; t >>= 1; }
+                }
+                if (--l === 0) { l = Math.pow(2, h); h++; }
+                delete u[c];
               } else {
-                for (t = 1, e = 0; e < h; e++) m = m << 1 | t, v == o - 1 ? (v = 0, d.push(n(m)), m = 0) : v++, t = 0;
-                for (t = c.charCodeAt(0), e = 0; e < 16; e++) m = m << 1 | 1 & t, v == o - 1 ? (v = 0, d.push(n(m)), m = 0) : v++, t >>= 1;
+                t = s[c];
+                for (e = 0; e < h; e++) { m = (m << 1) | (1 & t); if (v === 14) { v = 0; d.push(n(m)); m = 0; } else v++; t >>= 1; }
               }
-              0 == --l && (l = Math.pow(2, h), h++), delete u[c];
-            } else for (t = s[c], e = 0; e < h; e++) m = m << 1 | 1 & t, v == o - 1 ? (v = 0, d.push(n(m)), m = 0) : v++, t >>= 1;
-            0 == --l && (l = Math.pow(2, h), h++), s[p] = f++, c = String(a);
-          }
-          if ('' !== c) {
-            if (Object.prototype.hasOwnProperty.call(u, c)) {
-              if (c.charCodeAt(0) < 256) {
-                for (e = 0; e < h; e++) m <<= 1, v == o - 1 ? (v = 0, d.push(n(m)), m = 0) : v++;
-                for (t = c.charCodeAt(0), e = 0; e < 8; e++) m = m << 1 | 1 & t, v == o - 1 ? (v = 0, d.push(n(m)), m = 0) : v++, t >>= 1;
-              } else {
-                for (t = 1, e = 0; e < h; e++) m = m << 1 | t, v == o - 1 ? (v = 0, d.push(n(m)), m = 0) : v++, t = 0;
-                for (t = c.charCodeAt(0), e = 0; e < 16; e++) m = m << 1 | 1 & t, v == o - 1 ? (v = 0, d.push(n(m)), m = 0) : v++, t >>= 1;
-              }
-              0 == --l && (l = Math.pow(2, h), h++), delete u[c];
-            } else for (t = s[c], e = 0; e < h; e++) m = m << 1 | 1 & t, v == o - 1 ? (v = 0, d.push(n(m)), m = 0) : v++, t >>= 1;
-            0 == --l && (l = Math.pow(2, h), h++);
-          }
-          for (t = 2, e = 0; e < h; e++) m = m << 1 | 1 & t, v == o - 1 ? (v = 0, d.push(n(m)), m = 0) : v++, t >>= 1;
-          for (; ;) {
-            if (m <<= 1, v == o - 1) {
-              d.push(n(m));
-              break;
+              if (--l === 0) { l = Math.pow(2, h); h++; }
+              s[p] = f++; c = String(a);
             }
-            v++;
           }
-          return d.join('');
+          if (c !== '') {
+            if (Object.prototype.hasOwnProperty.call(u, c)) {
+              if (c.charCodeAt(0) < 256) {
+                for (e = 0; e < h; e++) { m <<= 1; if (v === 14) { v = 0; d.push(n(m)); m = 0; } else v++; }
+                t = c.charCodeAt(0);
+                for (e = 0; e < 8; e++) { m = (m << 1) | (1 & t); if (v === 14) { v = 0; d.push(n(m)); m = 0; } else v++; t >>= 1; }
+              } else {
+                t = 1;
+                for (e = 0; e < h; e++) { m = (m << 1) | t; if (v === 14) { v = 0; d.push(n(m)); m = 0; } else v++; t = 0; }
+                t = c.charCodeAt(0);
+                for (e = 0; e < 16; e++) { m = (m << 1) | (1 & t); if (v === 14) { v = 0; d.push(n(m)); m = 0; } else v++; t >>= 1; }
+              }
+              if (--l === 0) { l = Math.pow(2, h); h++; }
+              delete u[c];
+            } else {
+              t = s[c];
+              for (e = 0; e < h; e++) { m = (m << 1) | (1 & t); if (v === 14) { v = 0; d.push(n(m)); m = 0; } else v++; t >>= 1; }
+            }
+            if (--l === 0) { l = Math.pow(2, h); h++; }
+          }
+          t = 2;
+          for (e = 0; e < h; e++) { m = (m << 1) | (1 & t); if (v === 14) { v = 0; d.push(n(m)); m = 0; } else v++; t >>= 1; }
+          while (true) { m <<= 1; if (v === 14) { d.push(n(m)); break; } v++; }
+          return d.join('') + ' ';
         },
-        _decompress: function (o, n, e) {
-          var t, i, s, u, a, p, c, l = [], f = 4, h = 4, d = 3, m = '', v = [],
-            g = {val: e(0), position: n, index: 1};
-          for (t = 0; t < 3; t += 1) l[t] = t;
-          for (s = 0, a = Math.pow(2, 2), p = 1; p != a;) u = g.val & g.position, g.position >>= 1, 0 == g.position && (g.position = n, g.val = e(g.index++)), s |= (u > 0 ? 1 : 0) * p, p <<= 1;
-          switch (s) {
-            case 0:
-              for (s = 0, a = Math.pow(2, 8), p = 1; p != a;) u = g.val & g.position, g.position >>= 1, 0 == g.position && (g.position = n, g.val = e(g.index++)), s |= (u > 0 ? 1 : 0) * p, p <<= 1;
-              c = r(s);
-              break;
-            case 1:
-              for (s = 0, a = Math.pow(2, 16), p = 1; p != a;) u = g.val & g.position, g.position >>= 1, 0 == g.position && (g.position = n, g.val = e(g.index++)), s |= (u > 0 ? 1 : 0) * p, p <<= 1;
-              c = r(s);
-              break;
-            case 2:
-              return '';
-          }
-          for (l[3] = c, i = c, v.push(c); ;) {
+        decompressFromUTF16: function (str) {
+          if (str == null || str === '') return null;
+          var o = str.length, n = 16384, e = function (x) { return str.charCodeAt(x) - 32; };
+          var t, i, s, u, a, p, c, l = [0, 1, 2], f = 4, h = 4, d = 3, m = '', v = [];
+          var g = { val: e(0), position: n, index: 1 };
+          for (s = 0, a = 4, p = 1; p !== a;) { u = g.val & g.position; g.position >>= 1; if (!g.position) { g.position = n; g.val = e(g.index++); } s |= (u > 0 ? 1 : 0) * p; p <<= 1; }
+          c = r(s === 0 ? (function(){let x=0,b=256,k=1;while(k!==b){u=g.val&g.position;g.position>>=1;if(!g.position){g.position=n;g.val=e(g.index++);}x|=(u>0?1:0)*k;k<<=1;}return x;})() : (function(){let x=0,b=65536,k=1;while(k!==b){u=g.val&g.position;g.position>>=1;if(!g.position){g.position=n;g.val=e(g.index++);}x|=(u>0?1:0)*k;k<<=1;}return x;})());
+          l[3] = c; i = c; v.push(c);
+          while (true) {
             if (g.index > o) return '';
-            for (s = 0, a = Math.pow(2, d), p = 1; p != a;) u = g.val & g.position, g.position >>= 1, 0 == g.position && (g.position = n, g.val = e(g.index++)), s |= (u > 0 ? 1 : 0) * p, p <<= 1;
-            switch (c = s) {
-              case 0:
-                for (s = 0, a = Math.pow(2, 8), p = 1; p != a;) u = g.val & g.position, g.position >>= 1, 0 == g.position && (g.position = n, g.val = e(g.index++)), s |= (u > 0 ? 1 : 0) * p, p <<= 1;
-                l[h++] = r(s), c = h - 1, f--;
-                break;
-              case 1:
-                for (s = 0, a = Math.pow(2, 16), p = 1; p != a;) u = g.val & g.position, g.position >>= 1, 0 == g.position && (g.position = n, g.val = e(g.index++)), s |= (u > 0 ? 1 : 0) * p, p <<= 1;
-                l[h++] = r(s), c = h - 1, f--;
-                break;
-              case 2:
-                return v.join('');
+            for (s = 0, a = Math.pow(2, d), p = 1; p !== a;) { u = g.val & g.position; g.position >>= 1; if (!g.position) { g.position = n; g.val = e(g.index++); } s |= (u > 0 ? 1 : 0) * p; p <<= 1; }
+            c = s;
+            if (c === 2) return v.join('');
+            if (c === 0 || c === 1) {
+              let b = c === 0 ? 256 : 65536, x = 0, k = 1;
+              while (k !== b) { u = g.val & g.position; g.position >>= 1; if (!g.position) { g.position = n; g.val = e(g.index++); } x |= (u > 0 ? 1 : 0) * k; k <<= 1; }
+              l[h++] = r(x); c = h - 1; f--;
             }
-            if (0 == f && (f = Math.pow(2, d), d++), l[c]) m = l[c]; else {
-              if (c !== h) return null;
-              m = i + i.charAt(0);
-            }
-            v.push(m), l[h++] = i + m.charAt(0), i = m, 0 == --f && (f = Math.pow(2, d), d++);
+            if (f === 0) { f = Math.pow(2, d); d++; }
+            if (l[c]) m = l[c]; else { if (c !== h) return null; m = i + i.charAt(0); }
+            v.push(m); l[h++] = i + m.charAt(0); i = m;
+            if (--f === 0) { f = Math.pow(2, d); d++; }
           }
         }
       };
-      return i;
-    }();
+    })();
   }
 
-  const version = 'v1.1 (VillageContext + Casual/Ratio Engine + Timing + BB)';
-  let storedVillageList = {};
+  const version = 'v1.6 (Balanced Pair Villages + Player Filter + Plan/BB)';
   const coordinateRegex = /\d{1,3}\|\d{1,3}/g;
+  const UNIT_SPEEDS = { snob: 35, ram: 30, axe: 18, light: 10 };
 
-  const UNIT_SPEEDS_MIN_PER_FIELD = {
-    snob: 35,
-    ram: 30,
-    axe: 18,
-    light: 10
+  let storedVillageList = {};
+  let activePlayerFilterByTarget = {};
+  window.scannedEnemyData = [];
+  window.twOwnPlayersList = [];
+  window.twWorldConfig = { ratio: 20, ratioDays: 0, speed: null, unitSpeed: null };
+
+  const parseNum = (v, fb = 0) => {
+    const n = parseFloat(String(v ?? '').trim().replace(',', '.').replace(/\s+/g, ''));
+    return Number.isFinite(n) ? n : fb;
   };
-
-  function parseNum(val, fallback = 0) {
-    if (typeof val === 'number') return Number.isFinite(val) ? val : fallback;
-    const cleaned = String(val ?? '').trim().replace(',', '.').replace(/\s+/g, '');
-    const n = parseFloat(cleaned);
-    return Number.isFinite(n) ? n : fallback;
-  }
-
-  function formatPoints(num) {
-    return Math.round(parseNum(num, 0)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-  }
-
-  function escapeHtml(str) {
-    return String(str || '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
-  }
-
-  function normalizeNameKey(name) {
-    return String(name || '').trim().toLowerCase();
-  }
+  const formatPoints = n => Math.round(parseNum(n, 0)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  const escapeHtml = s => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const normKey = s => String(s || '').trim().toLowerCase();
 
   const overridesKey = `tw_scanner_overrides_${game_data.world}`;
-  function loadOverrides() {
-    try {
-      const parsed = JSON.parse(localStorage.getItem(overridesKey) || '{}');
-      return (parsed && typeof parsed === 'object') ? parsed : {};
-    } catch (e) {
-      return {};
-    }
-  }
-  function saveOverrides(mapObj) {
-    localStorage.setItem(overridesKey, JSON.stringify(mapObj || {}));
-  }
+  const loadOverrides = () => { try { return JSON.parse(localStorage.getItem(overridesKey) || '{}') || {}; } catch (e) { return {}; } };
+  const saveOverrides = m => localStorage.setItem(overridesKey, JSON.stringify(m || {}));
 
   function parseWorldConfigXml(xmlText) {
     let cfg = { ratio: 20, ratioDays: 0, speed: null, unitSpeed: null };
     if (!xmlText) return cfg;
     try {
       let doc = new DOMParser().parseFromString(xmlText, 'text/xml');
-      let ratioEl = doc.querySelector('config > ratio, ratio');
-      let daysEl = doc.querySelector('config > ratio_days, ratio_days');
-      let speedEl = doc.querySelector('config > speed, speed');
-      let unitSpeedEl = doc.querySelector('config > unit_speed, unit_speed');
-      if (ratioEl && ratioEl.textContent.trim() !== '') {
-        let r = parseNum(ratioEl.textContent, 0);
-        if (r > 0) cfg.ratio = r;
-      }
-      if (daysEl && daysEl.textContent.trim() !== '') {
-        cfg.ratioDays = parseInt(daysEl.textContent.trim(), 10) || 0;
-      }
-      if (speedEl) cfg.speed = speedEl.textContent.trim();
-      if (unitSpeedEl) cfg.unitSpeed = unitSpeedEl.textContent.trim();
+      let r = parseNum(doc.querySelector('config > ratio, ratio')?.textContent, 0);
+      if (r > 0) cfg.ratio = r;
+      cfg.ratioDays = parseInt(doc.querySelector('config > ratio_days, ratio_days')?.textContent || 0, 10) || 0;
+      cfg.speed = doc.querySelector('config > speed, speed')?.textContent?.trim() || null;
+      cfg.unitSpeed = doc.querySelector('config > unit_speed, unit_speed')?.textContent?.trim() || null;
     } catch (e) {}
     return cfg;
-  }
-
-  function getEffectiveRatioFactor(mode, customRatioVal, worldCfg) {
-    if (mode === 'auto') return (worldCfg && worldCfg.ratio > 0) ? worldCfg.ratio : 20;
-    if (mode === '20_1') return 20;
-    if (mode === 'custom_ratio') return Math.max(1, parseNum(customRatioVal, 20));
-    return Infinity;
   }
 
   function getAttackWindowRange(points, mode, customRatioVal, casualPctVal, worldCfg) {
@@ -275,972 +195,700 @@ javascript:(function(){
       const pct = Math.max(0, parseNum(casualPctVal, 20)) / 100;
       return { min: Math.ceil(points * (1 - pct)), max: Math.floor(points * (1 + pct)) };
     }
-    const f = getEffectiveRatioFactor(mode, customRatioVal, worldCfg);
-    if (!isFinite(f)) return { min: 0, max: Infinity };
+    const f = mode === 'auto' ? (worldCfg?.ratio || 20) : (mode === '20_1' ? 20 : Math.max(1, parseNum(customRatioVal, 20)));
     return { min: Math.ceil(points / f), max: points * f };
   }
 
-  function evaluateRatioAttackability(ownPts, enemyPts, mode, customRatioVal, casualPctVal, ratioDir, worldCfg, overrideStatus) {
-    if (overrideStatus === 'block') {
-      return { ok: false, reason: 'блок/рестарт вручную', overridden: 'block' };
+  function canAttackByRatio(ownPts, enemyPts, mode, customRatioVal, casualPctVal, ratioDir, worldCfg) {
+    if (mode === 'off') return true;
+    ownPts = parseNum(ownPts, 0); enemyPts = parseNum(enemyPts, 0);
+    if (ownPts <= 0 || enemyPts <= 0) return false;
+    if (mode === 'casual') {
+      const pct = Math.max(0, parseNum(casualPctVal, 20)) / 100;
+      return Math.max(ownPts, enemyPts) <= Math.floor(Math.min(ownPts, enemyPts) * (1 + pct));
     }
-    if (overrideStatus === 'allow') {
-      return { ok: true, reason: 'разрешено вручную', overridden: 'allow' };
-    }
-    ownPts = parseNum(ownPts, 0);
-    enemyPts = parseNum(enemyPts, 0);
-    if (mode === 'off') return { ok: true, reason: '', overridden: null };
-    if (ownPts <= 0 || enemyPts <= 0) return { ok: false, reason: 'нет очков', overridden: null };
-
     const fwd = getAttackWindowRange(ownPts, mode, customRatioVal, casualPctVal, worldCfg);
     const okFwd = enemyPts >= fwd.min && enemyPts <= fwd.max;
-    let okRev = true;
     if (ratioDir === 'both') {
       const rev = getAttackWindowRange(enemyPts, mode, customRatioVal, casualPctVal, worldCfg);
-      okRev = ownPts >= rev.min && ownPts <= rev.max;
+      return okFwd && ownPts >= rev.min && ownPts <= rev.max;
     }
-    return {
-      ok: okFwd && okRev,
-      reason: (okFwd && okRev) ? '' : `окно: ${formatPoints(fwd.min)}–${formatPoints(fwd.max)}`,
-      overridden: null
-    };
+    return okFwd;
   }
 
-  let globalDraggingState = { isDragging: false, targetWin: null, startX: 0, startY: 0, startLeft: 0, startTop: 0 };
-  let globalResizingState = { isResizing: false, targetWin: null, resizeDir: '', startX: 0, startY: 0, startWidth: 0, startHeight: 0, startLeft: 0, startTop: 0 };
-
-  if (!window._globalWindowEngineInitialized) {
-    window._globalWindowEngineInitialized = true;
-    document.addEventListener('mousemove', (e) => {
-      if (globalDraggingState.isDragging && globalDraggingState.targetWin) {
-        const dx = e.clientX - globalDraggingState.startX;
-        const dy = e.clientY - globalDraggingState.startY;
-        globalDraggingState.targetWin.style.left = `${globalDraggingState.startLeft + dx}px`;
-        globalDraggingState.targetWin.style.top = `${globalDraggingState.startTop + dy}px`;
-      }
-      if (globalResizingState.isResizing && globalResizingState.targetWin) {
-        const activeContainer = globalResizingState.targetWin;
-        const dx = e.clientX - globalResizingState.startX;
-        const dy = e.clientY - globalResizingState.startY;
-        const dir = globalResizingState.resizeDir;
-
-        if (dir.includes('right')) { activeContainer.style.width = `${Math.max(500, globalResizingState.startWidth + dx)}px`; activeContainer.style.maxWidth = 'none'; }
-        if (dir.includes('bottom')) { activeContainer.style.height = `${Math.max(450, globalResizingState.startHeight + dy)}px`; activeContainer.style.maxHeight = 'none'; }
-        if (dir.includes('left')) {
-          const newWidth = globalResizingState.startWidth - dx;
-          if (newWidth >= 500) { activeContainer.style.width = `${newWidth}px`; activeContainer.style.left = `${globalResizingState.startLeft + dx}px`; activeContainer.style.maxWidth = 'none'; }
-        }
-        if (dir.includes('top')) {
-          const newHeight = globalResizingState.startHeight - dy;
-          if (newHeight >= 450) { activeContainer.style.height = `${newHeight}px`; activeContainer.style.top = `${globalResizingState.startTop + dy}px`; activeContainer.style.maxWidth = 'none'; }
-        }
-      }
-    });
-    document.addEventListener('mouseup', () => {
-      globalDraggingState.isDragging = false; globalDraggingState.targetWin = null;
-      globalResizingState.isResizing = false; globalResizingState.targetWin = null;
-    });
-  }
-
-  function makeWindowInteractive(windowElemId, headerElemId) {
-    const $window = $(`#${windowElemId}`);
-    const $header = $(`#${headerElemId}`);
-    if (!$window.length || !$header.length) return;
-    const winDom = $window.get(0);
-
-    $header.off('mousedown').on('mousedown', (e) => {
-      if (['BUTTON', 'INPUT', 'LABEL', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
-      globalDraggingState.isDragging = true; globalDraggingState.targetWin = winDom;
-      globalDraggingState.startX = e.clientX; globalDraggingState.startY = e.clientY;
-      const rect = winDom.getBoundingClientRect();
-      globalDraggingState.startLeft = rect.left; globalDraggingState.startTop = rect.top;
-      e.preventDefault();
-    });
-
-    $window.find('.resize-handle').off('mousedown').on('mousedown', (e) => {
-      globalResizingState.isResizing = true; globalResizingState.targetWin = winDom;
-      globalResizingState.resizeDir = e.target.className.replace('resize-handle ', '');
-      globalResizingState.startX = e.clientX; globalResizingState.startY = e.clientY;
-      const rect = winDom.getBoundingClientRect();
-      globalResizingState.startWidth = rect.width; globalResizingState.startHeight = rect.height;
-      globalResizingState.startLeft = rect.left; globalResizingState.startTop = rect.top;
-      e.stopPropagation(); e.preventDefault();
-    });
-  }
-
-  function bindNativeVillageContext() {
-    try {
-      if (window.VillageContext && typeof window.VillageContext.init === 'function') {
-        window.VillageContext.init();
-      }
-      if (window.UI && typeof window.UI.ToolTip === 'function') {
-        window.UI.ToolTip('#twScanResults [title]');
-      }
-    } catch (e) {}
-  }
-
-  const loadVillageData = () => {
-    const settings = JSON.parse(localStorage.getItem(`village_list_settings_${game_data.world}`)) ?? {lastCheckedAt: null, villages: {}};
-    if (!settings.lastCheckedAt || Math.abs(new Date().getTime() - new Date(settings.lastCheckedAt).getTime()) / 36e5 > 1) {
-      twLib.get({
-        url: location.origin + '/map/village.txt',
-        success: function (villages) {
-          storedVillageList = villages.match(/[^\r\n]+/g).map(villageData => {
-            const [id, name, x, y, player_id] = villageData.split(',');
-            return {id: id, name: name, player_id: player_id, coordinates: `${x}|${y}`};
-          });
-          localStorage.setItem(`village_list_settings_${game_data.world}`, JSON.stringify({
-            lastCheckedAt: new Date(),
-            villages: LZString.compressToUTF16(JSON.stringify(storedVillageList))
-          }));
-          $("#twCacheCount").text(Object.keys(storedVillageList).length);
-        }
-      });
-    } else {
-      storedVillageList = JSON.parse(LZString.decompressFromUTF16(settings.villages));
-    }
-  };
-  loadVillageData();
-
-  $('#twAdvancedScannerWin').remove();
-
-  let savedEnemy = localStorage.getItem(`tw_scanner_enemy_${game_data.world}`) || '';
-  let savedOwn = localStorage.getItem(`tw_scanner_own_${game_data.world}`) || '';
-  let savedTop = localStorage.getItem(`tw_scanner_top_${game_data.world}`) || '3';
-  let savedMaxDist = localStorage.getItem(`tw_scanner_maxdist_${game_data.world}`) || '';
-  let savedFetchCmds = localStorage.getItem(`tw_scanner_fetchcmds_${game_data.world}`) !== 'false';
-  let savedAttacks = localStorage.getItem(`tw_scanner_attacks_${game_data.world}`) !== 'false';
-  let savedSupports = localStorage.getItem(`tw_scanner_supports_${game_data.world}`) !== 'false';
-  let savedReturns = localStorage.getItem(`tw_scanner_returns_${game_data.world}`) !== 'false';
-  let savedHideReservations = localStorage.getItem(`tw_scanner_hidereservations_${game_data.world}`) === 'true';
-  let savedNobleSearch = localStorage.getItem(`tw_scanner_noblesearch_${game_data.world}`) !== 'false';
-  let savedUseTribeTroops = localStorage.getItem(`tw_scanner_usetribetroops_${game_data.world}`) === 'true';
-
-  let savedFilterOff = localStorage.getItem(`tw_scanner_filteroff_${game_data.world}`) === 'true';
-  let savedMinAxes = localStorage.getItem(`tw_scanner_minaxes_${game_data.world}`) || '4000';
-  let savedFilterNoble = localStorage.getItem(`tw_scanner_filternoble_${game_data.world}`) === 'true';
-  let savedMinNobles = localStorage.getItem(`tw_scanner_minnobles_${game_data.world}`) || '1';
-
-  let savedRatioEnabled = localStorage.getItem(`tw_scanner_ratio_en_${game_data.world}`) === 'true';
-  let savedRatioMode = localStorage.getItem(`tw_scanner_ratiomode_${game_data.world}`) || 'auto';
-  let savedRatioDir = localStorage.getItem(`tw_scanner_ratiodir_${game_data.world}`) || 'one_way';
-  let savedCustomRatio = localStorage.getItem(`tw_scanner_customratio_${game_data.world}`) || '20';
-  let savedCasualPct = localStorage.getItem(`tw_scanner_casualpct_${game_data.world}`) || '20';
-  let savedBpThreshold = localStorage.getItem(`tw_scanner_bpthreshold_${game_data.world}`) || '1500';
-
-  let savedArrivalGlobal = localStorage.getItem(`tw_scanner_arrival_global_${game_data.world}`) || '';
-  let savedMsMin = localStorage.getItem(`tw_scanner_ms_min_${game_data.world}`) || '0';
-  let savedMsMax = localStorage.getItem(`tw_scanner_ms_max_${game_data.world}`) || '999';
-  let savedSpeedUnit = localStorage.getItem(`tw_scanner_speed_unit_${game_data.world}`) || 'auto';
-
-  window.twWorldConfig = { ratio: 20, ratioDays: 0, speed: null, unitSpeed: null };
-
-  function pad2(n) { return String(n).padStart(2, '0'); }
-  function pad3(n) { return String(n).padStart(3, '0'); }
+  const pad2 = n => String(n).padStart(2, '0');
+  const pad3 = n => String(n).padStart(3, '0');
 
   function parseArrivalDate(str) {
     if (!str) return null;
-    str = str.trim();
-    let m = str.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})\s+(\d{1,2}):(\d{2}):(\d{2})(?:[.,](\d{1,3}))?$/);
+    let m = str.trim().match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})\s+(\d{1,2}):(\d{2}):(\d{2})(?:[.,](\d{1,3}))?$/);
     if (m) {
-      let day = parseInt(m[1], 10);
-      let month = parseInt(m[2], 10) - 1;
-      let year = parseInt(m[3], 10);
-      let hour = parseInt(m[4], 10);
-      let min = parseInt(m[5], 10);
-      let sec = parseInt(m[6], 10);
-      let ms = m[7] ? parseInt(m[7].padEnd(3, '0'), 10) : 0;
-      let d = new Date(year, month, day, hour, min, sec, ms);
+      let d = new Date(+m[3], +m[2] - 1, +m[1], +m[4], +m[5], +m[6], m[7] ? +m[7].padEnd(3, '0') : 0);
       return isNaN(d.getTime()) ? null : d;
     }
     let iso = new Date(str);
     return isNaN(iso.getTime()) ? null : iso;
   }
-
-  function formatArrivalDate(dateObj) {
-    if (!dateObj || isNaN(dateObj.getTime())) return '';
-    return `${pad2(dateObj.getDate())}.${pad2(dateObj.getMonth() + 1)}.${dateObj.getFullYear()} ${pad2(dateObj.getHours())}:${pad2(dateObj.getMinutes())}:${pad2(dateObj.getSeconds())}.${pad3(dateObj.getMilliseconds())}`;
-  }
-
-  function formatDurationMs(ms) {
-    if (ms < 0) ms = 0;
-    let totalSec = Math.floor(ms / 1000);
-    let h = Math.floor(totalSec / 3600);
-    let m = Math.floor((totalSec % 3600) / 60);
-    let s = totalSec % 60;
-    return `${pad2(h)}:${pad2(m)}:${pad2(s)}`;
-  }
-
-  function randomMs(minMs, maxMs) {
-    let a = Math.max(0, Math.min(999, parseInt(minMs, 10) || 0));
-    let b = Math.max(0, Math.min(999, parseInt(maxMs, 10) || 999));
+  const formatArrivalDate = d => (!d || isNaN(d.getTime())) ? '' : `${pad2(d.getDate())}.${pad2(d.getMonth()+1)}.${d.getFullYear()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}.${pad3(d.getMilliseconds())}`;
+  const formatDurationMs = ms => {
+    ms = Math.max(0, ms);
+    let s = Math.floor(ms / 1000);
+    return `${pad2(Math.floor(s/3600))}:${pad2(Math.floor((s%3600)/60))}:${pad2(s%60)}`;
+  };
+  const randomMs = (a, b) => {
+    a = Math.max(0, Math.min(999, parseInt(a, 10) || 0));
+    b = Math.max(0, Math.min(999, parseInt(b, 10) || 999));
     if (a > b) [a, b] = [b, a];
     return Math.floor(Math.random() * (b - a + 1)) + a;
-  }
-
-  function getDefaultArrivalStr() {
-    if (savedArrivalGlobal) return savedArrivalGlobal;
-    let d = new Date(Date.now() + 3600 * 1000);
-    d.setMilliseconds(0);
-    return formatArrivalDate(d);
-  }
-
-  let panelHtml = `
-  <div id="twAdvancedScannerWin" style="position:fixed; top:40px; left:60px; z-index:99999; background:#f4e4bc; border:2px solid #7d510f; width:980px; height:870px; box-shadow:0 0 15px rgba(0,0,0,0.5); display:flex; flex-direction:column; border-radius:6px; font-family:Verdana; font-size:11px;">
-      <div class="resize-handle resize-top" style="position:absolute; top:-8px; left:0; right:0; height:16px; cursor:n-resize; z-index:999999;"></div>
-      <div class="resize-handle resize-bottom" style="position:absolute; bottom:-8px; left:0; right:0; height:16px; cursor:s-resize; z-index:999999;"></div>
-      <div class="resize-handle resize-left" style="position:absolute; top:0; bottom:0; left:-8px; width:16px; cursor:w-resize; z-index:999999;"></div>
-      <div class="resize-handle resize-right" style="position:absolute; top:0; bottom:0; right:-8px; width:16px; cursor:e-resize; z-index:999999;"></div>
-      <div class="resize-handle resize-top-left" style="position:absolute; top:-8px; left:-8px; width:22px; height:22px; cursor:nw-resize; z-index:1000000;"></div>
-      <div class="resize-handle resize-top-right" style="position:absolute; top:-8px; right:-8px; width:22px; height:22px; cursor:ne-resize; z-index:1000000;"></div>
-      <div class="resize-handle resize-bottom-left" style="position:absolute; bottom:-8px; left:-8px; width:22px; height:22px; cursor:sw-resize; z-index:1000000;"></div>
-      <div class="resize-handle resize-bottom-right" style="position:absolute; bottom:-8px; right:-8px; width:22px; height:22px; cursor:se-resize; z-index:1000000;"></div>
-
-      <div id="twScannerHeader" style="background:linear-gradient(to bottom, #f4e4bc 0%, #e3c696 100%); border-bottom:1px solid #7d510f; padding:8px 10px; display:flex; justify-content:space-between; align-items:center; cursor:move; user-select:none; flex-shrink:0;">
-          <h3 style="margin:0; color:#5b3511; font-size:14px;">🎯 🤡Сканер + Планер20%-Код <small style="font-size:10px; color:darkblue">(${version})</small></h3>
-          <button class="btn btn-default" onclick="$('#twAdvancedScannerWin').remove(); $('#twVillageActionPopup').remove();" style="padding:2px 6px; font-weight:bold; background:#d9534f; color:#fff; border:1px solid #b52b27; cursor:pointer;">✕</button>
-      </div>
-
-      <div style="padding:10px; flex-grow:1; overflow:hidden; display:flex; flex-direction:column; gap:7px;">
-          <div style="background:#fff8e8; border:1px solid #d8c29d; padding:6px 10px; border-radius:4px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; justify-content:space-between; flex-shrink:0;">
-              <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-                  <span>Кэш деревень: <b id="twCacheCount" style="color:#8c6723;">${Object.keys(storedVillageList).length}</b></span>
-                  <label style="cursor:pointer; font-weight:bold; color:#000;"><input type="checkbox" id="twSelectAllCheckbox"> Выбрать все</label>
-                  <label style="cursor:pointer; color:#b71c1c;"><input type="checkbox" id="twHideReservations" ${savedHideReservations?'checked':''}> Убрать бронь</label>
-                  <label style="cursor:pointer; color:#7d0f0f;"><input type="checkbox" id="twNobleSearch" ${savedNobleSearch?'checked':''}> Поиск атак дворянином</label>
-                  <label style="cursor:pointer; font-weight:bold; color:#5b3511;"><input type="checkbox" id="twFetchCmds" ${savedFetchCmds?'checked':''}> Приказы</label>
-                  <label style="cursor:pointer; color:#2e7d32;"><input type="checkbox" id="twShowAttacks" ${savedAttacks?'checked':''}> 🟢 Атаки</label>
-                  <label style="cursor:pointer; color:#1565c0;"><input type="checkbox" id="twShowSupports" ${savedSupports?'checked':''}> 🔵 Подкреп</label>
-                  <label style="cursor:pointer; color:#b71c1c;"><input type="checkbox" id="twShowReturns" ${savedReturns?'checked':''}> 🟠 Возвраты</label>
-              </div>
-              <button id="twClearInputsBtn" style="background:#d9534f; color:#fff; border:1px solid #b52b27; padding:2px 8px; cursor:pointer; font-size:10px; font-weight:bold;">🗑️ Очистить выбор</button>
-          </div>
-
-          <div style="background:#e9f5e9; border:1px solid #81c784; padding:5px 10px; border-radius:4px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; flex-shrink:0;">
-              <label style="cursor:pointer; color:#1b5e20; font-weight:bold;">
-                  <input type="checkbox" id="twRatioEnabled" ${savedRatioEnabled?'checked':''}> Фильтр соотношений
-              </label>
-              <select id="twRatioMode" style="padding:2px 6px; font-size:11px; font-weight:bold;">
-                  <option value="auto" ${savedRatioMode === 'auto' ? 'selected' : ''}>Авто из настроек мира</option>
-                  <option value="20_1" ${savedRatioMode === '20_1' ? 'selected' : ''}>20 к 1 (Стандарт)</option>
-                  <option value="casual" ${savedRatioMode === 'casual' ? 'selected' : ''}>Казуал (±% от очков)</option>
-                  <option value="custom_ratio" ${savedRatioMode === 'custom_ratio' ? 'selected' : ''}>Свой коэфф. (X к 1)</option>
-                  <option value="off" ${savedRatioMode === 'off' ? 'selected' : ''}>Без лимита</option>
-              </select>
-              <select id="twRatioDir" style="padding:2px 6px; font-size:11px;">
-                  <option value="one_way" ${savedRatioDir === 'one_way' ? 'selected' : ''}>В одну сторону (свой → враг)</option>
-                  <option value="both" ${savedRatioDir === 'both' ? 'selected' : ''}>Двусторонний коридор</option>
-              </select>
-              <div id="twCustomRatioBox" style="display:${savedRatioMode === 'custom_ratio' ? 'flex' : 'none'}; align-items:center; gap:4px;">
-                  <input type="text" id="twCustomRatio" value="${savedCustomRatio}" style="width:48px; padding:2px; text-align:center;">
-                  <span>к 1</span>
-              </div>
-              <div id="twCasualPctBox" style="display:${savedRatioMode === 'casual' ? 'flex' : 'none'}; align-items:center; gap:4px;">
-                  <span>±</span>
-                  <input type="text" id="twCasualPct" value="${savedCasualPct}" style="width:48px; padding:2px; text-align:center;">
-                  <span>%</span>
-              </div>
-              <span style="font-size:10px; color:#2e7d32;">
-                  Защита новичка: <input type="number" id="twBpThreshold" value="${savedBpThreshold}" min="0" step="100" style="width:60px; padding:1px 3px; text-align:center;">
-              </span>
-              <button id="twApplyRatioBtn" style="background:#2e7d32; color:#fff; border:1px solid #1b5e20; padding:2px 8px; cursor:pointer; font-size:10px; font-weight:bold; border-radius:3px;">Применить к списку</button>
-              <span id="twRatioInfo" style="font-size:10px; color:#1b5e20;"></span>
-          </div>
-
-          <div id="twWorldConfigBar" style="background:#fff8e1; border:1px solid #e0c070; padding:4px 8px; border-radius:4px; font-size:10px; color:#5b3511; flex-shrink:0;">
-              Настройки мира: <i>загрузятся при сканировании</i>. Для ручных исключений по игроку используйте кнопки ✅ / 🔒 / ↩️ на карточке цели.
-          </div>
-
-          <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap; background:#f1e3c8; border:1px solid #c8b18a; padding:6px 10px; border-radius:4px; flex-shrink:0;">
-              <label style="cursor:pointer; color:#7d0f0f; font-weight:bold;"><input type="checkbox" id="twUseTribeTroops" ${savedUseTribeTroops?'checked':''}> Авто-подтяжка войск (members_defense)</label>
-              <div style="border-left:1px solid #bfa57b; height:16px; margin:0 2px;"></div>
-              <label style="cursor:pointer; color:#5b3511; font-weight:bold;"><input type="checkbox" id="twFilterOff" ${savedFilterOff?'checked':''}> Искать офф</label>
-              <div style="display:flex; align-items:center; gap:4px;">
-                  <span style="font-size:10px;">Мин. топоров:</span>
-                  <input type="number" id="twMinAxes" value="${savedMinAxes}" style="width:60px; padding:2px; text-align:center;" min="0">
-              </div>
-              <div style="border-left:1px solid #bfa57b; height:16px; margin:0 2px;"></div>
-              <label style="cursor:pointer; color:#5b3511; font-weight:bold;"><input type="checkbox" id="twFilterNoble" ${savedFilterNoble?'checked':''}> Искать дворов</label>
-              <div style="display:flex; align-items:center; gap:4px;">
-                  <span style="font-size:10px;">Мин. дворов:</span>
-                  <input type="number" id="twMinNobles" value="${savedMinNobles}" style="width:40px; padding:2px; text-align:center;" min="1" max="10">
-              </div>
-          </div>
-
-          <div style="display:flex; gap:8px; flex-shrink:0;">
-              <div style="flex:1;">
-                  <label><b>Враги (ники или племена через запятую):</b></label><br>
-                  <input type="text" id="twEnemyInput" value="${savedEnemy}" style="width:100%; padding:3px;" placeholder="например: BadGuy, [GO]">
-              </div>
-              <div style="flex:1;">
-                  <label><b>Свои (ники или племена через запятую):</b></label><br>
-                  <input type="text" id="twOwnInput" value="${savedOwn}" style="width:100%; padding:3px;" placeholder="например: SOUL, [BK]">
-              </div>
-          </div>
-
-          <div style="display:flex; gap:8px; flex-shrink:0;">
-              <div style="flex:1;">
-                  <label><b>Топ ближайших своих:</b></label><br>
-                  <input type="number" id="twTopLimit" value="${savedTop}" min="1" max="10" style="width:100%; padding:3px;">
-              </div>
-              <div style="flex:1;">
-                  <label><b>Макс. расстояние (клеток):</b></label><br>
-                  <input type="number" id="twMaxDist" value="${savedMaxDist}" placeholder="без лимита" style="width:100%; padding:3px;">
-              </div>
-          </div>
-
-          <div style="background:#efe4ca; border:1px solid #b59867; padding:5px 10px; border-radius:4px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; flex-shrink:0;">
-              <b style="color:#5b3511;">⏱️ Общий приход:</b>
-              <input type="text" id="twGlobalArrivalInput" value="${getDefaultArrivalStr()}" placeholder="ДД.ММ.ГГГГ ЧЧ:ММ:СС.mmm" style="width:185px; padding:2px 5px; font-family:monospace; font-size:11px;">
-              <span style="font-size:10px;">Скорость:</span>
-              <select id="twSpeedUnitSelect" style="padding:2px; font-size:11px;">
-                  <option value="auto" ${savedSpeedUnit==='auto'?'selected':''}>Авто (двор/таран)</option>
-                  <option value="snob" ${savedSpeedUnit==='snob'?'selected':''}>Двор (35м/п)</option>
-                  <option value="ram" ${savedSpeedUnit==='ram'?'selected':''}>Таран (30м/п)</option>
-                  <option value="axe" ${savedSpeedUnit==='axe'?'selected':''}>Топор (18м/п)</option>
-                  <option value="light" ${savedSpeedUnit==='light'?'selected':''}>ЛК (10м/п)</option>
-              </select>
-              <span style="font-size:10px;">Рандом мс:</span>
-              <input type="number" id="twMsMin" value="${savedMsMin}" min="0" max="999" style="width:48px; padding:2px; text-align:center;">
-              <span>..</span>
-              <input type="number" id="twMsMax" value="${savedMsMax}" min="0" max="999" style="width:48px; padding:2px; text-align:center;">
-              <button id="twApplyGlobalArrivalBtn" style="background:#5b3511; color:#fff; border:1px solid #3a2007; padding:2px 8px; cursor:pointer; font-size:10px; font-weight:bold; border-radius:3px;">🎲 Применить ко всем</button>
-          </div>
-
-          <div style="display:flex; gap:6px; align-items:center; flex-shrink:0;">
-              <label title="Выбрать только все деревни врага (без своих и без плана)" style="display:flex; align-items:center; gap:4px; background:#fff8e8; border:1px solid #7d0f0f; padding:5px 8px; border-radius:3px; cursor:pointer; font-weight:bold; color:#7d0f0f; white-space:nowrap; user-select:none;">
-                  <input type="checkbox" id="twSelectEnemiesOnlyChk" style="margin:0; cursor:pointer;"> Все враги
-              </label>
-              <button id="twStartScanBtn" style="flex:2; background:#7d0f0f; color:#fff; border:1px solid #4a0606; padding:6px; cursor:pointer; font-weight:bold;">🚀 Запустить сканирование</button>
-              <button id="twCollectEnemyCoordsBtn" style="flex:2; background:#1565c0; color:#fff; border:1px solid #0d47a1; padding:6px; cursor:pointer; font-weight:bold; display:none;">📍 Собрать координаты</button>
-              <button id="twMakePlanBtn" style="flex:2; background:#b26a00; color:#fff; border:1px solid #6b3e00; padding:6px; cursor:pointer; font-weight:bold; display:none;">📋 Составить план</button>
-              <button id="twCopyTableBtn" style="flex:2; background:#2e7d32; color:#fff; border:1px solid #1b4e1f; padding:6px; cursor:pointer; font-weight:bold; display:none;">📋 Копировать в Таблицы</button>
-          </div>
-
-          <div id="twScanResults" style="background:#fff; border:1px solid #7d510f; padding:8px; flex-grow:1; overflow-y:auto; border-radius:4px;">
-              Настройте цели и нажмите запуск сканирования.
-          </div>
-
-          <div id="twPlanOutputContainer" style="background:#fffde8; border:1px solid #7d510f; padding:8px; display:none; height:240px; flex-shrink:0; flex-direction:column; border-radius:4px;">
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; flex-shrink:0;">
-                  <b style="color:#5b3511;">📝 Сформированный план атак (Спойлер + Код):</b>
-                  <div style="display:flex; gap:6px;">
-                      <button id="twCopyPlanBtn" style="background:#2e7d32; color:#fff; border:1px solid #1b4e1f; padding:3px 10px; cursor:pointer; font-weight:bold; font-size:10px;">📋 Копировать план</button>
-                      <button id="twClearPlanBtn" style="background:#d9534f; color:#fff; border:1px solid #b52b27; padding:3px 10px; cursor:pointer; font-weight:bold; font-size:10px;">🗑️ Очистить</button>
-                  </div>
-              </div>
-              <div id="twPlanBoxesArea" style="flex-grow:1; overflow-y:auto; background:#fff; border:1px solid #d8c29d; padding:6px;"></div>
-              <textarea id="twPlanOutputText" style="display:none;"></textarea>
-          </div>
-
-          <div id="twEnemyCoordsContainer" style="background:#eef6ff; border:1px solid #1565c0; padding:8px; display:none; height:130px; flex-shrink:0; flex-direction:column; border-radius:4px;">
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; flex-shrink:0;">
-                  <b style="color:#0d47a1;">📍 Координаты врага (<span id="twEnemyCoordsCount">0</span>):</b>
-                  <div style="display:flex; gap:6px;">
-                      <button id="twCopyEnemyCoordsBtn" style="background:#2e7d32; color:#fff; border:1px solid #1b4e1f; padding:3px 10px; cursor:pointer; font-weight:bold; font-size:10px;">📋 Копировать</button>
-                      <button id="twClearEnemyCoordsBtn" style="background:#d9534f; color:#fff; border:1px solid #b52b27; padding:3px 10px; cursor:pointer; font-weight:bold; font-size:10px;">🗑️ Очистить</button>
-                  </div>
-              </div>
-              <textarea id="twEnemyCoordsText" style="flex-grow:1; width:100%; box-sizing:border-box; resize:none; background:#fff; border:1px solid #90caf9; padding:6px; font-family:monospace; font-size:11px;" placeholder="Здесь появятся выбранные координаты врага..."></textarea>
-          </div>
-      </div>
-  </div>`;
-
-  $('body').append(panelHtml);
-  makeWindowInteractive('twAdvancedScannerWin', 'twScannerHeader');
-
-  window.scannedEnemyData = [];
-  window.twSelectedSourceCoords = new Set();
-  window.twPlayerPointsMap = {};
-
-  $('#twRatioMode').on('change', function() {
-    let val = $(this).val();
-    $('#twCustomRatioBox').css('display', val === 'custom_ratio' ? 'flex' : 'none');
-    $('#twCasualPctBox').css('display', val === 'casual' ? 'flex' : 'none');
-    saveStateToStorage();
-    renderScanResults();
-  });
-
-  function buildVillageBbLink(coord) { return `[village]${coord}[/village]`; }
-  function getAttackUnitBb(nobleCount) { return (parseInt(nobleCount, 10) || 0) > 0 ? '[unit]snob[/unit]' : '[unit]ram[/unit]'; }
-  function getAttackCount(nobleCount) { let n = parseInt(nobleCount, 10) || 0; return n > 0 ? n : 1; }
+  };
 
   function getTravelMs(dist, nobles, unitMode) {
     let mode = unitMode || $('#twSpeedUnitSelect').val() || 'auto';
     if (mode === 'auto') mode = (parseInt(nobles, 10) || 0) > 0 ? 'snob' : 'ram';
-    return Math.round((parseFloat(dist) || 0) * (UNIT_SPEEDS_MIN_PER_FIELD[mode] || 30) * 60 * 1000);
+    return Math.round((parseFloat(dist) || 0) * (UNIT_SPEEDS[mode] || 30) * 60 * 1000);
   }
-
-  function computeLaunchAndDuration(dist, nobles, arrivalStr, unitMode) {
-    let travelMs = getTravelMs(dist, nobles, unitMode);
+  function computeLaunchAndDuration(dist, nobles, arrivalStr) {
+    let travelMs = getTravelMs(dist, nobles);
     let arrDate = parseArrivalDate(arrivalStr);
     if (!arrDate) return { launchStr: '-', durationStr: formatDurationMs(travelMs), arrivalStr: arrivalStr || '-' };
-    return {
-      launchStr: formatArrivalDate(new Date(arrDate.getTime() - travelMs)),
-      durationStr: formatDurationMs(travelMs),
-      arrivalStr: formatArrivalDate(arrDate)
-    };
+    return { launchStr: formatArrivalDate(new Date(arrDate.getTime() - travelMs)), durationStr: formatDurationMs(travelMs), arrivalStr: formatArrivalDate(arrDate) };
   }
 
-  function getSourceCoordFromRow($row) {
-    let vcoord = ($row.attr('data-vcoord') || '').trim();
-    if (vcoord) return vcoord;
-    let m = ($row.text() || '').match(/\d{1,3}\|\d{1,3}/);
-    return m ? m[0] : '';
-  }
-
-  function syncSelectedSourceCoords(explicitSet) {
-    let selectedSet = explicitSet instanceof Set ? new Set(explicitSet) : new Set();
-    if (!(explicitSet instanceof Set)) {
-      $('#twScanResults .own-village-chk:checked').each(function() {
-        let coord = getSourceCoordFromRow($(this).closest('[data-vcoord]'));
-        if (coord) selectedSet.add(coord);
-      });
-    }
-    window.twSelectedSourceCoords = selectedSet;
-    $('#twScanResults > div[data-target-coord]').each(function() {
-      $(this).find('.own-village-chk').each(function() {
-        let $chk = $(this);
-        let $row = $chk.closest('[data-vcoord]');
-        let coord = getSourceCoordFromRow($row);
-        if (!coord) return;
-        let isCheckedHere = $chk.is(':checked');
-        let isTakenInAnotherBlock = selectedSet.has(coord) && !isCheckedHere;
-        if (isTakenInAnotherBlock) {
-          $chk.prop('checked', false);
-          $row.hide();
-        } else {
-          $row.show();
+  (function loadVillageData(){
+    const s = JSON.parse(localStorage.getItem(`village_list_settings_${game_data.world}`)) ?? { lastCheckedAt: null, villages: {} };
+    if (!s.lastCheckedAt || Math.abs(Date.now() - new Date(s.lastCheckedAt).getTime()) / 36e5 > 1) {
+      twLib.get({
+        url: location.origin + '/map/village.txt',
+        success: function (txt) {
+          storedVillageList = txt.match(/[^\r\n]+/g).map(line => {
+            const [id, name, x, y, player_id] = line.split(',');
+            return { id, name, player_id, coordinates: `${x}|${y}` };
+          });
+          localStorage.setItem(`village_list_settings_${game_data.world}`, JSON.stringify({ lastCheckedAt: new Date(), villages: LZString.compressToUTF16(JSON.stringify(storedVillageList)) }));
+          $('#twCacheCount').text(storedVillageList.length);
         }
       });
+    } else {
+      storedVillageList = JSON.parse(LZString.decompressFromUTF16(s.villages)) || {};
+    }
+  })();
+
+  $('#twAdvancedScannerWin').remove();
+
+  const ls = (k, fb) => localStorage.getItem(`tw_scanner_${k}_${game_data.world}`) ?? fb;
+  const savedEnemy = ls('enemy', ''), savedOwn = ls('own', ''), savedTop = ls('top', '10'), savedMaxDist = ls('maxdist', '');
+  const savedFetchCmds = ls('fetchcmds', 'true') !== 'false';
+  const savedAttacks = ls('attacks', 'true') !== 'false', savedSupports = ls('supports', 'true') !== 'false', savedReturns = ls('returns', 'true') !== 'false';
+  const savedHideRes = ls('hidereservations', 'false') === 'true', savedNobleSearch = ls('noblesearch', 'true') !== 'false';
+  const savedTribeTroops = ls('usetribetroops', 'false') === 'true';
+  const savedFilterOff = ls('filteroff', 'false') === 'true', savedMinAxes = ls('minaxes', '4000');
+  const savedFilterNoble = ls('filternoble', 'false') === 'true', savedMinNobles = ls('minnobles', '1');
+  const savedRatioEn = ls('ratio_en', 'true') !== 'false', savedRatioMode = ls('ratiomode', 'casual'), savedRatioDir = ls('ratiodir', 'both');
+  const savedCustomRatio = ls('customratio', '20'), savedCasualPct = ls('casualpct', '20'), savedBp = ls('bpthreshold', '1500');
+  const savedShowUnpaired = ls('showunpaired', 'true') === 'true';
+  const savedArrival = ls('arrival_global', ''), savedMsMin = ls('ms_min', '0'), savedMsMax = ls('ms_max', '999'), savedSpeed = ls('speed_unit', 'auto');
+
+  const defaultArrival = () => {
+    if (savedArrival) return savedArrival;
+    let d = new Date(Date.now() + 3600000); d.setMilliseconds(0);
+    return formatArrivalDate(d);
+  };
+
+  $('body').append(`
+  <div id="twAdvancedScannerWin" style="position:fixed;top:40px;left:60px;z-index:99999;background:#f4e4bc;border:2px solid #7d510f;width:980px;height:870px;box-shadow:0 0 15px rgba(0,0,0,.5);display:flex;flex-direction:column;border-radius:6px;font-family:Verdana;font-size:11px;">
+    <div id="twScannerHeader" style="background:linear-gradient(to bottom,#f4e4bc,#e3c696);border-bottom:1px solid #7d510f;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;cursor:move;user-select:none;flex-shrink:0;">
+      <h3 style="margin:0;color:#5b3511;font-size:14px;">🎯 🤡Сканер + Планер20%-Код <small style="font-size:10px;color:darkblue">(${version})</small></h3>
+      <button onclick="$('#twAdvancedScannerWin').remove();$('#twVillageActionPopup').remove();" style="padding:2px 6px;font-weight:bold;background:#d9534f;color:#fff;border:1px solid #b52b27;cursor:pointer;">✕</button>
+    </div>
+    <div style="padding:10px;flex-grow:1;overflow:hidden;display:flex;flex-direction:column;gap:7px;">
+      <div style="background:#fff8e8;border:1px solid #d8c29d;padding:6px 10px;border-radius:4px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between;flex-shrink:0;">
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+          <span>Кэш деревень: <b id="twCacheCount" style="color:#8c6723;">${Object.keys(storedVillageList).length}</b></span>
+          <label><input type="checkbox" id="twSelectAllCheckbox"> Выбрать все</label>
+          <label><input type="checkbox" id="twHideReservations" ${savedHideRes?'checked':''}> Убрать бронь</label>
+          <label><input type="checkbox" id="twNobleSearch" ${savedNobleSearch?'checked':''}> Поиск атак дворянином</label>
+          <label><input type="checkbox" id="twFetchCmds" ${savedFetchCmds?'checked':''}> Приказы</label>
+          <label><input type="checkbox" id="twShowAttacks" ${savedAttacks?'checked':''}> 🟢 Атаки</label>
+          <label><input type="checkbox" id="twShowSupports" ${savedSupports?'checked':''}> 🔵 Подкреп</label>
+          <label><input type="checkbox" id="twShowReturns" ${savedReturns?'checked':''}> 🟠 Возвраты</label>
+        </div>
+        <button id="twClearInputsBtn" style="background:#d9534f;color:#fff;border:1px solid #b52b27;padding:2px 8px;cursor:pointer;font-size:10px;font-weight:bold;">🗑️ Очистить</button>
+      </div>
+
+      <div style="background:#e9f5e9;border:1px solid #81c784;padding:5px 10px;border-radius:4px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;flex-shrink:0;">
+        <label style="color:#1b5e20;font-weight:bold;"><input type="checkbox" id="twRatioEnabled" ${savedRatioEn?'checked':''}> Фильтр соотношений</label>
+        <select id="twRatioMode" style="padding:2px 6px;font-size:11px;font-weight:bold;">
+          <option value="casual" ${savedRatioMode==='casual'?'selected':''}>Казуал (±% от очков)</option>
+          <option value="auto" ${savedRatioMode==='auto'?'selected':''}>Авто из настроек мира</option>
+          <option value="20_1" ${savedRatioMode==='20_1'?'selected':''}>20 к 1</option>
+          <option value="custom_ratio" ${savedRatioMode==='custom_ratio'?'selected':''}>Свой (X к 1)</option>
+          <option value="off" ${savedRatioMode==='off'?'selected':''}>Без лимита</option>
+        </select>
+        <select id="twRatioDir" style="padding:2px 6px;font-size:11px;">
+          <option value="both" ${savedRatioDir==='both'?'selected':''}>Симметрично (Casual)</option>
+          <option value="one_way" ${savedRatioDir==='one_way'?'selected':''}>В одну сторону</option>
+        </select>
+        <div id="twCustomRatioBox" style="display:${savedRatioMode==='custom_ratio'?'flex':'none'};align-items:center;gap:4px;">
+          <input type="text" id="twCustomRatio" value="${savedCustomRatio}" style="width:46px;text-align:center;"><span>к 1</span>
+        </div>
+        <div id="twCasualPctBox" style="display:${savedRatioMode==='casual'?'flex':'none'};align-items:center;gap:4px;">
+          <span>±</span><input type="text" id="twCasualPct" value="${savedCasualPct}" style="width:46px;text-align:center;"><span>%</span>
+        </div>
+        <label style="color:#1b5e20;font-size:10px;"><input type="checkbox" id="twShowUnpaired" ${savedShowUnpaired?'checked':''}> Показывать «нет пары»</label>
+        <span style="font-size:10px;color:#2e7d32;">Защита: <input type="number" id="twBpThreshold" value="${savedBp}" style="width:58px;text-align:center;"></span>
+        <button id="twApplyRatioBtn" style="background:#2e7d32;color:#fff;border:1px solid #1b5e20;padding:2px 8px;cursor:pointer;font-size:10px;font-weight:bold;border-radius:3px;">Применить</button>
+        <span id="twRatioInfo" style="font-size:10px;color:#1b5e20;"></span>
+      </div>
+
+      <div id="twWorldConfigBar" style="background:#fff8e1;border:1px solid #e0c070;padding:4px 8px;border-radius:4px;font-size:10px;color:#5b3511;flex-shrink:0;">
+        Настройки мира: <i>загрузятся при сканировании</i>. Кликните по игроку в «Пары», чтобы выбрать его деревни для плана.
+      </div>
+
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:#f1e3c8;border:1px solid #c8b18a;padding:6px 10px;border-radius:4px;flex-shrink:0;">
+        <label style="color:#7d0f0f;font-weight:bold;"><input type="checkbox" id="twUseTribeTroops" ${savedTribeTroops?'checked':''}> Авто-подтяжка войск</label>
+        <label style="color:#5b3511;font-weight:bold;"><input type="checkbox" id="twFilterOff" ${savedFilterOff?'checked':''}> Искать офф</label>
+        <span style="font-size:10px;">Мин. топоров: <input type="number" id="twMinAxes" value="${savedMinAxes}" style="width:58px;text-align:center;"></span>
+        <label style="color:#5b3511;font-weight:bold;"><input type="checkbox" id="twFilterNoble" ${savedFilterNoble?'checked':''}> Искать дворов</label>
+        <span style="font-size:10px;">Мин. дворов: <input type="number" id="twMinNobles" value="${savedMinNobles}" style="width:38px;text-align:center;"></span>
+      </div>
+
+      <div style="display:flex;gap:8px;flex-shrink:0;">
+        <div style="flex:1;"><b>Враги:</b><br><input type="text" id="twEnemyInput" value="${escapeHtml(savedEnemy)}" style="width:100%;padding:3px;"></div>
+        <div style="flex:1;"><b>Свои:</b><br><input type="text" id="twOwnInput" value="${escapeHtml(savedOwn)}" style="width:100%;padding:3px;"></div>
+      </div>
+
+      <div style="display:flex;gap:8px;flex-shrink:0;">
+        <div style="flex:1;"><b>Топ ближайших своих деревень:</b><br><input type="number" id="twTopLimit" value="${savedTop}" min="1" max="30" style="width:100%;padding:3px;"></div>
+        <div style="flex:1;"><b>Макс. расстояние:</b><br><input type="number" id="twMaxDist" value="${escapeHtml(savedMaxDist)}" placeholder="без лимита" style="width:100%;padding:3px;"></div>
+      </div>
+
+      <div style="background:#efe4ca;border:1px solid #b59867;padding:5px 10px;border-radius:4px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;flex-shrink:0;">
+        <b style="color:#5b3511;">⏱️ Общий приход:</b>
+        <input type="text" id="twGlobalArrivalInput" value="${defaultArrival()}" style="width:185px;padding:2px 5px;font-family:monospace;font-size:11px;">
+        <select id="twSpeedUnitSelect" style="padding:2px;font-size:11px;">
+          <option value="auto" ${savedSpeed==='auto'?'selected':''}>Авто</option>
+          <option value="snob" ${savedSpeed==='snob'?'selected':''}>Двор (35)</option>
+          <option value="ram" ${savedSpeed==='ram'?'selected':''}>Таран (30)</option>
+          <option value="axe" ${savedSpeed==='axe'?'selected':''}>Топор (18)</option>
+          <option value="light" ${savedSpeed==='light'?'selected':''}>ЛК (10)</option>
+        </select>
+        <span>Рандом мс:</span>
+        <input type="number" id="twMsMin" value="${savedMsMin}" min="0" max="999" style="width:46px;text-align:center;">..
+        <input type="number" id="twMsMax" value="${savedMsMax}" min="0" max="999" style="width:46px;text-align:center;">
+        <button id="twApplyGlobalArrivalBtn" style="background:#5b3511;color:#fff;border:1px solid #3a2007;padding:2px 8px;cursor:pointer;font-size:10px;font-weight:bold;border-radius:3px;">🎲 Применить ко всем</button>
+      </div>
+
+      <div style="display:flex;gap:6px;align-items:center;flex-shrink:0;">
+        <label style="display:flex;align-items:center;gap:4px;background:#fff8e8;border:1px solid #7d0f0f;padding:5px 8px;border-radius:3px;cursor:pointer;font-weight:bold;color:#7d0f0f;">
+          <input type="checkbox" id="twSelectEnemiesOnlyChk"> Все враги
+        </label>
+        <button id="twStartScanBtn" style="flex:2;background:#7d0f0f;color:#fff;border:1px solid #4a0606;padding:6px;cursor:pointer;font-weight:bold;">🚀 Запустить сканирование</button>
+        <button id="twCollectEnemyCoordsBtn" style="flex:2;background:#1565c0;color:#fff;border:1px solid #0d47a1;padding:6px;cursor:pointer;font-weight:bold;display:none;">📍 Собрать координаты</button>
+        <button id="twMakePlanBtn" style="flex:2;background:#b26a00;color:#fff;border:1px solid #6b3e00;padding:6px;cursor:pointer;font-weight:bold;display:none;">📋 Составить план</button>
+        <button id="twCopyTableBtn" style="flex:2;background:#2e7d32;color:#fff;border:1px solid #1b4e1f;padding:6px;cursor:pointer;font-weight:bold;display:none;">📋 Копировать в Таблицы</button>
+      </div>
+
+      <div id="twScanResults" style="background:#fff;border:1px solid #7d510f;padding:8px;flex-grow:1;overflow-y:auto;border-radius:4px;">Настройте цели и нажмите запуск сканирования.</div>
+
+      <div id="twPlanOutputContainer" style="background:#fffde8;border:1px solid #7d510f;padding:8px;display:none;height:220px;flex-shrink:0;flex-direction:column;border-radius:4px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+          <b style="color:#5b3511;">📝 План атак:</b>
+          <div style="display:flex;gap:6px;">
+            <button id="twCopyPlanBtn" style="background:#2e7d32;color:#fff;border:0;padding:3px 10px;cursor:pointer;font-size:10px;font-weight:bold;">📋 Копировать</button>
+            <button id="twClearPlanBtn" style="background:#d9534f;color:#fff;border:0;padding:3px 10px;cursor:pointer;font-size:10px;font-weight:bold;">✕</button>
+          </div>
+        </div>
+        <div id="twPlanBoxesArea" style="flex-grow:1;overflow-y:auto;background:#fff;border:1px solid #d8c29d;padding:6px;"></div>
+        <textarea id="twPlanOutputText" style="display:none;"></textarea>
+      </div>
+
+      <div id="twEnemyCoordsContainer" style="background:#eef6ff;border:1px solid #1565c0;padding:8px;display:none;height:110px;flex-shrink:0;flex-direction:column;border-radius:4px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+          <b style="color:#0d47a1;">📍 Координаты (<span id="twEnemyCoordsCount">0</span>):</b>
+          <div style="display:flex;gap:6px;">
+            <button id="twCopyEnemyCoordsBtn" style="background:#2e7d32;color:#fff;border:0;padding:3px 10px;cursor:pointer;font-size:10px;font-weight:bold;">📋 Копировать</button>
+            <button id="twClearEnemyCoordsBtn" style="background:#d9534f;color:#fff;border:0;padding:3px 10px;cursor:pointer;font-size:10px;font-weight:bold;">✕</button>
+          </div>
+        </div>
+        <textarea id="twEnemyCoordsText" style="flex-grow:1;width:100%;resize:none;font-family:monospace;font-size:11px;"></textarea>
+      </div>
+    </div>
+  </div>`);
+
+  (function(){
+    const win = document.getElementById('twAdvancedScannerWin'), hdr = document.getElementById('twScannerHeader');
+    let drag = false, sx = 0, sy = 0, sl = 0, st = 0;
+    hdr.addEventListener('mousedown', e => {
+      if (['BUTTON','INPUT','LABEL','SELECT'].includes(e.target.tagName)) return;
+      drag = true; sx = e.clientX; sy = e.clientY;
+      const r = win.getBoundingClientRect(); sl = r.left; st = r.top; e.preventDefault();
     });
-  }
+    document.addEventListener('mousemove', e => { if (!drag) return; win.style.left = (sl + e.clientX - sx) + 'px'; win.style.top = (st + e.clientY - sy) + 'px'; });
+    document.addEventListener('mouseup', () => drag = false);
+  })();
 
-  function saveStateToStorage() {
-    localStorage.setItem(`tw_scanner_enemy_${game_data.world}`, $('#twEnemyInput').val());
-    localStorage.setItem(`tw_scanner_own_${game_data.world}`, $('#twOwnInput').val());
-    localStorage.setItem(`tw_scanner_top_${game_data.world}`, $('#twTopLimit').val());
-    localStorage.setItem(`tw_scanner_maxdist_${game_data.world}`, $('#twMaxDist').val());
-    localStorage.setItem(`tw_scanner_fetchcmds_${game_data.world}`, $('#twFetchCmds').is(':checked'));
-    localStorage.setItem(`tw_scanner_attacks_${game_data.world}`, $('#twShowAttacks').is(':checked'));
-    localStorage.setItem(`tw_scanner_supports_${game_data.world}`, $('#twShowSupports').is(':checked'));
-    localStorage.setItem(`tw_scanner_returns_${game_data.world}`, $('#twShowReturns').is(':checked'));
-    localStorage.setItem(`tw_scanner_hidereservations_${game_data.world}`, $('#twHideReservations').is(':checked'));
-    localStorage.setItem(`tw_scanner_noblesearch_${game_data.world}`, $('#twNobleSearch').is(':checked'));
-    localStorage.setItem(`tw_scanner_usetribetroops_${game_data.world}`, $('#twUseTribeTroops').is(':checked'));
-    localStorage.setItem(`tw_scanner_filteroff_${game_data.world}`, $('#twFilterOff').is(':checked'));
-    localStorage.setItem(`tw_scanner_minaxes_${game_data.world}`, $('#twMinAxes').val());
-    localStorage.setItem(`tw_scanner_filternoble_${game_data.world}`, $('#twFilterNoble').is(':checked'));
-    localStorage.setItem(`tw_scanner_minnobles_${game_data.world}`, $('#twMinNobles').val());
-
-    localStorage.setItem(`tw_scanner_ratio_en_${game_data.world}`, $('#twRatioEnabled').is(':checked'));
-    localStorage.setItem(`tw_scanner_ratiomode_${game_data.world}`, $('#twRatioMode').val());
-    localStorage.setItem(`tw_scanner_ratiodir_${game_data.world}`, $('#twRatioDir').val());
-    localStorage.setItem(`tw_scanner_customratio_${game_data.world}`, $('#twCustomRatio').val());
-    localStorage.setItem(`tw_scanner_casualpct_${game_data.world}`, $('#twCasualPct').val());
-    localStorage.setItem(`tw_scanner_bpthreshold_${game_data.world}`, $('#twBpThreshold').val());
-
-    localStorage.setItem(`tw_scanner_arrival_global_${game_data.world}`, $('#twGlobalArrivalInput').val());
-    localStorage.setItem(`tw_scanner_ms_min_${game_data.world}`, $('#twMsMin').val());
-    localStorage.setItem(`tw_scanner_ms_max_${game_data.world}`, $('#twMsMax').val());
-    localStorage.setItem(`tw_scanner_speed_unit_${game_data.world}`, $('#twSpeedUnitSelect').val());
+  function saveState() {
+    const set = (k, v) => localStorage.setItem(`tw_scanner_${k}_${game_data.world}`, String(v));
+    set('enemy', $('#twEnemyInput').val()); set('own', $('#twOwnInput').val());
+    set('top', $('#twTopLimit').val()); set('maxdist', $('#twMaxDist').val());
+    set('fetchcmds', $('#twFetchCmds').is(':checked')); set('attacks', $('#twShowAttacks').is(':checked'));
+    set('supports', $('#twShowSupports').is(':checked')); set('returns', $('#twShowReturns').is(':checked'));
+    set('hidereservations', $('#twHideReservations').is(':checked')); set('noblesearch', $('#twNobleSearch').is(':checked'));
+    set('usetribetroops', $('#twUseTribeTroops').is(':checked')); set('filteroff', $('#twFilterOff').is(':checked'));
+    set('minaxes', $('#twMinAxes').val()); set('filternoble', $('#twFilterNoble').is(':checked')); set('minnobles', $('#twMinNobles').val());
+    set('ratio_en', $('#twRatioEnabled').is(':checked')); set('ratiomode', $('#twRatioMode').val());
+    set('ratiodir', $('#twRatioDir').val()); set('customratio', $('#twCustomRatio').val());
+    set('casualpct', $('#twCasualPct').val()); set('bpthreshold', $('#twBpThreshold').val());
+    set('showunpaired', $('#twShowUnpaired').is(':checked')); set('arrival_global', $('#twGlobalArrivalInput').val());
+    set('ms_min', $('#twMsMin').val()); set('ms_max', $('#twMsMax').val()); set('speed_unit', $('#twSpeedUnitSelect').val());
   }
 
   $('#twAdvancedScannerWin input, #twAdvancedScannerWin select').on('input change', function() {
-    saveStateToStorage();
-    let id = $(this).attr('id');
-    if (['twHideReservations', 'twNobleSearch', 'twRatioEnabled', 'twRatioMode', 'twRatioDir', 'twCustomRatio', 'twCasualPct', 'twBpThreshold'].includes(id)) {
+    saveState();
+    const id = $(this).attr('id');
+    if (id === 'twRatioMode') {
+      const v = $(this).val();
+      $('#twCustomRatioBox').css('display', v === 'custom_ratio' ? 'flex' : 'none');
+      $('#twCasualPctBox').css('display', v === 'casual' ? 'flex' : 'none');
+      if (v === 'casual') $('#twRatioDir').val('both');
+    }
+    if (['twHideReservations','twNobleSearch','twRatioEnabled','twRatioMode','twRatioDir','twCustomRatio','twCasualPct','twBpThreshold','twShowUnpaired'].includes(id)) {
       renderScanResults();
     }
   });
 
-  $('#twApplyRatioBtn').click(function() {
-    $('#twRatioEnabled').prop('checked', true);
-    saveStateToStorage();
-    renderScanResults();
-  });
+  $('#twApplyRatioBtn').click(() => { $('#twRatioEnabled').prop('checked', true); saveState(); renderScanResults(); });
 
-  $('#twApplyGlobalArrivalBtn').click(function() {
-    saveStateToStorage();
-    let baseDate = parseArrivalDate($('#twGlobalArrivalInput').val());
-    if (!baseDate) {
-      alert('Введите корректную дату и время в формате ДД.ММ.ГГГГ ЧЧ:ММ:СС.mmm');
-      return;
-    }
-    let minMs = $('#twMsMin').val();
-    let maxMs = $('#twMsMax').val();
+  $('#twApplyGlobalArrivalBtn').click(() => {
+    saveState();
+    const base = parseArrivalDate($('#twGlobalArrivalInput').val());
+    if (!base) return alert('Неверная дата прихода');
+    const a = $('#twMsMin').val(), b = $('#twMsMax').val();
     $('#twScanResults .nearby-arrival-input').each(function() {
-      let d = new Date(baseDate.getTime());
-      d.setMilliseconds(randomMs(minMs, maxMs));
+      const d = new Date(base.getTime()); d.setMilliseconds(randomMs(a, b));
       $(this).val(formatArrivalDate(d));
     });
   });
 
-  $('#twScanResults').on('change', '.own-village-chk', function() { syncSelectedSourceCoords(); });
-
   $('#twSelectAllCheckbox').change(function() {
-    let isChecked = $(this).is(':checked');
-    $('#twScanResults').find('.enemy-village-chk, .own-village-chk').prop('checked', isChecked);
-    $('#twSelectEnemiesOnlyChk').prop('checked', isChecked);
-    syncSelectedSourceCoords();
+    const c = $(this).is(':checked');
+    $('#twScanResults .enemy-village-chk, #twScanResults .own-village-chk:visible').prop('checked', c);
+    $('#twSelectEnemiesOnlyChk').prop('checked', c);
   });
 
   $('#twSelectEnemiesOnlyChk').change(function() {
-    let isChecked = $(this).is(':checked');
-    $('#twScanResults').find('.enemy-village-chk').prop('checked', isChecked);
-    if (!isChecked) $('#twSelectAllCheckbox').prop('checked', false);
-    syncSelectedSourceCoords();
+    const c = $(this).is(':checked');
+    $('#twScanResults .enemy-village-chk').prop('checked', c);
+    if (!c) $('#twSelectAllCheckbox').prop('checked', false);
   });
 
-  $('#twClearInputsBtn').click(function() {
-    window.twSelectedSourceCoords = new Set();
+  $('#twClearInputsBtn').click(() => {
+    activePlayerFilterByTarget = {};
     $('#twEnemyInput, #twOwnInput, #twMaxDist').val('');
-    $('#twTopLimit').val('3');
-    $('#twRatioEnabled').prop('checked', false);
-    $('#twRatioMode').val('auto');
-    $('#twRatioDir').val('one_way');
-    $('#twCustomRatio').val('20');
-    $('#twCasualPct').val('20');
-    $('#twBpThreshold').val('1500');
-    $('#twScanResults').html('Настройки очищены.');
+    $('#twScanResults').html('Очищено.');
     $('#twCollectEnemyCoordsBtn, #twMakePlanBtn, #twCopyTableBtn, #twPlanOutputContainer, #twEnemyCoordsContainer').hide();
   });
 
-  function evaluateItemRatio(item) {
-    let mode = $('#twRatioMode').val();
-    let dir = $('#twRatioDir').val();
-    let customRatio = $('#twCustomRatio').val();
-    let casualPct = $('#twCasualPct').val();
-    let overrides = loadOverrides();
-    let ov = overrides[normalizeNameKey(item.enemyPlayer)] || null;
+  function getMatchedOwnPlayersForEnemy(enemyItem, mode, dir, customRatio, casualPct, maxDist, ov) {
+    if (ov === 'block') return [];
+    if (mode === 'off' || ov === 'allow') return (window.twOwnPlayersList || []).slice();
+    const matched = [];
+    for (const op of (window.twOwnPlayersList || [])) {
+      if (!canAttackByRatio(op.points, enemyItem.enemyPoints, mode, customRatio, casualPct, dir, window.twWorldConfig)) continue;
+      let minDist = Infinity;
+      for (const v of (enemyItem.ownVillagesByPlayer?.[op.id] || [])) {
+        const d = Math.hypot(enemyItem.x - v.x, enemyItem.y - v.y);
+        if (maxDist !== null && d > maxDist) continue;
+        if (d < minDist) minDist = d;
+      }
+      if (maxDist === null || minDist < Infinity) {
+        matched.push({ id: op.id, name: op.name, points: op.points, minDist: minDist === Infinity ? null : minDist });
+      }
+    }
+    matched.sort((a, b) => (a.minDist ?? 9e9) - (b.minDist ?? 9e9));
+    return matched;
+  }
 
-    let ownPts = window.twMaxOwnPoints || 0;
-    let enemyPts = item.enemyPoints || 0;
-    let res = evaluateRatioAttackability(ownPts, enemyPts, mode, customRatio, casualPct, dir, window.twWorldConfig, ov);
-    let winRange = getAttackWindowRange(enemyPts, mode, customRatio, casualPct, window.twWorldConfig);
+  function evaluateItemRatio(item) {
+    const mode = $('#twRatioMode').val(), dir = $('#twRatioDir').val();
+    const customRatio = $('#twCustomRatio').val(), casualPct = $('#twCasualPct').val();
+    const maxDistVal = $('#twMaxDist').val().trim();
+    const maxDist = maxDistVal !== '' ? parseFloat(maxDistVal) : null;
+    const ov = loadOverrides()[normKey(item.enemyPlayer)] || null;
+    const matchedPlayers = getMatchedOwnPlayersForEnemy(item, mode, dir, customRatio, casualPct, maxDist, ov);
+    const win = getAttackWindowRange(item.enemyPoints || 0, mode, customRatio, casualPct, window.twWorldConfig);
+    let ok = true, reason = '';
+    if (ov === 'block') { ok = false; reason = 'блок вручную'; }
+    else if (mode !== 'off' && ov !== 'allow') {
+      ok = matchedPlayers.length > 0;
+      if (!ok) reason = `нет пары (${formatPoints(win.min)}–${formatPoints(win.max)})`;
+    }
     return {
-      ok: $('#twRatioEnabled').is(':checked') ? res.ok : true,
-      rawOk: res.ok,
-      reason: res.reason,
-      override: ov,
-      rangeText: mode === 'off' ? '∞' : `${formatPoints(winRange.min)}–${formatPoints(winRange.max)}`
+      visible: $('#twRatioEnabled').is(':checked') ? (ok || $('#twShowUnpaired').is(':checked')) : true,
+      rawOk: ok, reason, override: ov, matchedPlayers,
+      rangeText: mode === 'off' ? '∞' : `${formatPoints(win.min)}–${formatPoints(win.max)}`
     };
   }
 
   function renderScanResults() {
-    let $resBox = $('#twScanResults');
-    if (!window.scannedEnemyData || window.scannedEnemyData.length === 0) {
-      $resBox.html('Нет данных сканирования.');
-      return;
-    }
+    const $res = $('#twScanResults');
+    if (!window.scannedEnemyData.length) return $res.html('Нет данных сканирования.');
 
-    let previousSelectedCoords = new Set();
-    $('#twScanResults .own-village-chk:checked').each(function() {
-      let coord = getSourceCoordFromRow($(this).closest('[data-vcoord]'));
-      if (coord) previousSelectedCoords.add(coord);
+    const ratioEnabled = $('#twRatioEnabled').is(':checked');
+    const mode = $('#twRatioMode').val(), dir = $('#twRatioDir').val();
+    const customRatio = $('#twCustomRatio').val(), casualPct = $('#twCasualPct').val();
+    const bpThreshold = Math.max(0, parseInt($('#twBpThreshold').val(), 10) || 0);
+    const hideRes = $('#twHideReservations').is(':checked'), nobleSearch = $('#twNobleSearch').is(':checked');
+    const topLimit = parseInt($('#twTopLimit').val(), 10) || 10;
+    const overrides = loadOverrides();
+
+    const uniqueEnemies = new Map();
+    window.scannedEnemyData.forEach(it => {
+      const ev = evaluateItemRatio(it);
+      if (!uniqueEnemies.has(it.enemyPlayerId)) uniqueEnemies.set(it.enemyPlayerId, ev.rawOk);
     });
-    if (previousSelectedCoords.size === 0 && window.twSelectedSourceCoords.size > 0) {
-      previousSelectedCoords = new Set(window.twSelectedSourceCoords);
-    }
+    const withPair = [...uniqueEnemies.values()].filter(Boolean).length;
 
-    let hideReservations = $('#twHideReservations').is(':checked');
-    let nobleSearch = $('#twNobleSearch').is(':checked');
-    let bpThreshold = Math.max(0, parseInt($('#twBpThreshold').val(), 10) || 0);
-    let ratioEnabled = $('#twRatioEnabled').is(':checked');
-
-    let filtered = window.scannedEnemyData.filter(item => {
-      if (hideReservations && item.isReserved) return false;
-      if (!nobleSearch && item.hasNobles) return false;
-      let ev = evaluateItemRatio(item);
-      if (ratioEnabled && !ev.ok) return false;
-      return true;
+    const filtered = window.scannedEnemyData.filter(it => {
+      if (hideRes && it.isReserved) return false;
+      if (!nobleSearch && it.hasNobles) return false;
+      return evaluateItemRatio(it).visible;
     });
 
-    $('#twRatioInfo').text(
-      ratioEnabled
-        ? `Показано ${filtered.length} из ${window.scannedEnemyData.length} (макс. свои: ${formatPoints(window.twMaxOwnPoints || 0)})`
-        : ''
-    );
+    $('#twRatioInfo').text(ratioEnabled ? `Врагов: ${uniqueEnemies.size} (с парой: ${withPair}, без пары: ${uniqueEnemies.size - withPair}) | Деревень: ${filtered.length}/${window.scannedEnemyData.length}` : '');
 
-    let outputHtml = `<b>📊 Найдено деревень врага: ${window.scannedEnemyData.length} (показано: ${filtered.length})</b><br><br>`;
-    if (filtered.length === 0) {
-      outputHtml += `<i>Нет целей для отображения по заданным фильтрам.</i>`;
+    let html = `<div style="background:#fff8e8;border:1px solid #d8c29d;padding:5px 8px;border-radius:4px;margin-bottom:8px;">
+      <b>📊 Деревень врага: ${window.scannedEnemyData.length} (показано: ${filtered.length})</b> — Игроков: <b>${uniqueEnemies.size}</b>, с парой: <b style="color:#1b5e20;">${withPair}</b>, без пары: <b style="color:#b71c1c;">${uniqueEnemies.size - withPair}</b>
+    </div>`;
+
+    if (!filtered.length) {
+      html += '<i>Нет целей по заданным фильтрам.</i>';
     } else {
       filtered.forEach(item => {
-        let ev = evaluateItemRatio(item);
-        let pKey = escapeHtml(normalizeNameKey(item.enemyPlayer));
-        let bpBadge = (bpThreshold > 0 && item.enemyPoints > 0 && item.enemyPoints <= bpThreshold)
-          ? ' <span style="background:#fff3cd;color:#7a4f01;border:1px solid #e0b84c;border-radius:3px;padding:1px 4px;font-size:9px;">⚠️ защита новичка</span>'
-          : '';
-        let ovBadge = ev.override === 'allow'
-          ? ' <span style="background:#e8f5e9;color:#1b5e20;border:1px solid #81c784;border-radius:3px;padding:1px 4px;font-size:9px;">✅ разрешено</span>'
-          : (ev.override === 'block'
-            ? ' <span style="background:#fdecea;color:#7d0f0f;border:1px solid #ef9a9a;border-radius:3px;padding:1px 4px;font-size:9px;">🔒 блок</span>'
-            : '');
-        let reasonBadge = (!ev.rawOk && ev.reason)
-          ? ` <span style="color:#b71c1c;font-size:9px;">(${escapeHtml(ev.reason)})</span>`
-          : '';
+        const ev = evaluateItemRatio(item);
+        const pKey = normKey(item.enemyPlayer);
+        const ov = overrides[pKey] || null;
+        const activePlayerFilter = activePlayerFilterByTarget[item.coord] || '';
+        const allowedKeys = new Set(ev.matchedPlayers.map(p => normKey(p.name)));
 
-        let ratioBar = `
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin:3px 0;font-size:10px;background:#f7f2e4;padding:2px 6px;border-radius:3px;">
-            <span>🎯 Окно врага: <b>${ev.rangeText}</b>${bpBadge}${ovBadge}${reasonBadge}</span>
-            <span style="display:flex;gap:3px;">
-              <button class="twOverrideBtn" data-player="${pKey}" data-mode="allow" style="cursor:pointer;font-size:9px;padding:0 4px;">✅</button>
-              <button class="twOverrideBtn" data-player="${pKey}" data-mode="block" style="cursor:pointer;font-size:9px;padding:0 4px;">🔒</button>
-              <button class="twOverrideBtn" data-player="${pKey}" data-mode="clear" style="cursor:pointer;font-size:9px;padding:0 4px;">↩️</button>
-            </span>
+        const chips = ev.matchedPlayers.length
+          ? `<button class="twPlayerFilterChip" data-target="${escapeHtml(item.coord)}" data-player="" style="cursor:pointer;font-size:9px;padding:0 5px;border-radius:3px;border:1px solid #8c6723;background:${!activePlayerFilter?'#8c6723':'#fff'};color:${!activePlayerFilter?'#fff':'#5b3511'};font-weight:bold;">Все пары</button> ` +
+            ev.matchedPlayers.slice(0, 15).map(p => {
+              const sel = activePlayerFilter === normKey(p.name);
+              return `<button class="twPlayerFilterChip" data-target="${escapeHtml(item.coord)}" data-player="${escapeHtml(normKey(p.name))}" style="cursor:pointer;font-size:9px;padding:0 5px;border-radius:3px;border:1px solid #66bb6a;background:${sel?'#2e7d32':'#e8f5e9'};color:${sel?'#fff':'#1b5e20'};">${escapeHtml(p.name)} (${formatPoints(p.points)}${p.minDist!==null?`, ${p.minDist.toFixed(1)}п`:''})</button>`;
+            }).join(' ')
+          : `<span style="color:#b71c1c;font-size:9px;">нет подходящих своих игроков</span>`;
+
+        const ratioBar = `
+          <div style="display:flex;flex-direction:column;gap:3px;margin:3px 0;font-size:10px;background:#f7f2e4;padding:4px 6px;border-radius:3px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <span>🎯 Окно врага: <b>${ev.rangeText}</b> (игроков-пар: <b>${ev.matchedPlayers.length}</b>)${bpThreshold>0&&item.enemyPoints>0&&item.enemyPoints<=bpThreshold?' <span style="background:#fff3cd;padding:0 4px;border-radius:3px;">⚠️ защита</span>':''}${ov==='allow'?' <span style="color:#1b5e20;">✅</span>':ov==='block'?' <span style="color:#7d0f0f;">🔒</span>':''}${!ev.rawOk&&ev.reason?` <span style="color:#b71c1c;">(${escapeHtml(ev.reason)})</span>`:''}</span>
+              <span style="display:flex;gap:3px;">
+                <button class="twOverrideBtn" data-player="${escapeHtml(pKey)}" data-mode="allow" style="cursor:pointer;font-size:9px;padding:0 4px;">✅</button>
+                <button class="twOverrideBtn" data-player="${escapeHtml(pKey)}" data-mode="block" style="cursor:pointer;font-size:9px;padding:0 4px;">🔒</button>
+                <button class="twOverrideBtn" data-player="${escapeHtml(pKey)}" data-mode="clear" style="cursor:pointer;font-size:9px;padding:0 4px;">↩️</button>
+              </span>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:3px;align-items:center;">⚔️ Пары: ${chips}</div>
           </div>`;
 
-        outputHtml += item.htmlBlock.replace('<span class="tw-res-status-box">', ratioBar + '<span class="tw-res-status-box">');
-      });
-    }
+        // Балансируем строки: по 2 ближайших деревни на каждого игрока-пару (до topLimit*2), либо все строки выбранного игрока
+        const candidateRows = (item.candidateRows || []).filter(r => {
+          const rKey = normKey(r.owner);
+          if (activePlayerFilter) return rKey === activePlayerFilter;
+          if (!ratioEnabled || mode === 'off' || ov === 'allow') return true;
+          if (ov === 'block') return false;
+          return allowedKeys.has(rKey) && canAttackByRatio(r.ownPoints, item.enemyPoints, mode, customRatio, casualPct, dir, window.twWorldConfig);
+        });
 
-    $resBox.html(outputHtml);
-    $resBox.find('.twOverrideBtn').off('click').on('click', function() {
-      const pKey = $(this).attr('data-player');
-      const mode = $(this).attr('data-mode');
-      const map = loadOverrides();
-      if (mode === 'clear') delete map[pKey];
-      else map[pKey] = mode;
-      saveOverrides(map);
-      renderScanResults();
-    });
-
-    $('#twSelectAllCheckbox, #twSelectEnemiesOnlyChk').prop('checked', false);
-    syncSelectedSourceCoords(previousSelectedCoords);
-    bindNativeVillageContext();
-  }
-
-  async function fetchTribeTroopsData(ownPlayerIdsMap) {
-    let troopsCache = {};
-    if (!$('#twUseTribeTroops').is(':checked')) return troopsCache;
-    try {
-      let server = window.location.protocol + "//" + window.location.host + "/";
-      let sitterParam = typeof window.sitter_id !== 'undefined' && window.sitter_id ? `t=${window.sitter_id}&` : '';
-      let mainDefPage = await $.get(server + "game.php?" + sitterParam + "screen=ally&mode=members_defense");
-      let $parsedMain = $($.parseHTML(mainDefPage));
-      let unitoption = {};
-      $parsedMain.find("[name='player_id'] option:enabled").each(function(){
-        unitoption[$(this).text().trim().toLowerCase()] = $(this).val();
-      });
-      let targetPlayerIds = Object.keys(ownPlayerIdsMap).filter(k => unitoption[k]).map(k => ({ id: unitoption[k], name: k }));
-      for (let i = 0; i < targetPlayerIds.length; i++) {
-        await new Promise(resolve => setTimeout(resolve, 250));
-        try {
-          let data = await $.get(server + "game.php?" + sitterParam + "screen=ally&mode=members_defense&player_id=" + targetPlayerIds[i].id);
-          let el = document.createElement('html');
-          el.innerHTML = data;
-          let w100Elem = el.getElementsByClassName("w100")[0];
-          if (w100Elem && w100Elem.parentNode) {
-            let table = w100Elem.parentNode.getElementsByTagName("table")[0];
-            if (table && table.rows) {
-              let colMap = { spear: 2, sword: 3, axe: 4, light: 7, heavy: 9, ram: 10, snob: 14 };
-              let headerCells = table.rows[0] ? table.rows[0].cells : [];
-              for (let h = 0; h < headerCells.length; h++) {
-                let img = headerCells[h].querySelector('img');
-                if (img && img.src) {
-                  if (img.src.includes('spear')) colMap.spear = h;
-                  if (img.src.includes('sword')) colMap.sword = h;
-                  if (img.src.includes('axe')) colMap.axe = h;
-                  if (img.src.includes('light')) colMap.light = h;
-                  if (img.src.includes('heavy')) colMap.heavy = h;
-                  if (img.src.includes('ram')) colMap.ram = h;
-                  if (img.src.includes('snob')) colMap.snob = h;
-                }
-              }
-              for (let j = 1; j < table.rows.length; ++j) {
-                let cells = table.rows[j].cells;
-                if (!cells || cells.length < 5) continue;
-                let matchCoord = cells[0].innerText.match(/\d+\|\d+/);
-                if (!matchCoord) continue;
-                let spear = parseInt(cells[colMap.spear]?.innerText.replace(/\./g, '') || 0, 10) || 0;
-                let sword = parseInt(cells[colMap.sword]?.innerText.replace(/\./g, '') || 0, 10) || 0;
-                let axes = parseInt(cells[colMap.axe]?.innerText.replace(/\./g, '') || 0, 10) || 0;
-                let light = parseInt(cells[colMap.light]?.innerText.replace(/\./g, '') || 0, 10) || 0;
-                let heavy = parseInt(cells[colMap.heavy]?.innerText.replace(/\./g, '') || 0, 10) || 0;
-                let ram = parseInt(cells[colMap.ram]?.innerText.replace(/\./g, '') || 0, 10) || 0;
-                let nobles = parseInt(cells[colMap.snob]?.innerText.replace(/\./g, '') || 0, 10) || 0;
-                let attackPower = axes + (light * 4) + (ram * 5);
-                let defensePower = spear + sword + (heavy * 6);
-                troopsCache[matchCoord[0]] = { axes, nobles, type: attackPower > defensePower ? 'офф' : 'дефф' };
-              }
-            }
-          }
-        } catch (err) {}
-      }
-    } catch (e) {}
-    return troopsCache;
-  }
-
-  $('#twStartScanBtn').click(async function(){
-    $('#twVillageActionPopup').remove();
-    window.twSelectedSourceCoords = new Set();
-    saveStateToStorage();
-
-    let enemyInput = $('#twEnemyInput').val().trim();
-    let ownInput = $('#twOwnInput').val().trim();
-    let topLimit = parseInt($('#twTopLimit').val(), 10) || 3;
-    let maxDistVal = $('#twMaxDist').val().trim();
-    let maxDist = maxDistVal !== "" ? parseFloat(maxDistVal) : null;
-    let fetchCommandsFlag = $('#twFetchCmds').is(':checked');
-    let showAttacks = $('#twShowAttacks').is(':checked');
-    let showSupports = $('#twShowSupports').is(':checked');
-    let showReturns = $('#twShowReturns').is(':checked');
-    let filterOffEnabled = $('#twFilterOff').is(':checked');
-    let minAxesVal = parseInt($('#twMinAxes').val(), 10) || 4000;
-    let filterNobleEnabled = $('#twFilterNoble').is(':checked');
-    let minNoblesVal = parseInt($('#twMinNobles').val(), 10) || 1;
-
-    if (!enemyInput || !ownInput) {
-      alert('Заполните поле врагов и поле своих!');
-      return;
-    }
-
-    let enemyQueries = enemyInput.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
-    let ownQueries = ownInput.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
-    let $resBox = $('#twScanResults');
-    $resBox.html('🔄 Загрузка настроек мира и данных карты...');
-    $('#twCollectEnemyCoordsBtn, #twMakePlanBtn, #twCopyTableBtn, #twPlanOutputContainer, #twEnemyCoordsContainer').hide();
-    window.scannedEnemyData = [];
-
-    let mapBase = location.origin + '/map/';
-    let sitterParam = typeof window.sitter_id !== 'undefined' && window.sitter_id ? `t=${window.sitter_id}&` : '';
-    let villageParam = game_data.village ? `village=${game_data.village}&` : '';
-    let baseGameUrl = `game.php?${sitterParam}${villageParam}`;
-
-    $.when(
-      $.get(mapBase + 'player.txt').catch(() => ({responseText: ''})),
-      $.get(mapBase + 'village.txt').catch(() => ({responseText: ''})),
-      $.get(mapBase + 'ally.txt').catch(() => ({responseText: ''})),
-      $.get(baseGameUrl + 'screen=ally&mode=reservations').catch(() => ({responseText: ''})),
-      $.ajax({ url: location.origin + '/interface.php?func=get_config', dataType: 'text' }).catch(() => '')
-    ).done(async function(playerRes, villageRes, allyRes, resRes, cfgRes){
-      let pText = (Array.isArray(playerRes) ? playerRes[0] : playerRes) || '';
-      let vText = (Array.isArray(villageRes) ? villageRes[0] : villageRes) || '';
-      let aText = (Array.isArray(allyRes) ? allyRes[0] : allyRes) || '';
-      let resHtml = (Array.isArray(resRes) ? resRes[0] : resRes) || '';
-      let cfgXml = (Array.isArray(cfgRes) ? cfgRes[0] : cfgRes) || '';
-      window.twWorldConfig = parseWorldConfigXml(cfgXml);
-
-      $('#twWorldConfigBar').html(
-        `Настройки мира (<b>${escapeHtml(game_data.world)}</b>): соотношение <b>${window.twWorldConfig.ratio}:1</b>` +
-        (window.twWorldConfig.ratioDays ? `, дней: <b>${window.twWorldConfig.ratioDays}</b>` : '') +
-        (window.twWorldConfig.speed ? `, скорость: <b>${window.twWorldConfig.speed}</b>` : '') +
-        (window.twWorldConfig.unitSpeed ? `, войск: <b>${window.twWorldConfig.unitSpeed}</b>` : '')
-      );
-
-      let reservationsMap = {};
-      $(resHtml).find('tr[id^="reservation_"]').each(function(){
-        let tds = $(this).find('td');
-        if (tds.length >= 5) {
-          let coordMatch = tds.eq(0).find('a').first().text().match(coordinateRegex);
-          if (coordMatch) reservationsMap[coordMatch[0]] = { claimant: tds.eq(3).text().trim(), expires: tds.eq(4).text().trim() };
-        }
-      });
-
-      let allyTagToId = {};
-      aText.split('\n').forEach(line => {
-        let parts = line.split(',');
-        if (parts.length >= 3) {
-          let allyId = parts[0].trim();
-          let rawTag = decodeURIComponent(parts[2].replace(/\+/g, ' ')).trim().toLowerCase();
-          allyTagToId[rawTag.replace(/^\[|\]$/g, '')] = allyId;
-          allyTagToId[rawTag] = allyId;
-        }
-      });
-
-      let enemyAllies = new Set(), enemyNames = new Set(), ownAllies = new Set(), ownNames = new Set(), ownPlayerIdsMap = {};
-      enemyQueries.forEach(q => { let c = q.replace(/^\[|\]$/g, ''); if (allyTagToId[c]) enemyAllies.add(allyTagToId[c]); else enemyNames.add(q); });
-      ownQueries.forEach(q => { let c = q.replace(/^\[|\]$/g, ''); if (allyTagToId[c]) ownAllies.add(allyTagToId[c]); else { ownNames.add(q); ownPlayerIdsMap[q] = true; } });
-
-      let enemyPlayerIds = new Set(), ownPlayerIds = new Set(), playersMap = {};
-      window.twPlayerPointsMap = {};
-      let maxOwnPts = 0;
-
-      pText.split('\n').forEach(line => {
-        let parts = line.split(',');
-        if (parts.length >= 5) {
-          let pId = parts[0].trim();
-          let pName = decodeURIComponent(parts[1].replace(/\+/g, ' '));
-          let pAllyId = parts[2].trim();
-          let pPoints = parseInt(parts[4], 10) || 0;
-          playersMap[pId] = { name: pName, allyId: pAllyId, points: pPoints };
-          window.twPlayerPointsMap[pId] = pPoints;
-          let lower = pName.toLowerCase();
-          if (enemyAllies.has(pAllyId) || enemyNames.has(lower)) enemyPlayerIds.add(pId);
-          if (ownAllies.has(pAllyId) || ownNames.has(lower)) {
-            ownPlayerIds.add(pId);
-            ownPlayerIdsMap[lower] = true;
-            if (pPoints > maxOwnPts) maxOwnPts = pPoints;
-          }
-        }
-      });
-      window.twMaxOwnPoints = maxOwnPts;
-
-      if (!enemyPlayerIds.size || !ownPlayerIds.size) {
-        $resBox.html('<span style="color:red;">❌ Враги или свои не найдены!</span>');
-        return;
-      }
-
-      let tribeTroopsCache = await fetchTribeTroopsData(ownPlayerIdsMap);
-      let enemyVillages = [], ownVillagesList = [];
-
-      vText.split('\n').forEach(line => {
-        let parts = line.split(',');
-        if (parts.length >= 5) {
-          let vId = parts[0].trim();
-          let vName = decodeURIComponent(parts[1].replace(/\+/g, ' '));
-          let x = parseInt(parts[2], 10), y = parseInt(parts[3], 10);
-          let pId = parts[4].trim();
-          let coord = x + '|' + y;
-          if (enemyPlayerIds.has(pId)) enemyVillages.push({ id: vId, name: vName, x, y, playerId: pId, coord });
-          if (ownPlayerIds.has(pId)) {
-            let ti = tribeTroopsCache[coord] || { axes: 0, nobles: 0, type: 'офф' };
-            ownVillagesList.push({ id: vId, name: vName, x, y, playerId: pId, coord, axes: ti.axes, nobles: ti.nobles, troopType: ti.type });
-          }
-        }
-      });
-
-      let baseArrivalDate = parseArrivalDate($('#twGlobalArrivalInput').val()) || new Date(Date.now() + 3600 * 1000);
-      let minMs = $('#twMsMin').val(), maxMs = $('#twMsMax').val();
-
-      for (let ev of enemyVillages) {
-        let enemyOwnerObj = playersMap[ev.playerId] || { name: 'Неизвестно', points: 0 };
-        let resInfo = reservationsMap[ev.coord];
-        let villageInfoUrl = `${game_data.link_base_pure}info_village&id=${ev.id}`;
-        let resText = resInfo ? ` <b style="color:red;">[🔒 Бронь: ${resInfo.claimant} до ${resInfo.expires}]</b>` : '';
-
-        let blockHtml = `<div style="border-bottom:1px solid #c1a264; padding:6px 0; margin-bottom:6px;" data-target-coord="${ev.coord}" data-target-id="${ev.id}" data-target-name="${ev.name}">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-            <div style="display:flex; align-items:center; gap:4px; font-weight:bold; color:#7d0f0f;" data-enemy-name="${enemyOwnerObj.name}" data-village-name="${ev.name}" data-village-coord="${ev.coord}" data-village-id="${ev.id}">
-              <input type="checkbox" class="enemy-village-chk" style="vertical-align:-2px; margin-right:2px;">
-              <span>🎯 [Враг: ${enemyOwnerObj.name} (${formatPoints(enemyOwnerObj.points)} оч.)] Деревня:</span>
-              <span class="village_anchor" data-player="${ev.playerId}" data-id="${ev.id}"><a href="${villageInfoUrl}" target="_blank" data-id="${ev.id}" data-coord="${ev.coord}" style="color:#7d0f0f;text-decoration:underline;cursor:pointer;">${ev.name} (${ev.coord})</a></span>
-            </div>
-            <div style="display:flex; gap:4px; align-items:center; flex-shrink:0;">
-              <a href="${villageInfoUrl}" target="_blank" style="background:#8c6723;color:#fff;padding:2px 6px;border-radius:3px;text-decoration:none;font-size:10px;font-weight:bold;" title="Открыть смотр деревни">🔍 Смотр</a>
-            </div>
-          </div>
-          <span class="tw-res-status-box">${resText}</span><br>`;
-
-        let distances = ownVillagesList.map(tv => ({
-          tv,
-          dist: Math.sqrt(Math.pow(ev.x - tv.x, 2) + Math.pow(ev.y - tv.y, 2)),
-          owner: (playersMap[tv.playerId] || { name: 'Неизвестно' }).name
-        }));
-        if (maxDist !== null) distances = distances.filter(d => d.dist <= maxDist);
-        if (filterOffEnabled) distances = distances.filter(d => d.tv.troopType === 'офф' && d.tv.axes >= minAxesVal);
-        if (filterNobleEnabled) distances = distances.filter(d => d.tv.nobles >= minNoblesVal);
-        distances.sort((a, b) => a.dist - b.dist);
-
-        let topList = distances.slice(0, topLimit);
-        if (topList.length === 0) {
-          blockHtml += `&nbsp;&nbsp;<i>Нет своих деревень по заданным фильтрам войск.</i><br>`;
+        let selectedRows = [];
+        if (activePlayerFilter) {
+          selectedRows = candidateRows.slice(0, topLimit);
         } else {
-          topList.forEach((item, idx) => {
-            let rowArrival = new Date(baseArrivalDate.getTime());
-            rowArrival.setMilliseconds(randomMs(minMs, maxMs));
-            let [tx, ty] = ev.coord.split('|');
-            let rallyUrl = `${window.location.origin}/game.php?village=${item.tv.id}&screen=place&x=${tx}&y=${ty}`;
-            blockHtml += `<div style="display:flex;justify-content:space-between;align-items:center;margin:2px 0 2px 15px;background:#fffcf2;padding:3px 6px;border:1px solid #ebd9b5;border-radius:3px;gap:6px;" data-rally-url="${rallyUrl}" data-vcoord="${item.tv.coord}" data-dist="${item.dist.toFixed(4)}">
-              <label style="cursor:pointer;flex-grow:1;" data-owner="${item.owner}"><input type="checkbox" class="own-village-chk" style="vertical-align:-2px;margin-right:3px;"> ${idx+1}. ${item.tv.name} (${item.tv.coord}) — <b>${item.dist.toFixed(1)} п.</b> [Игрок: ${item.owner}] <span style="color:#7d0f0f;">(Тип: <b>${item.tv.troopType.toUpperCase()}</b> | Топоры: ${item.tv.axes}, Дворы: ${item.tv.nobles})</span></label>
+          const perPlayerCount = {};
+          for (const r of candidateRows) {
+            const k = normKey(r.owner);
+            const c = perPlayerCount[k] || 0;
+            if (c < 2) {
+              selectedRows.push(r);
+              perPlayerCount[k] = c + 1;
+            }
+            if (selectedRows.length >= Math.max(topLimit, ev.matchedPlayers.length * 2)) break;
+          }
+        }
+
+        let rowsHtml = '';
+        if (!selectedRows.length) {
+          rowsHtml = `&nbsp;&nbsp;<i>Нет подходящих своих деревень по текущему фильтру.</i><br>`;
+        } else {
+          selectedRows.forEach((r, idx) => {
+            rowsHtml += `<div style="display:flex;justify-content:space-between;align-items:center;margin:2px 0 2px 15px;background:#fffcf2;padding:3px 6px;border:1px solid #ebd9b5;border-radius:3px;gap:6px;" data-rally-url="${escapeHtml(r.rallyUrl)}" data-vcoord="${escapeHtml(r.coord)}" data-dist="${r.dist.toFixed(4)}" data-owner-points="${r.ownPoints}">
+              <label style="cursor:pointer;flex-grow:1;" data-owner="${escapeHtml(r.owner)}"><input type="checkbox" class="own-village-chk" style="vertical-align:-2px;margin-right:3px;"> ${idx+1}. ${escapeHtml(r.name)} (${escapeHtml(r.coord)}) — <b>${r.dist.toFixed(1)} п.</b> [Игрок: ${escapeHtml(r.owner)} (${formatPoints(r.ownPoints)} оч.)] <span style="color:#7d0f0f;">(Тип: <b>${r.troopType.toUpperCase()}</b> | Топоры: ${r.axes}, Дворы: ${r.nobles})</span></label>
               <div style="display:flex;gap:5px;align-items:center;font-size:10px;flex-shrink:0;">
-                <input type="text" class="nearby-arrival-input" value="${formatArrivalDate(rowArrival)}" title="Дата и время прихода" style="width:155px;font-family:monospace;font-size:10px;padding:1px 4px;">
-                <span>Офф: <input type="number" class="nearby-off-input" value="${item.tv.axes}" min="0" style="width:45px;text-align:center;padding:1px;"></span>
-                <span>Двор: <input type="number" class="nearby-noble-input" value="${item.tv.nobles}" min="0" style="width:35px;text-align:center;padding:1px;"></span>
+                <input type="text" class="nearby-arrival-input" value="${escapeHtml(r.arrival)}" style="width:155px;font-family:monospace;font-size:10px;padding:1px 4px;">
+                <span>Офф: <input type="number" class="nearby-off-input" value="${r.axes}" min="0" style="width:45px;text-align:center;"></span>
+                <span>Двор: <input type="number" class="nearby-noble-input" value="${r.nobles}" min="0" style="width:35px;text-align:center;"></span>
               </div>
             </div>`;
           });
         }
 
-        let hasNoblesFlag = false;
-        if (fetchCommandsFlag) {
-          try {
-            let infoHtml = await twLib.get({url: villageInfoUrl});
-            let commandsTable = $(infoHtml).find('.commands-container');
-            if (commandsTable.length && commandsTable.find('tr.command-row').length > 0) {
-              commandsTable.find('tr th:first').attr('width', '40%').next().attr('width', '20%');
-              commandsTable.find('tr:first th:last').after('<th>Дв.</th><th>Офф</th><th>Дефф</th>');
-              commandsTable.find('tr.command-row').each(function(){
-                let $r = $(this), txt = $r.text();
-                let isSupport = $r.find('img[src*="support"]').length > 0 || txt.includes('Подкрепление');
-                let isReturn = $r.find('img[src*="return_"], img[src*="back"], img[src*="farm"]').length > 0 || txt.includes('возвращается') || txt.includes('return');
-                let isNoble = $r.find('img[src*="unit/snob"], img[src*="snob"]').length > 0;
-                if (isNoble) hasNoblesFlag = true;
-                if ((isReturn && !showReturns) || (isSupport && !showSupports) || (!isSupport && !isReturn && !showAttacks)) {
-                  $r.remove();
-                  return;
-                }
-                $r.append(`
-                  <td style="position:relative;padding-bottom:4px;"><input class="nobleAmount" style="width:32px;text-align:center;" type="number" value="${isNoble ? 1 : 0}" min="0"></td>
-                  <td style="position:relative;padding-bottom:4px;"><input class="offAmount" style="width:40px;text-align:center;" type="number" value="0" min="0"></td>
-                  <td style="position:relative;padding-bottom:4px;"><input class="defAmount" style="width:40px;text-align:center;" type="number" value="0" min="0"></td>
-                `);
-              });
-              if (commandsTable.find('tr.command-row').length > 0) {
-                blockHtml += `<div style="margin-top:6px;background:#fffde8;border:1px solid #d8c29d;padding:6px;"><b>Активные приказы и менеджер войск:</b><table class="vis" style="width:100%;margin-top:4px;background:#fff;border-collapse:collapse;">${commandsTable.html()}</table></div>`;
-              }
-            }
-          } catch (e) {}
-        }
+        html += item.headerHtml + ratioBar + rowsHtml + item.footerHtml;
+      });
+    }
 
-        blockHtml += `</div>`;
-        window.scannedEnemyData.push({
-          coord: ev.coord,
-          enemyPlayer: enemyOwnerObj.name,
-          enemyPoints: enemyOwnerObj.points || 0,
-          enemyName: ev.name,
-          villageId: ev.id,
-          reservation: resInfo ? `Забронирован: ${resInfo.claimant} (до ${resInfo.expires})` : 'Свободна',
-          isReserved: !!resInfo,
-          hasNobles: hasNoblesFlag,
-          htmlBlock: blockHtml
-        });
-      }
+    $res.html(html);
 
+    $res.find('.twPlayerFilterChip').off('click').on('click', function() {
+      const t = $(this).attr('data-target'), p = $(this).attr('data-player') || '';
+      activePlayerFilterByTarget[t] = p;
       renderScanResults();
-      if (window.scannedEnemyData.length > 0) {
-        $('#twCollectEnemyCoordsBtn, #twMakePlanBtn, #twCopyTableBtn').show();
-      }
     });
-  });
 
-  function buildPlanTableCode(rowsDataArray) {
-    let tableCode = "[table]\n[**]Враг[||]Тип атаки[||]Кол-во[||]куда[||]Игрок[||]откуда[||]выход[||]в пути[||]приход[||]ссылка[/**]\n";
-    rowsDataArray.forEach(item => {
-      let timing = computeLaunchAndDuration(item.dist, item.noble, item.arrival);
-      tableCode += `[*][player]${item.enemy}[/player][|]${getAttackUnitBb(item.noble)}[|]${getAttackCount(item.noble)}[|]${buildVillageBbLink(item.toCoord)}[|][player]${item.owner}[/player][|][village]${item.fromCoord}[/village][|]${timing.launchStr}[|]${timing.durationStr}[|]${timing.arrivalStr}[|][url=${item.rallyUrl}]Rally point[/url]\n`;
+    $res.find('.twOverrideBtn').off('click').on('click', function() {
+      const pKey = $(this).attr('data-player'), m = $(this).attr('data-mode');
+      const map = loadOverrides();
+      if (m === 'clear') delete map[pKey]; else map[pKey] = m;
+      saveOverrides(map);
+      renderScanResults();
     });
-    return tableCode + "[/table]";
   }
 
-  $('#twMakePlanBtn').click(function(){
-    let playersMap = {}, selectedCount = 0;
-    $('#twScanResults > div').each(function(){
-      let $block = $(this);
-      if (!$block.find('.enemy-village-chk').first().is(':checked')) return;
-      let $hdr = $block.find('[data-enemy-name]').first();
-      let enemyPlayer = $hdr.attr('data-enemy-name') || '';
-      let villageCoord = $hdr.attr('data-village-coord') || $block.attr('data-target-coord') || '';
-      $block.find('.own-village-chk:checked').each(function(){
-        let c = $(this).closest('div');
-        let owner = c.find('label').attr('data-owner') || 'Неизвестно';
-        (playersMap[owner] = playersMap[owner] || []).push({
-          toCoord: villageCoord, enemy: enemyPlayer, owner,
-          fromCoord: c.attr('data-vcoord') || '', dist: parseFloat(c.attr('data-dist')) || 0,
-          noble: c.find('.nearby-noble-input').val() || 0,
-          arrival: c.find('.nearby-arrival-input').val() || $('#twGlobalArrivalInput').val() || '',
-          rallyUrl: c.attr('data-rally-url') || ''
+  async function fetchTribeTroopsData(ownNamesMap) {
+    let cache = {};
+    if (!$('#twUseTribeTroops').is(':checked')) return cache;
+    try {
+      const base = location.origin + '/game.php?' + (window.sitter_id ? `t=${window.sitter_id}&` : '');
+      const html = await $.get(base + 'screen=ally&mode=members_defense');
+      const opts = {};
+      $($.parseHTML(html)).find("[name='player_id'] option:enabled").each(function() { opts[$(this).text().trim().toLowerCase()] = $(this).val(); });
+      const targets = Object.keys(ownNamesMap).filter(k => opts[k]).map(k => opts[k]);
+      for (const id of targets) {
+        await new Promise(r => setTimeout(r, 250));
+        try {
+          const d = await $.get(base + 'screen=ally&mode=members_defense&player_id=' + id);
+          const wrap = document.createElement('div'); wrap.innerHTML = d;
+          const tbl = wrap.querySelector('.w100')?.parentNode?.querySelector('table');
+          if (!tbl) continue;
+          for (let j = 1; j < tbl.rows.length; j++) {
+            const c = tbl.rows[j].cells;
+            const coord = c?.[0]?.innerText.match(/\d+\|\d+/)?.[0];
+            if (!coord) continue;
+            const axes = parseInt(c[4]?.innerText.replace(/\./g,'') || 0, 10) || 0;
+            const light = parseInt(c[7]?.innerText.replace(/\./g,'') || 0, 10) || 0;
+            const ram = parseInt(c[10]?.innerText.replace(/\./g,'') || 0, 10) || 0;
+            const nobles = parseInt(c[14]?.innerText.replace(/\./g,'') || 0, 10) || 0;
+            const spear = parseInt(c[2]?.innerText.replace(/\./g,'') || 0, 10) || 0;
+            const sword = parseInt(c[3]?.innerText.replace(/\./g,'') || 0, 10) || 0;
+            const heavy = parseInt(c[9]?.innerText.replace(/\./g,'') || 0, 10) || 0;
+            cache[coord] = { axes, nobles, type: (axes + light*4 + ram*5) > (spear + sword + heavy*6) ? 'офф' : 'дефф' };
+          }
+        } catch (e) {}
+      }
+    } catch (e) {}
+    return cache;
+  }
+
+  $('#twStartScanBtn').click(async function() {
+    saveState();
+    const enemyInput = $('#twEnemyInput').val().trim(), ownInput = $('#twOwnInput').val().trim();
+    if (!enemyInput || !ownInput) return alert('Заполните врагов и своих!');
+
+    const maxDistVal = $('#twMaxDist').val().trim();
+    const maxDist = maxDistVal !== '' ? parseFloat(maxDistVal) : null;
+    const fetchCmds = $('#twFetchCmds').is(':checked');
+    const showAtk = $('#twShowAttacks').is(':checked'), showSup = $('#twShowSupports').is(':checked'), showRet = $('#twShowReturns').is(':checked');
+    const filterOff = $('#twFilterOff').is(':checked'), minAxes = parseInt($('#twMinAxes').val(), 10) || 4000;
+    const filterNoble = $('#twFilterNoble').is(':checked'), minNobles = parseInt($('#twMinNobles').val(), 10) || 1;
+
+    const $res = $('#twScanResults').html('🔄 Загрузка данных карты...');
+    $('#twCollectEnemyCoordsBtn, #twMakePlanBtn, #twCopyTableBtn, #twPlanOutputContainer, #twEnemyCoordsContainer').hide();
+    window.scannedEnemyData = [];
+
+    const mapBase = location.origin + '/map/';
+    const baseGame = `game.php?${window.sitter_id?`t=${window.sitter_id}&`:''}${game_data.village?`village=${game_data.village}&`:''}`;
+
+    const [pText, vText, aText, resHtml, cfgXml] = await Promise.all([
+      $.get(mapBase + 'player.txt').catch(() => ''),
+      $.get(mapBase + 'village.txt').catch(() => ''),
+      $.get(mapBase + 'ally.txt').catch(() => ''),
+      $.get(baseGame + 'screen=ally&mode=reservations').catch(() => ''),
+      $.ajax({ url: location.origin + '/interface.php?func=get_config', dataType: 'text' }).catch(() => '')
+    ]);
+
+    window.twWorldConfig = parseWorldConfigXml(cfgXml);
+    $('#twWorldConfigBar').html(`Мир <b>${escapeHtml(game_data.world)}</b>: соотношение <b>${window.twWorldConfig.ratio}:1</b>${window.twWorldConfig.speed?`, скорость: <b>${window.twWorldConfig.speed}</b>`:''}. Показываются ближайшие деревни каждого игрока-пары.`);
+
+    const reservations = {};
+    $(resHtml).find('tr[id^="reservation_"]').each(function() {
+      const tds = $(this).find('td');
+      const m = tds.eq(0).find('a').first().text().match(coordinateRegex);
+      if (m && tds.length >= 5) reservations[m[0]] = { claimant: tds.eq(3).text().trim(), expires: tds.eq(4).text().trim() };
+    });
+
+    const allyTagToId = {};
+    aText.split('\n').forEach(line => {
+      const p = line.split(',');
+      if (p.length >= 3) {
+        const tag = decodeURIComponent(p[2].replace(/\+/g,' ')).trim().toLowerCase();
+        allyTagToId[tag.replace(/^\[|\]$/g,'')] = p[0].trim();
+      }
+    });
+
+    const enemyQ = enemyInput.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+    const ownQ = ownInput.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+    const enemyAllies = new Set(), enemyNames = new Set(), ownAllies = new Set(), ownNames = new Set(), ownNamesMap = {};
+    enemyQ.forEach(q => { const c = q.replace(/^\[|\]$/g,''); allyTagToId[c] ? enemyAllies.add(allyTagToId[c]) : enemyNames.add(q); });
+    ownQ.forEach(q => { const c = q.replace(/^\[|\]$/g,''); allyTagToId[c] ? ownAllies.add(allyTagToId[c]) : (ownNames.add(q), ownNamesMap[q] = true); });
+
+    const enemyIds = new Set(), ownIds = new Set(), players = {};
+    window.twOwnPlayersList = [];
+    pText.split('\n').forEach(line => {
+      const p = line.split(',');
+      if (p.length >= 5) {
+        const id = p[0].trim(), name = decodeURIComponent(p[1].replace(/\+/g,' ')), allyId = p[2].trim(), pts = parseInt(p[4], 10) || 0;
+        players[id] = { name, allyId, points: pts };
+        const low = name.toLowerCase();
+        if (enemyAllies.has(allyId) || enemyNames.has(low)) enemyIds.add(id);
+        if (ownAllies.has(allyId) || ownNames.has(low)) {
+          ownIds.add(id); ownNamesMap[low] = true;
+          window.twOwnPlayersList.push({ id, name, points: pts });
+        }
+      }
+    });
+
+    if (!enemyIds.size || !ownIds.size) return $res.html('<span style="color:red;">❌ Враги или свои не найдены!</span>');
+
+    const troopsCache = await fetchTribeTroopsData(ownNamesMap);
+    const enemyVillages = [], ownVillages = [], ownByPlayer = {};
+    vText.split('\n').forEach(line => {
+      const p = line.split(',');
+      if (p.length >= 5) {
+        const id = p[0].trim(), name = decodeURIComponent(p[1].replace(/\+/g,' ')), x = +p[2], y = +p[3], pid = p[4].trim(), coord = `${x}|${y}`;
+        if (enemyIds.has(pid)) enemyVillages.push({ id, name, x, y, playerId: pid, coord });
+        if (ownIds.has(pid)) {
+          const ti = troopsCache[coord] || { axes: 0, nobles: 0, type: 'офф' };
+          const obj = { id, name, x, y, playerId: pid, coord, axes: ti.axes, nobles: ti.nobles, troopType: ti.type };
+          ownVillages.push(obj);
+          (ownByPlayer[pid] = ownByPlayer[pid] || []).push(obj);
+        }
+      }
+    });
+
+    const baseArr = parseArrivalDate($('#twGlobalArrivalInput').val()) || new Date(Date.now() + 3600000);
+    const msA = $('#twMsMin').val(), msB = $('#twMsMax').val();
+
+    for (const ev of enemyVillages) {
+      const ownerObj = players[ev.playerId] || { name: 'Неизвестно', points: 0 };
+      const resInfo = reservations[ev.coord];
+      const infoUrl = `${game_data.link_base_pure}info_village&id=${ev.id}`;
+
+      const headerHtml = `<div style="border-bottom:1px solid #c1a264;padding:6px 0;margin-bottom:6px;" data-target-coord="${ev.coord}">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <div style="font-weight:bold;color:#7d0f0f;" data-enemy-name="${escapeHtml(ownerObj.name)}" data-village-name="${escapeHtml(ev.name)}" data-village-coord="${ev.coord}">
+            <input type="checkbox" class="enemy-village-chk" style="vertical-align:-2px;margin-right:3px;">
+            🎯 [Враг: ${escapeHtml(ownerObj.name)} (${formatPoints(ownerObj.points)} оч.)] Деревня:
+            <a href="${infoUrl}" target="_blank" style="color:#7d0f0f;text-decoration:underline;">${escapeHtml(ev.name)} (${ev.coord})</a>
+          </div>
+          <a href="${infoUrl}" target="_blank" style="background:#8c6723;color:#fff;padding:2px 6px;border-radius:3px;text-decoration:none;font-size:10px;font-weight:bold;">🔍 Смотр</a>
+        </div>
+        ${resInfo ? `<div style="color:red;font-weight:bold;font-size:10px;">[🔒 Бронь: ${escapeHtml(resInfo.claimant)} до ${escapeHtml(resInfo.expires)}]</div>` : ''}`;
+
+      let dists = ownVillages.map(tv => ({
+        tv,
+        dist: Math.hypot(ev.x - tv.x, ev.y - tv.y),
+        owner: (players[tv.playerId] || { name: 'Неизвестно' }).name,
+        ownPoints: (players[tv.playerId] || { points: 0 }).points
+      }));
+      if (maxDist !== null) dists = dists.filter(d => d.dist <= maxDist);
+      if (filterOff) dists = dists.filter(d => d.tv.troopType === 'офф' && d.tv.axes >= minAxes);
+      if (filterNoble) dists = dists.filter(d => d.tv.nobles >= minNobles);
+      dists.sort((a, b) => a.dist - b.dist);
+
+      const [tx, ty] = ev.coord.split('|');
+      const candidateRows = dists.map(it => {
+        const arr = new Date(baseArr.getTime()); arr.setMilliseconds(randomMs(msA, msB));
+        return {
+          name: it.tv.name,
+          coord: it.tv.coord,
+          dist: it.dist,
+          owner: it.owner,
+          ownPoints: it.ownPoints,
+          troopType: it.tv.troopType,
+          axes: it.tv.axes,
+          nobles: it.tv.nobles,
+          arrival: formatArrivalDate(arr),
+          rallyUrl: `${location.origin}/game.php?village=${it.tv.id}&screen=place&x=${tx}&y=${ty}`
+        };
+      });
+
+      let hasNobles = false, footerHtml = '';
+      if (fetchCmds) {
+        try {
+          const infoHtml = await twLib.get({ url: infoUrl });
+          const cmds = $(infoHtml).find('.commands-container');
+          if (cmds.length && cmds.find('tr.command-row').length) {
+            cmds.find('tr.command-row').each(function() {
+              const $r = $(this), txt = $r.text();
+              const isSup = $r.find('img[src*="support"]').length > 0 || txt.includes('Подкрепление');
+              const isRet = $r.find('img[src*="return_"],img[src*="back"],img[src*="farm"]').length > 0 || txt.includes('возвращается');
+              if ($r.find('img[src*="snob"]').length > 0) hasNobles = true;
+              if ((isRet && !showRet) || (isSup && !showSup) || (!isSup && !isRet && !showAtk)) $r.remove();
+            });
+            if (cmds.find('tr.command-row').length) {
+              footerHtml += `<div style="margin-top:4px;background:#fffde8;border:1px solid #d8c29d;padding:4px;"><b>Приказы:</b><table class="vis" style="width:100%;background:#fff;">${cmds.html()}</table></div>`;
+            }
+          }
+        } catch (e) {}
+      }
+      footerHtml += '</div>';
+
+      window.scannedEnemyData.push({
+        coord: ev.coord, x: ev.x, y: ev.y, enemyPlayerId: ev.playerId,
+        enemyPlayer: ownerObj.name, enemyPoints: ownerObj.points || 0, enemyName: ev.name,
+        reservation: resInfo ? `Бронь: ${resInfo.claimant} (до ${resInfo.expires})` : 'Свободна',
+        isReserved: !!resInfo, hasNobles, ownVillagesByPlayer: ownByPlayer,
+        candidateRows, headerHtml, footerHtml
+      });
+    }
+
+    renderScanResults();
+    if (window.scannedEnemyData.length) $('#twCollectEnemyCoordsBtn, #twMakePlanBtn, #twCopyTableBtn').show();
+  });
+
+  function buildPlanTableCode(rows) {
+    let out = "[table]\n[**]Враг[||]Тип атаки[||]Кол-во[||]куда[||]Игрок[||]откуда[||]выход[||]в пути[||]приход[||]ссылка[/**]\n";
+    rows.forEach(it => {
+      const t = computeLaunchAndDuration(it.dist, it.noble, it.arrival);
+      out += `[*][player]${it.enemy}[/player][|]${(parseInt(it.noble,10)||0)>0?'[unit]snob[/unit]':'[unit]ram[/unit]'}[|]${Math.max(1,parseInt(it.noble,10)||0)}[|][village]${it.toCoord}[/village][|][player]${it.owner}[/player][|][village]${it.fromCoord}[/village][|]${t.launchStr}[|]${t.durationStr}[|]${t.arrivalStr}[|][url=${it.rallyUrl}]Rally point[/url]\n`;
+    });
+    return out + "[/table]";
+  }
+
+  $('#twMakePlanBtn').click(() => {
+    const byPlayer = {}; let cnt = 0;
+    $('#twScanResults > div').each(function() {
+      const $b = $(this);
+      if (!$b.find('.enemy-village-chk').first().is(':checked')) return;
+      const $h = $b.find('[data-enemy-name]').first();
+      const enemy = $h.attr('data-enemy-name') || '', toCoord = $h.attr('data-village-coord') || '';
+      $b.find('.own-village-chk:checked').each(function() {
+        const $r = $(this).closest('[data-vcoord]'), owner = $r.find('label').attr('data-owner') || 'Неизвестно';
+        (byPlayer[owner] = byPlayer[owner] || []).push({
+          toCoord, enemy, owner, fromCoord: $r.attr('data-vcoord') || '',
+          dist: parseFloat($r.attr('data-dist')) || 0, noble: $r.find('.nearby-noble-input').val() || 0,
+          arrival: $r.find('.nearby-arrival-input').val() || $('#twGlobalArrivalInput').val() || '',
+          rallyUrl: $r.attr('data-rally-url') || ''
         });
-        selectedCount++;
+        cnt++;
       });
     });
-    if (!selectedCount) return alert('Не выбрано ни одной деревни!');
+    if (!cnt) return alert('Выберите хотя бы одну деревню!');
     let plain = [], boxes = '';
-    Object.keys(playersMap).sort().forEach(owner => {
-      let block = `[spoiler=${owner}]\n[code]\n${buildPlanTableCode(playersMap[owner])}\n[/code]\n[/spoiler]`;
-      plain.push(`План для игрока: ${owner}\n${block}\n`);
-      boxes += `<div style="border:1px solid #7d510f;background:#fffcf2;margin-bottom:8px;padding:6px;"><div style="font-weight:bold;">👤 ${owner}</div><pre style="margin:4px 0 0;white-space:pre-wrap;">${block}</pre></div>`;
+    Object.keys(byPlayer).sort().forEach(owner => {
+      const blk = `[spoiler=${owner}]\n[code]\n${buildPlanTableCode(byPlayer[owner])}\n[/code]\n[/spoiler]`;
+      plain.push(`План для игрока: ${owner}\n${blk}\n`);
+      boxes += `<div style="border:1px solid #7d510f;background:#fffcf2;margin-bottom:6px;padding:6px;"><b>👤 ${escapeHtml(owner)}</b><pre style="margin:4px 0 0;white-space:pre-wrap;">${escapeHtml(blk)}</pre></div>`;
     });
     $('#twPlanOutputText').val(plain.join('\n'));
     $('#twPlanBoxesArea').html(boxes);
@@ -1250,40 +898,39 @@ javascript:(function(){
   $('#twCopyPlanBtn').click(() => navigator.clipboard?.writeText($('#twPlanOutputText').val()));
   $('#twClearPlanBtn').click(() => $('#twPlanOutputContainer').hide());
 
-  $('#twCollectEnemyCoordsBtn').click(function() {
-    let coords = [];
+  $('#twCollectEnemyCoordsBtn').click(() => {
+    const coords = [];
     $('#twScanResults > div').each(function() {
       if ($(this).find('.enemy-village-chk').first().is(':checked')) {
-        let c = $(this).attr('data-target-coord');
+        const c = $(this).attr('data-target-coord');
         if (c && !coords.includes(c)) coords.push(c);
       }
     });
-    if (!coords.length) return alert('Не выбрана ни одна деревня врага!');
+    if (!coords.length) return alert('Не выбрана деревня врага!');
     $('#twEnemyCoordsCount').text(coords.length);
     $('#twEnemyCoordsText').val(coords.join(' '));
     $('#twEnemyCoordsContainer').css('display', 'flex');
   });
-
   $('#twCopyEnemyCoordsBtn').click(() => navigator.clipboard?.writeText($('#twEnemyCoordsText').val()));
   $('#twClearEnemyCoordsBtn').click(() => $('#twEnemyCoordsContainer').hide());
 
-  $('#twCopyTableBtn').click(function(){
-    let tsv = ["Ник врага\tКоординаты врага\tНазвание врага\tСтатус брони\tКоординаты свои\tНазвание свое\tРасстояние\tИгрок\tОфф\tДвор\tПриход"];
-    $('#twScanResults > div').each(function(){
-      let $b = $(this);
+  $('#twCopyTableBtn').click(() => {
+    const tsv = ["Ник врага\tКоординаты врага\tНазвание врага\tБронь\tКоординаты свои\tНазвание свое\tРасстояние\tИгрок\tОфф\tДвор\tПриход"];
+    $('#twScanResults > div').each(function() {
+      const $b = $(this);
       if (!$b.find('.enemy-village-chk').first().is(':checked')) return;
-      let ed = window.scannedEnemyData.find(d => d.coord === $b.attr('data-target-coord'));
+      const ed = window.scannedEnemyData.find(d => d.coord === $b.attr('data-target-coord'));
       if (!ed) return;
-      $b.find('.own-village-chk:checked').each(function(){
-        let c = $(this).closest('div'), lbl = c.find('label').text();
-        let fc = (lbl.match(coordinateRegex) || [''])[0];
-        let fn = lbl.split('(')[0].trim().replace(/^\d+\.\s*/, '');
-        let ow = (lbl.match(/\[Игрок:\s*([^\]]+)\]/) || ['','Неизвестно'])[1];
-        let ds = (lbl.match(/—\s*([\d.,]+)\s*п\./) || ['',''])[1];
-        tsv.push(`${ed.enemyPlayer}\t${ed.coord}\t${ed.enemyName}\t${ed.reservation}\t${fc}\t${fn}\t${ds}\t${ow}\t${c.find('.nearby-off-input').val()||0}\t${c.find('.nearby-noble-input').val()||0}\t${c.find('.nearby-arrival-input').val()||''}`);
+      $b.find('.own-village-chk:checked').each(function() {
+        const $r = $(this).closest('[data-vcoord]'), lbl = $r.find('label').text();
+        const fc = (lbl.match(coordinateRegex) || [''])[0];
+        const fn = lbl.split('(')[0].trim().replace(/^\d+\.\s*/, '');
+        const ow = (lbl.match(/\[Игрок:\s*([^\]]+)\]/) || ['','Неизвестно'])[1];
+        const ds = (lbl.match(/—\s*([\d.,]+)\s*п\./) || ['',''])[1];
+        tsv.push(`${ed.enemyPlayer}\t${ed.coord}\t${ed.enemyName}\t${ed.reservation}\t${fc}\t${fn}\t${ds}\t${ow}\t${$r.find('.nearby-off-input').val()||0}\t${$r.find('.nearby-noble-input').val()||0}\t${$r.find('.nearby-arrival-input').val()||''}`);
       });
     });
-    if (tsv.length <= 1) return alert('Вы не выбрали ни одной строки!');
+    if (tsv.length <= 1) return alert('Не выбрано ни одной строки!');
     navigator.clipboard?.writeText(tsv.join('\n'));
     alert(`✅ Скопировано строк: ${tsv.length - 1}`);
   });
