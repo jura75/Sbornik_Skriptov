@@ -1,0 +1,1485 @@
+javascript:(function(){
+  if (typeof game_data === 'undefined') {
+    alert('Откройте игру Война Племен!');
+    return;
+  }
+
+  $('#twVillageActionPopup').remove();
+
+  // 1. Инициализация twLib для очередей запросов
+  if (typeof window.twLib === 'undefined') {
+    window.twLib = {
+      queues: null,
+      init: function () {
+        if (this.queues === null) {
+          this.queues = this.queueLib.createQueues(5);
+        }
+      },
+      queueLib: {
+        maxAttempts: 3,
+        Item: function (action, arg, promise = null) {
+          this.action = action;
+          this.arguments = arg;
+          this.promise = promise;
+          this.attempts = 0;
+        },
+        Queue: function () {
+          this.list = [];
+          this.working = false;
+          this.length = 0;
+          this.doNext = function () {
+            let item = this.dequeue();
+            let self = this;
+            if (item.action === 'openWindow') {
+              window.open(...item.arguments).addEventListener('DOMContentLoaded', function () {
+                self.start();
+              });
+            } else {
+              $[item.action](...item.arguments).done(function () {
+                item.promise.resolve.apply(null, arguments);
+                self.start();
+              }).fail(function () {
+                item.attempts += 1;
+                if (item.attempts < twLib.queueLib.maxAttempts) {
+                  self.enqueue(item, true);
+                } else {
+                  item.promise.reject.apply(null, arguments);
+                }
+                self.start();
+              });
+            }
+          };
+          this.start = function () {
+            if (this.length) {
+              this.working = true;
+              this.doNext();
+            } else {
+              this.working = false;
+            }
+          };
+          this.dequeue = function () {
+            this.length -= 1;
+            return this.list.shift();
+          };
+          this.enqueue = function (item, front = false) {
+            (front) ? this.list.unshift(item) : this.list.push(item);
+            this.length += 1;
+            if (!this.working) {
+              this.start();
+            }
+          };
+        },
+        createQueues: function (amount) {
+          let arr = [];
+          for (let i = 0; i < amount; i++) {
+            arr[i] = new twLib.queueLib.Queue();
+          }
+          return arr;
+        },
+        addItem: function (item) {
+          let leastBusyQueue = twLib.queues.map(q => q.length).reduce((next, curr) => (curr < next) ? curr : next, 0);
+          twLib.queues[leastBusyQueue].enqueue(item);
+        },
+        orchestrator: function (type, arg) {
+          let promise = $.Deferred();
+          let item = new twLib.queueLib.Item(type, arg, promise);
+          twLib.queueLib.addItem(item);
+          return promise;
+        }
+      },
+      ajax: function () { return twLib.queueLib.orchestrator('ajax', arguments); },
+      get: function () { return twLib.queueLib.orchestrator('get', arguments); },
+      post: function () { return twLib.queueLib.orchestrator('post', arguments); },
+      openWindow: function () {
+        let item = new twLib.queueLib.Item('openWindow', arguments);
+        twLib.queueLib.addItem(item);
+      }
+    };
+    window.twLib.init();
+  }
+
+  // 2. LZString для кэширования карты
+  if (typeof window.LZString === 'undefined') {
+    window.LZString = function () {
+      var r = String.fromCharCode;
+      var i = {
+        compressToUTF16: function (o) {
+          return null == o ? '' : i._compress(o, 15, function (o) { return r(o + 32); }) + ' ';
+        },
+        decompressFromUTF16: function (r) {
+          return null == r ? '' : '' == r ? null : i._decompress(r.length, 16384, function (o) { return r.charCodeAt(o) - 32; });
+        },
+        _compress: function (r, o, n) {
+          if (null == r) return '';
+          var e, t, i, s = {}, u = {}, a = '', p = '', c = '', l = 2, f = 3, h = 2, d = [], m = 0, v = 0;
+          for (i = 0; i < r.length; i += 1) if (a = r.charAt(i), Object.prototype.hasOwnProperty.call(s, a) || (s[a] = f++, u[a] = !0), p = c + a, Object.prototype.hasOwnProperty.call(s, p)) c = p; else {
+            if (Object.prototype.hasOwnProperty.call(u, c)) {
+              if (c.charCodeAt(0) < 256) {
+                for (e = 0; e < h; e++) m <<= 1, v == o - 1 ? (v = 0, d.push(n(m)), m = 0) : v++;
+                for (t = c.charCodeAt(0), e = 0; e < 8; e++) m = m << 1 | 1 & t, v == o - 1 ? (v = 0, d.push(n(m)), m = 0) : v++, t >>= 1;
+              } else {
+                for (t = 1, e = 0; e < h; e++) m = m << 1 | t, v == o - 1 ? (v = 0, d.push(n(m)), m = 0) : v++, t = 0;
+                for (t = c.charCodeAt(0), e = 0; e < 16; e++) m = m << 1 | 1 & t, v == o - 1 ? (v = 0, d.push(n(m)), m = 0) : v++, t >>= 1;
+              }
+              0 == --l && (l = Math.pow(2, h), h++), delete u[c];
+            } else for (t = s[c], e = 0; e < h; e++) m = m << 1 | 1 & t, v == o - 1 ? (v = 0, d.push(n(m)), m = 0) : v++, t >>= 1;
+            0 == --l && (l = Math.pow(2, h), h++), s[p] = f++, c = String(a);
+          }
+          if ('' !== c) {
+            if (Object.prototype.hasOwnProperty.call(u, c)) {
+              if (c.charCodeAt(0) < 256) {
+                for (e = 0; e < h; e++) m <<= 1, v == o - 1 ? (v = 0, d.push(n(m)), m = 0) : v++;
+                for (t = c.charCodeAt(0), e = 0; e < 8; e++) m = m << 1 | 1 & t, v == o - 1 ? (v = 0, d.push(n(m)), m = 0) : v++, t >>= 1;
+              } else {
+                for (t = 1, e = 0; e < h; e++) m = m << 1 | t, v == o - 1 ? (v = 0, d.push(n(m)), m = 0) : v++, t = 0;
+                for (t = c.charCodeAt(0), e = 0; e < 16; e++) m = m << 1 | 1 & t, v == o - 1 ? (v = 0, d.push(n(m)), m = 0) : v++, t >>= 1;
+              }
+              0 == --l && (l = Math.pow(2, h), h++), delete u[c];
+            } else for (t = s[c], e = 0; e < h; e++) m = m << 1 | 1 & t, v == o - 1 ? (v = 0, d.push(n(m)), m = 0) : v++, t >>= 1;
+            0 == --l && (l = Math.pow(2, h), h++);
+          }
+          for (t = 2, e = 0; e < h; e++) m = m << 1 | 1 & t, v == o - 1 ? (v = 0, d.push(n(m)), m = 0) : v++, t >>= 1;
+          for (; ;) {
+            if (m <<= 1, v == o - 1) {
+              d.push(n(m));
+              break;
+            }
+            v++;
+          }
+          return d.join('');
+        },
+        _decompress: function (o, n, e) {
+          var t, i, s, u, a, p, c, l = [], f = 4, h = 4, d = 3, m = '', v = [],
+            g = {val: e(0), position: n, index: 1};
+          for (t = 0; t < 3; t += 1) l[t] = t;
+          for (s = 0, a = Math.pow(2, 2), p = 1; p != a;) u = g.val & g.position, g.position >>= 1, 0 == g.position && (g.position = n, g.val = e(g.index++)), s |= (u > 0 ? 1 : 0) * p, p <<= 1;
+          switch (s) {
+            case 0:
+              for (s = 0, a = Math.pow(2, 8), p = 1; p != a;) u = g.val & g.position, g.position >>= 1, 0 == g.position && (g.position = n, g.val = e(g.index++)), s |= (u > 0 ? 1 : 0) * p, p <<= 1;
+              c = r(s);
+              break;
+            case 1:
+              for (s = 0, a = Math.pow(2, 16), p = 1; p != a;) u = g.val & g.position, g.position >>= 1, 0 == g.position && (g.position = n, g.val = e(g.index++)), s |= (u > 0 ? 1 : 0) * p, p <<= 1;
+              c = r(s);
+              break;
+            case 2:
+              return '';
+          }
+          for (l[3] = c, i = c, v.push(c); ;) {
+            if (g.index > o) return '';
+            for (s = 0, a = Math.pow(2, d), p = 1; p != a;) u = g.val & g.position, g.position >>= 1, 0 == g.position && (g.position = n, g.val = e(g.index++)), s |= (u > 0 ? 1 : 0) * p, p <<= 1;
+            switch (c = s) {
+              case 0:
+                for (s = 0, a = Math.pow(2, 8), p = 1; p != a;) u = g.val & g.position, g.position >>= 1, 0 == g.position && (g.position = n, g.val = e(g.index++)), s |= (u > 0 ? 1 : 0) * p, p <<= 1;
+                l[h++] = r(s), c = h - 1, f--;
+                break;
+              case 1:
+                for (s = 0, a = Math.pow(2, 16), p = 1; p != a;) u = g.val & g.position, g.position >>= 1, 0 == g.position && (g.position = n, g.val = e(g.index++)), s |= (u > 0 ? 1 : 0) * p, p <<= 1;
+                l[h++] = r(s), c = h - 1, f--;
+                break;
+              case 2:
+                return v.join('');
+            }
+            if (0 == f && (f = Math.pow(2, d), d++), l[c]) m = l[c]; else {
+              if (c !== h) return null;
+              m = i + i.charAt(0);
+            }
+            v.push(m), l[h++] = i + m.charAt(0), i = m, 0 == --f && (f = Math.pow(2, d), d++);
+          }
+        }
+      };
+      return i;
+    }();
+  }
+
+  const version = 'v18.11 (Ratio + Timing + BB)';
+  let storedVillageList = {};
+  const coordinateRegex = /\d{1,3}\|\d{1,3}/g;
+
+  // Скорости юнитов (минут на поле) по умолчанию для TW
+  const UNIT_SPEEDS_MIN_PER_FIELD = {
+    snob: 35,
+    ram: 30,
+    axe: 18,
+    light: 10
+  };
+
+  let globalDraggingState = { isDragging: false, targetWin: null, startX: 0, startY: 0, startLeft: 0, startTop: 0 };
+  let globalResizingState = { isResizing: false, targetWin: null, resizeDir: '', startX: 0, startY: 0, startWidth: 0, startHeight: 0, startLeft: 0, startTop: 0 };
+
+  if (!window._globalWindowEngineInitialized) {
+    window._globalWindowEngineInitialized = true;
+    document.addEventListener('mousemove', (e) => {
+      if (globalDraggingState.isDragging && globalDraggingState.targetWin) {
+        const dx = e.clientX - globalDraggingState.startX;
+        const dy = e.clientY - globalDraggingState.startY;
+        globalDraggingState.targetWin.style.left = `${globalDraggingState.startLeft + dx}px`;
+        globalDraggingState.targetWin.style.top = `${globalDraggingState.startTop + dy}px`;
+      }
+      if (globalResizingState.isResizing && globalResizingState.targetWin) {
+        const activeContainer = globalResizingState.targetWin;
+        const dx = e.clientX - globalResizingState.startX;
+        const dy = e.clientY - globalResizingState.startY;
+        const dir = globalResizingState.resizeDir;
+
+        if (dir.includes('right')) { activeContainer.style.width = `${Math.max(500, globalResizingState.startWidth + dx)}px`; activeContainer.style.maxWidth = 'none'; }
+        if (dir.includes('bottom')) { activeContainer.style.height = `${Math.max(450, globalResizingState.startHeight + dy)}px`; activeContainer.style.maxHeight = 'none'; }
+        if (dir.includes('left')) {
+          const newWidth = globalResizingState.startWidth - dx;
+          if (newWidth >= 500) { activeContainer.style.width = `${newWidth}px`; activeContainer.style.left = `${globalResizingState.startLeft + dx}px`; activeContainer.style.maxWidth = 'none'; }
+        }
+        if (dir.includes('top')) {
+          const newHeight = globalResizingState.startHeight - dy;
+          if (newHeight >= 450) { activeContainer.style.height = `${newHeight}px`; activeContainer.style.top = `${globalResizingState.startTop + dy}px`; activeContainer.style.maxWidth = 'none'; }
+        }
+      }
+    });
+    document.addEventListener('mouseup', () => {
+      globalDraggingState.isDragging = false; globalDraggingState.targetWin = null;
+      globalResizingState.isResizing = false; globalResizingState.targetWin = null;
+    });
+  }
+
+  function makeWindowInteractive(windowElemId, headerElemId) {
+    const $window = $(`#${windowElemId}`);
+    const $header = $(`#${headerElemId}`);
+    if (!$window.length || !$header.length) return;
+    const winDom = $window.get(0);
+
+    $header.off('mousedown').on('mousedown', (e) => {
+      if (['BUTTON', 'INPUT', 'LABEL', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
+      globalDraggingState.isDragging = true; globalDraggingState.targetWin = winDom;
+      globalDraggingState.startX = e.clientX; globalDraggingState.startY = e.clientY;
+      const rect = winDom.getBoundingClientRect();
+      globalDraggingState.startLeft = rect.left; globalDraggingState.startTop = rect.top;
+      e.preventDefault();
+    });
+
+    $window.find('.resize-handle').off('mousedown').on('mousedown', (e) => {
+      globalResizingState.isResizing = true; globalResizingState.targetWin = winDom;
+      globalResizingState.resizeDir = e.target.className.replace('resize-handle ', '');
+      globalResizingState.startX = e.clientX; globalResizingState.startY = e.clientY;
+      const rect = winDom.getBoundingClientRect();
+      globalResizingState.startWidth = rect.width; globalResizingState.startHeight = rect.height;
+      globalResizingState.startLeft = rect.left; globalResizingState.startTop = rect.top;
+      e.stopPropagation(); e.preventDefault();
+    });
+  }
+
+  function bindNativeVillageContext() {
+    try {
+      if (window.VillageContext && typeof window.VillageContext.init === 'function') {
+        window.VillageContext.init();
+      }
+    } catch (e) {}
+  }
+
+  const loadVillageData = () => {
+    const settings = JSON.parse(localStorage.getItem(`village_list_settings_${game_data.world}`)) ?? {lastCheckedAt: null, villages: {}};
+    if (!settings.lastCheckedAt || Math.abs(new Date().getTime() - new Date(settings.lastCheckedAt).getTime()) / 36e5 > 1) {
+      twLib.get({
+        url: location.origin + '/map/village.txt',
+        success: function (villages) {
+          storedVillageList = villages.match(/[^\r\n]+/g).map(villageData => {
+            const [id, name, x, y, player_id] = villageData.split(',');
+            return {id: id, name: name, player_id: player_id, coordinates: `${x}|${y}`};
+          });
+          localStorage.setItem(`village_list_settings_${game_data.world}`, JSON.stringify({
+            lastCheckedAt: new Date(),
+            villages: LZString.compressToUTF16(JSON.stringify(storedVillageList))
+          }));
+          $("#twCacheCount").text(Object.keys(storedVillageList).length);
+        }
+      });
+    } else {
+      storedVillageList = JSON.parse(LZString.decompressFromUTF16(settings.villages));
+    }
+  };
+  loadVillageData();
+
+  $('#twAdvancedScannerWin').remove();
+
+  let savedEnemy = localStorage.getItem(`tw_scanner_enemy_${game_data.world}`) || '';
+  let savedOwn = localStorage.getItem(`tw_scanner_own_${game_data.world}`) || '';
+  let savedTop = localStorage.getItem(`tw_scanner_top_${game_data.world}`) || '3';
+  let savedMaxDist = localStorage.getItem(`tw_scanner_maxdist_${game_data.world}`) || '';
+  let savedFetchCmds = localStorage.getItem(`tw_scanner_fetchcmds_${game_data.world}`) !== 'false';
+  let savedAttacks = localStorage.getItem(`tw_scanner_attacks_${game_data.world}`) !== 'false';
+  let savedSupports = localStorage.getItem(`tw_scanner_supports_${game_data.world}`) !== 'false';
+  let savedReturns = localStorage.getItem(`tw_scanner_returns_${game_data.world}`) !== 'false';
+  let savedHideReservations = localStorage.getItem(`tw_scanner_hidereservations_${game_data.world}`) === 'true';
+  let savedNobleSearch = localStorage.getItem(`tw_scanner_noblesearch_${game_data.world}`) !== 'false';
+  let savedUseTribeTroops = localStorage.getItem(`tw_scanner_usetribetroops_${game_data.world}`) === 'true';
+
+  let savedFilterOff = localStorage.getItem(`tw_scanner_filteroff_${game_data.world}`) === 'true';
+  let savedMinAxes = localStorage.getItem(`tw_scanner_minaxes_${game_data.world}`) || '4000';
+  let savedFilterNoble = localStorage.getItem(`tw_scanner_filternoble_${game_data.world}`) === 'true';
+  let savedMinNobles = localStorage.getItem(`tw_scanner_minnobles_${game_data.world}`) || '1';
+
+  let savedRatioEnabled = localStorage.getItem(`tw_scanner_ratio_en_${game_data.world}`) === 'true';
+  let savedRatioOp = localStorage.getItem(`tw_scanner_ratio_op_${game_data.world}`) || '<=';
+  let savedRatioVal = localStorage.getItem(`tw_scanner_ratio_val_${game_data.world}`) || '1.2';
+
+  let savedArrivalGlobal = localStorage.getItem(`tw_scanner_arrival_global_${game_data.world}`) || '';
+  let savedMsMin = localStorage.getItem(`tw_scanner_ms_min_${game_data.world}`) || '0';
+  let savedMsMax = localStorage.getItem(`tw_scanner_ms_max_${game_data.world}`) || '999';
+  let savedSpeedUnit = localStorage.getItem(`tw_scanner_speed_unit_${game_data.world}`) || 'auto';
+
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  function pad3(n) { return String(n).padStart(3, '0'); }
+
+  // Парсинг ДД.ММ.ГГГГ ЧЧ:ММ:СС[.mmm] или ISO-строки
+  function parseArrivalDate(str) {
+    if (!str) return null;
+    str = str.trim();
+    let m = str.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})\s+(\d{1,2}):(\d{2}):(\d{2})(?:[.,](\d{1,3}))?$/);
+    if (m) {
+      let day = parseInt(m[1], 10);
+      let month = parseInt(m[2], 10) - 1;
+      let year = parseInt(m[3], 10);
+      let hour = parseInt(m[4], 10);
+      let min = parseInt(m[5], 10);
+      let sec = parseInt(m[6], 10);
+      let ms = m[7] ? parseInt(m[7].padEnd(3, '0'), 10) : 0;
+      let d = new Date(year, month, day, hour, min, sec, ms);
+      return isNaN(d.getTime()) ? null : d;
+    }
+    let iso = new Date(str);
+    return isNaN(iso.getTime()) ? null : iso;
+  }
+
+  function formatArrivalDate(dateObj) {
+    if (!dateObj || isNaN(dateObj.getTime())) return '';
+    return `${pad2(dateObj.getDate())}.${pad2(dateObj.getMonth() + 1)}.${dateObj.getFullYear()} ${pad2(dateObj.getHours())}:${pad2(dateObj.getMinutes())}:${pad2(dateObj.getSeconds())}.${pad3(dateObj.getMilliseconds())}`;
+  }
+
+  function formatDurationMs(ms) {
+    if (ms < 0) ms = 0;
+    let totalSec = Math.floor(ms / 1000);
+    let h = Math.floor(totalSec / 3600);
+    let m = Math.floor((totalSec % 3600) / 60);
+    let s = totalSec % 60;
+    return `${pad2(h)}:${pad2(m)}:${pad2(s)}`;
+  }
+
+  function randomMs(minMs, maxMs) {
+    let a = Math.max(0, Math.min(999, parseInt(minMs, 10) || 0));
+    let b = Math.max(0, Math.min(999, parseInt(maxMs, 10) || 999));
+    if (a > b) [a, b] = [b, a];
+    return Math.floor(Math.random() * (b - a + 1)) + a;
+  }
+
+  function getDefaultArrivalStr() {
+    if (savedArrivalGlobal) return savedArrivalGlobal;
+    let d = new Date(Date.now() + 3600 * 1000);
+    d.setMilliseconds(0);
+    return formatArrivalDate(d);
+  }
+
+  let panelHtml = `
+  <div id="twAdvancedScannerWin" style="position:fixed; top:40px; left:60px; z-index:99999; background:#f4e4bc; border:2px solid #7d510f; width:980px; height:870px; box-shadow:0 0 15px rgba(0,0,0,0.5); display:flex; flex-direction:column; border-radius:6px; font-family:Verdana; font-size:11px;">
+      <div class="resize-handle resize-top" style="position:absolute; top:-8px; left:0; right:0; height:16px; cursor:n-resize; z-index:999999;"></div>
+      <div class="resize-handle resize-bottom" style="position:absolute; bottom:-8px; left:0; right:0; height:16px; cursor:s-resize; z-index:999999;"></div>
+      <div class="resize-handle resize-left" style="position:absolute; top:0; bottom:0; left:-8px; width:16px; cursor:w-resize; z-index:999999;"></div>
+      <div class="resize-handle resize-right" style="position:absolute; top:0; bottom:0; right:-8px; width:16px; cursor:e-resize; z-index:999999;"></div>
+      <div class="resize-handle resize-top-left" style="position:absolute; top:-8px; left:-8px; width:22px; height:22px; cursor:nw-resize; z-index:1000000;"></div>
+      <div class="resize-handle resize-top-right" style="position:absolute; top:-8px; right:-8px; width:22px; height:22px; cursor:ne-resize; z-index:1000000;"></div>
+      <div class="resize-handle resize-bottom-left" style="position:absolute; bottom:-8px; left:-8px; width:22px; height:22px; cursor:sw-resize; z-index:1000000;"></div>
+      <div class="resize-handle resize-bottom-right" style="position:absolute; bottom:-8px; right:-8px; width:22px; height:22px; cursor:se-resize; z-index:1000000;"></div>
+
+      <div id="twScannerHeader" style="background:linear-gradient(to bottom, #f4e4bc 0%, #e3c696 100%); border-bottom:1px solid #7d510f; padding:8px 10px; display:flex; justify-content:space-between; align-items:center; cursor:move; user-select:none; flex-shrink:0;">
+          <h3 style="margin:0; color:#5b3511; font-size:14px;">🎯 Мега-Сканер + Спойлер-Код <small style="font-size:10px; color:darkblue">(${version})</small></h3>
+          <button class="btn btn-default" onclick="$('#twAdvancedScannerWin').remove(); $('#twVillageActionPopup').remove();" style="padding:2px 6px; font-weight:bold; background:#d9534f; color:#fff; border:1px solid #b52b27; cursor:pointer;">✕</button>
+      </div>
+
+      <div style="padding:10px; flex-grow:1; overflow:hidden; display:flex; flex-direction:column; gap:7px;">
+          <div style="background:#fff8e8; border:1px solid #d8c29d; padding:6px 10px; border-radius:4px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; justify-content:space-between; flex-shrink:0;">
+              <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+                  <span>Кэш деревень: <b id="twCacheCount" style="color:#8c6723;">${Object.keys(storedVillageList).length}</b></span>
+                  <label style="cursor:pointer; font-weight:bold; color:#000;"><input type="checkbox" id="twSelectAllCheckbox"> Выбрать все</label>
+                  <label style="cursor:pointer; color:#b71c1c;"><input type="checkbox" id="twHideReservations" ${savedHideReservations?'checked':''}> Убрать бронь</label>
+                  <label style="cursor:pointer; color:#7d0f0f;"><input type="checkbox" id="twNobleSearch" ${savedNobleSearch?'checked':''}> Поиск атак дворянином</label>
+                  <label style="cursor:pointer; font-weight:bold; color:#5b3511;"><input type="checkbox" id="twFetchCmds" ${savedFetchCmds?'checked':''}> Приказы</label>
+                  <label style="cursor:pointer; color:#2e7d32;"><input type="checkbox" id="twShowAttacks" ${savedAttacks?'checked':''}> 🟢 Атаки</label>
+                  <label style="cursor:pointer; color:#1565c0;"><input type="checkbox" id="twShowSupports" ${savedSupports?'checked':''}> 🔵 Подкреп</label>
+                  <label style="cursor:pointer; color:#b71c1c;"><input type="checkbox" id="twShowReturns" ${savedReturns?'checked':''}> 🟠 Возвраты</label>
+              </div>
+              <button id="twClearInputsBtn" style="background:#d9534f; color:#fff; border:1px solid #b52b27; padding:2px 8px; cursor:pointer; font-size:10px; font-weight:bold;">🗑️ Очистить выбор</button>
+          </div>
+
+          <!-- Фильтр соотношения очков (казуал / ratio) -->
+          <div style="background:#fff3d6; border:1px solid #c89d54; padding:5px 10px; border-radius:4px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; flex-shrink:0;">
+              <label style="cursor:pointer; color:#5b3511; font-weight:bold;">
+                  <input type="checkbox" id="twRatioEnabled" ${savedRatioEnabled?'checked':''}> Фильтр очков (ratio: свой / враг)
+              </label>
+              <select id="twRatioOp" style="padding:2px 4px; font-size:11px;">
+                  <option value="<=" ${savedRatioOp==='<='?'selected':''}>&lt;= (казуал / ниже)</option>
+                  <option value=">=" ${savedRatioOp==='>='?'selected':''}>&gt;= (выше)</option>
+              </select>
+              <input type="number" id="twRatioVal" value="${savedRatioVal}" step="0.05" min="0.1" max="100" style="width:62px; padding:2px; text-align:center;">
+              <button id="twApplyRatioBtn" style="background:#8c6723; color:#fff; border:1px solid #5b3511; padding:2px 8px; cursor:pointer; font-size:10px; font-weight:bold; border-radius:3px;">Применить к списку</button>
+              <span id="twRatioInfo" style="font-size:10px; color:#6b4e16;"></span>
+          </div>
+
+          <div style="background:#f1e3c8; border:1px solid #c8b18a; padding:6px 10px; border-radius:4px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; flex-shrink:0;">
+              <label style="cursor:pointer; color:#7d0f0f; font-weight:bold;"><input type="checkbox" id="twUseTribeTroops" ${savedUseTribeTroops?'checked':''}> Авто-подтяжка войск (members_defense)</label>
+              <div style="border-left:1px solid #bfa57b; height:16px; margin:0 2px;"></div>
+              <label style="cursor:pointer; color:#5b3511; font-weight:bold;"><input type="checkbox" id="twFilterOff" ${savedFilterOff?'checked':''}> Искать офф</label>
+              <div style="display:flex; align-items:center; gap:4px;">
+                  <span style="font-size:10px;">Мин. топоров:</span>
+                  <input type="number" id="twMinAxes" value="${savedMinAxes}" style="width:60px; padding:2px; text-align:center;" min="0">
+              </div>
+              <div style="border-left:1px solid #bfa57b; height:16px; margin:0 2px;"></div>
+              <label style="cursor:pointer; color:#5b3511; font-weight:bold;"><input type="checkbox" id="twFilterNoble" ${savedFilterNoble?'checked':''}> Искать дворов</label>
+              <div style="display:flex; align-items:center; gap:4px;">
+                  <span style="font-size:10px;">Мин. дворов:</span>
+                  <input type="number" id="twMinNobles" value="${savedMinNobles}" style="width:40px; padding:2px; text-align:center;" min="1" max="10">
+              </div>
+          </div>
+
+          <div style="display:flex; gap:8px; flex-shrink:0;">
+              <div style="flex:1;">
+                  <label><b>Враги (ники или племена через запятую):</b></label><br>
+                  <input type="text" id="twEnemyInput" value="${savedEnemy}" style="width:100%; padding:3px;" placeholder="например: BadGuy, [GO]">
+              </div>
+              <div style="flex:1;">
+                  <label><b>Свои (ники или племена через запятую):</b></label><br>
+                  <input type="text" id="twOwnInput" value="${savedOwn}" style="width:100%; padding:3px;" placeholder="например: SOUL, [BK]">
+              </div>
+          </div>
+
+          <div style="display:flex; gap:8px; flex-shrink:0;">
+              <div style="flex:1;">
+                  <label><b>Топ ближайших своих:</b></label><br>
+                  <input type="number" id="twTopLimit" value="${savedTop}" min="1" max="10" style="width:100%; padding:3px;">
+              </div>
+              <div style="flex:1;">
+                  <label><b>Макс. расстояние (клеток):</b></label><br>
+                  <input type="number" id="twMaxDist" value="${savedMaxDist}" placeholder="без лимита" style="width:100%; padding:3px;">
+              </div>
+          </div>
+
+          <!-- Общие дата/время прихода и рандомные мс (в стиле триапланера) -->
+          <div style="background:#efe4ca; border:1px solid #b59867; padding:5px 10px; border-radius:4px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; flex-shrink:0;">
+              <b style="color:#5b3511;">⏱️ Общий приход:</b>
+              <input type="text" id="twGlobalArrivalInput" value="${getDefaultArrivalStr()}" placeholder="ДД.ММ.ГГГГ ЧЧ:ММ:СС.mmm" style="width:185px; padding:2px 5px; font-family:monospace; font-size:11px;">
+              <span style="font-size:10px;">Скорость:</span>
+              <select id="twSpeedUnitSelect" style="padding:2px; font-size:11px;">
+                  <option value="auto" ${savedSpeedUnit==='auto'?'selected':''}>Авто (двор/таран)</option>
+                  <option value="snob" ${savedSpeedUnit==='snob'?'selected':''}>Двор (35м/п)</option>
+                  <option value="ram" ${savedSpeedUnit==='ram'?'selected':''}>Таран (30м/п)</option>
+                  <option value="axe" ${savedSpeedUnit==='axe'?'selected':''}>Топор (18м/п)</option>
+                  <option value="light" ${savedSpeedUnit==='light'?'selected':''}>ЛК (10м/п)</option>
+              </select>
+              <span style="font-size:10px;">Рандом мс:</span>
+              <input type="number" id="twMsMin" value="${savedMsMin}" min="0" max="999" style="width:48px; padding:2px; text-align:center;">
+              <span>..</span>
+              <input type="number" id="twMsMax" value="${savedMsMax}" min="0" max="999" style="width:48px; padding:2px; text-align:center;">
+              <button id="twApplyGlobalArrivalBtn" style="background:#5b3511; color:#fff; border:1px solid #3a2007; padding:2px 8px; cursor:pointer; font-size:10px; font-weight:bold; border-radius:3px;">🎲 Применить ко всем</button>
+          </div>
+
+          <div style="display:flex; gap:6px; align-items:center; flex-shrink:0;">
+              <label title="Выбрать только все деревни врага (без своих и без плана)" style="display:flex; align-items:center; gap:4px; background:#fff8e8; border:1px solid #7d0f0f; padding:5px 8px; border-radius:3px; cursor:pointer; font-weight:bold; color:#7d0f0f; white-space:nowrap; user-select:none;">
+                  <input type="checkbox" id="twSelectEnemiesOnlyChk" style="margin:0; cursor:pointer;"> Все враги
+              </label>
+              <button id="twStartScanBtn" style="flex:2; background:#7d0f0f; color:#fff; border:1px solid #4a0606; padding:6px; cursor:pointer; font-weight:bold;">🚀 Запустить сканирование</button>
+              <button id="twCollectEnemyCoordsBtn" style="flex:2; background:#1565c0; color:#fff; border:1px solid #0d47a1; padding:6px; cursor:pointer; font-weight:bold; display:none;">📍 Собрать координаты</button>
+              <button id="twMakePlanBtn" style="flex:2; background:#b26a00; color:#fff; border:1px solid #6b3e00; padding:6px; cursor:pointer; font-weight:bold; display:none;">📋 Составить план</button>
+              <button id="twCopyTableBtn" style="flex:2; background:#2e7d32; color:#fff; border:1px solid #1b4e1f; padding:6px; cursor:pointer; font-weight:bold; display:none;">📋 Копировать в Таблицы</button>
+          </div>
+
+          <div id="twScanResults" style="background:#fff; border:1px solid #7d510f; padding:8px; flex-grow:1; overflow-y:auto; border-radius:4px;">
+              Настройте цели и нажмите запуск сканирования.
+          </div>
+
+          <div id="twPlanOutputContainer" style="background:#fffde8; border:1px solid #7d510f; padding:8px; display:none; height:240px; flex-shrink:0; flex-direction:column; border-radius:4px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; flex-shrink:0;">
+                  <b style="color:#5b3511;">📝 Сформированный план атак (Спойлер + Код):</b>
+                  <div style="display:flex; gap:6px;">
+                      <button id="twCopyPlanBtn" style="background:#2e7d32; color:#fff; border:1px solid #1b4e1f; padding:3px 10px; cursor:pointer; font-weight:bold; font-size:10px;">📋 Копировать план</button>
+                      <button id="twClearPlanBtn" style="background:#d9534f; color:#fff; border:1px solid #b52b27; padding:3px 10px; cursor:pointer; font-weight:bold; font-size:10px;">🗑️ Очистить</button>
+                  </div>
+              </div>
+              <div id="twPlanBoxesArea" style="flex-grow:1; overflow-y:auto; background:#fff; border:1px solid #d8c29d; padding:6px;"></div>
+              <textarea id="twPlanOutputText" style="display:none;"></textarea>
+          </div>
+
+          <div id="twEnemyCoordsContainer" style="background:#eef6ff; border:1px solid #1565c0; padding:8px; display:none; height:130px; flex-shrink:0; flex-direction:column; border-radius:4px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; flex-shrink:0;">
+                  <b style="color:#0d47a1;">📍 Координаты врага (<span id="twEnemyCoordsCount">0</span>):</b>
+                  <div style="display:flex; gap:6px;">
+                      <button id="twCopyEnemyCoordsBtn" style="background:#2e7d32; color:#fff; border:1px solid #1b4e1f; padding:3px 10px; cursor:pointer; font-weight:bold; font-size:10px;">📋 Копировать</button>
+                      <button id="twClearEnemyCoordsBtn" style="background:#d9534f; color:#fff; border:1px solid #b52b27; padding:3px 10px; cursor:pointer; font-weight:bold; font-size:10px;">🗑️ Очистить</button>
+                  </div>
+              </div>
+              <textarea id="twEnemyCoordsText" style="flex-grow:1; width:100%; box-sizing:border-box; resize:none; background:#fff; border:1px solid #90caf9; padding:6px; font-family:monospace; font-size:11px;" placeholder="Здесь появятся выбранные координаты врага..."></textarea>
+          </div>
+      </div>
+  </div>`;
+
+  $('body').append(panelHtml);
+  makeWindowInteractive('twAdvancedScannerWin', 'twScannerHeader');
+
+  window.scannedEnemyData = [];
+  window.twSelectedSourceCoords = new Set();
+  window.twPlayerPointsMap = {};
+
+  function buildVillageBbLink(coord) {
+    return `[village]${coord}[/village]`;
+  }
+
+  function getAttackUnitBb(nobleCount) {
+    let nobles = parseInt(nobleCount, 10) || 0;
+    return nobles > 0 ? '[unit]snob[/unit]' : '[unit]ram[/unit]';
+  }
+
+  function getAttackCount(nobleCount) {
+    let nobles = parseInt(nobleCount, 10) || 0;
+    return nobles > 0 ? nobles : 1;
+  }
+
+  function getTravelMs(dist, nobles, unitMode) {
+    let mode = unitMode || $('#twSpeedUnitSelect').val() || 'auto';
+    if (mode === 'auto') {
+      mode = (parseInt(nobles, 10) || 0) > 0 ? 'snob' : 'ram';
+    }
+    let speedMin = UNIT_SPEEDS_MIN_PER_FIELD[mode] || 30;
+    return Math.round((parseFloat(dist) || 0) * speedMin * 60 * 1000);
+  }
+
+  function computeLaunchAndDuration(dist, nobles, arrivalStr, unitMode) {
+    let travelMs = getTravelMs(dist, nobles, unitMode);
+    let arrDate = parseArrivalDate(arrivalStr);
+    if (!arrDate) {
+      return {
+        launchStr: '-',
+        durationStr: formatDurationMs(travelMs),
+        arrivalStr: arrivalStr || '-'
+      };
+    }
+    let launchDate = new Date(arrDate.getTime() - travelMs);
+    return {
+      launchStr: formatArrivalDate(launchDate),
+      durationStr: formatDurationMs(travelMs),
+      arrivalStr: formatArrivalDate(arrDate)
+    };
+  }
+
+  function getSourceCoordFromRow($row) {
+    let vcoord = ($row.attr('data-vcoord') || '').trim();
+    if (vcoord) return vcoord;
+    let m = ($row.text() || '').match(/\d{1,3}\|\d{1,3}/);
+    return m ? m[0] : '';
+  }
+
+  function syncSelectedSourceCoords(explicitSet) {
+    let selectedSet = explicitSet instanceof Set ? new Set(explicitSet) : new Set();
+
+    if (!(explicitSet instanceof Set)) {
+      $('#twScanResults .own-village-chk:checked').each(function() {
+        let $row = $(this).closest('[data-vcoord]');
+        let coord = getSourceCoordFromRow($row);
+        if (coord) selectedSet.add(coord);
+      });
+    }
+
+    window.twSelectedSourceCoords = selectedSet;
+
+    $('#twScanResults > div[data-target-coord]').each(function() {
+      let $block = $(this);
+      $block.find('.own-village-chk').each(function() {
+        let $chk = $(this);
+        let $row = $chk.closest('[data-vcoord]');
+        let coord = getSourceCoordFromRow($row);
+        if (!coord) return;
+
+        let isCheckedHere = $chk.is(':checked');
+        let isTakenInAnotherBlock = selectedSet.has(coord) && !isCheckedHere;
+
+        if (isTakenInAnotherBlock) {
+          $chk.prop('checked', false);
+          $row.hide();
+        } else {
+          $row.show();
+        }
+      });
+    });
+  }
+
+  function saveStateToStorage() {
+    localStorage.setItem(`tw_scanner_enemy_${game_data.world}`, $('#twEnemyInput').val());
+    localStorage.setItem(`tw_scanner_own_${game_data.world}`, $('#twOwnInput').val());
+    localStorage.setItem(`tw_scanner_top_${game_data.world}`, $('#twTopLimit').val());
+    localStorage.setItem(`tw_scanner_maxdist_${game_data.world}`, $('#twMaxDist').val());
+    localStorage.setItem(`tw_scanner_fetchcmds_${game_data.world}`, $('#twFetchCmds').is(':checked'));
+    localStorage.setItem(`tw_scanner_attacks_${game_data.world}`, $('#twShowAttacks').is(':checked'));
+    localStorage.setItem(`tw_scanner_supports_${game_data.world}`, $('#twShowSupports').is(':checked'));
+    localStorage.setItem(`tw_scanner_returns_${game_data.world}`, $('#twShowReturns').is(':checked'));
+    localStorage.setItem(`tw_scanner_hidereservations_${game_data.world}`, $('#twHideReservations').is(':checked'));
+    localStorage.setItem(`tw_scanner_noblesearch_${game_data.world}`, $('#twNobleSearch').is(':checked'));
+    localStorage.setItem(`tw_scanner_usetribetroops_${game_data.world}`, $('#twUseTribeTroops').is(':checked'));
+    localStorage.setItem(`tw_scanner_filteroff_${game_data.world}`, $('#twFilterOff').is(':checked'));
+    localStorage.setItem(`tw_scanner_minaxes_${game_data.world}`, $('#twMinAxes').val());
+    localStorage.setItem(`tw_scanner_filternoble_${game_data.world}`, $('#twFilterNoble').is(':checked'));
+    localStorage.setItem(`tw_scanner_minnobles_${game_data.world}`, $('#twMinNobles').val());
+
+    localStorage.setItem(`tw_scanner_ratio_en_${game_data.world}`, $('#twRatioEnabled').is(':checked'));
+    localStorage.setItem(`tw_scanner_ratio_op_${game_data.world}`, $('#twRatioOp').val());
+    localStorage.setItem(`tw_scanner_ratio_val_${game_data.world}`, $('#twRatioVal').val());
+
+    localStorage.setItem(`tw_scanner_arrival_global_${game_data.world}`, $('#twGlobalArrivalInput').val());
+    localStorage.setItem(`tw_scanner_ms_min_${game_data.world}`, $('#twMsMin').val());
+    localStorage.setItem(`tw_scanner_ms_max_${game_data.world}`, $('#twMsMax').val());
+    localStorage.setItem(`tw_scanner_speed_unit_${game_data.world}`, $('#twSpeedUnitSelect').val());
+  }
+
+  $('#twAdvancedScannerWin input, #twAdvancedScannerWin select').on('input change', function() {
+    saveStateToStorage();
+    let id = $(this).attr('id');
+    if (id === 'twHideReservations' || id === 'twNobleSearch' || id === 'twRatioEnabled' || id === 'twRatioOp' || id === 'twRatioVal') {
+      renderScanResults();
+    }
+  });
+
+  $('#twApplyRatioBtn').click(function() {
+    $('#twRatioEnabled').prop('checked', true);
+    saveStateToStorage();
+    renderScanResults();
+  });
+
+  // Применить общую дату/время + рандомные мс ко всем строкам источников
+  $('#twApplyGlobalArrivalBtn').click(function() {
+    saveStateToStorage();
+    let baseDate = parseArrivalDate($('#twGlobalArrivalInput').val());
+    if (!baseDate) {
+      alert('Введите корректную дату и время в формате ДД.ММ.ГГГГ ЧЧ:ММ:СС.mmm');
+      return;
+    }
+    let minMs = $('#twMsMin').val();
+    let maxMs = $('#twMsMax').val();
+
+    $('#twScanResults .nearby-arrival-input').each(function() {
+      let d = new Date(baseDate.getTime());
+      d.setMilliseconds(randomMs(minMs, maxMs));
+      $(this).val(formatArrivalDate(d));
+    });
+  });
+
+  $('#twScanResults').on('change', '.own-village-chk', function() {
+    syncSelectedSourceCoords();
+  });
+
+  $('#twSelectAllCheckbox').change(function() {
+    let isChecked = $(this).is(':checked');
+    $('#twScanResults').find('.enemy-village-chk, .own-village-chk').prop('checked', isChecked);
+    $('#twSelectEnemiesOnlyChk').prop('checked', isChecked);
+    syncSelectedSourceCoords();
+  });
+
+  $('#twSelectEnemiesOnlyChk').change(function() {
+    let isChecked = $(this).is(':checked');
+    $('#twScanResults').find('.enemy-village-chk').prop('checked', isChecked);
+    if (!isChecked) {
+      $('#twSelectAllCheckbox').prop('checked', false);
+    }
+    syncSelectedSourceCoords();
+  });
+
+  $('#twClearInputsBtn').click(function() {
+    window.twSelectedSourceCoords = new Set();
+    $('#twEnemyInput').val('');
+    $('#twOwnInput').val('');
+    $('#twTopLimit').val('3');
+    $('#twMaxDist').val('');
+    $('#twFetchCmds').prop('checked', true);
+    $('#twShowAttacks').prop('checked', true);
+    $('#twShowSupports').prop('checked', true);
+    $('#twShowReturns').prop('checked', true);
+    $('#twHideReservations').prop('checked', false);
+    $('#twNobleSearch').prop('checked', true);
+    $('#twUseTribeTroops').prop('checked', false);
+    $('#twFilterOff').prop('checked', false);
+    $('#twMinAxes').val('4000');
+    $('#twFilterNoble').prop('checked', false);
+    $('#twMinNobles').val('1');
+    $('#twRatioEnabled').prop('checked', false);
+    $('#twRatioOp').val('<=');
+    $('#twRatioVal').val('1.2');
+    $('#twSelectAllCheckbox').prop('checked', false);
+    $('#twSelectEnemiesOnlyChk').prop('checked', false);
+    localStorage.clear();
+    $('#twScanResults').html('Настройки очищены.');
+    $('#twCollectEnemyCoordsBtn, #twMakePlanBtn, #twCopyTableBtn').hide();
+    $('#twPlanOutputContainer').hide();
+    $('#twEnemyCoordsText').val('');
+    $('#twEnemyCoordsCount').text('0');
+    $('#twEnemyCoordsContainer').hide();
+  });
+
+  function passesRatioFilter(item) {
+    if (!$('#twRatioEnabled').is(':checked')) return true;
+    let ratioVal = parseFloat($('#twRatioVal').val());
+    if (isNaN(ratioVal) || ratioVal <= 0) return true;
+    let op = $('#twRatioOp').val();
+
+    let enemyPts = item.enemyPoints || 0;
+    let ownPts = window.twMaxOwnPoints || 0;
+    if (!enemyPts || !ownPts) return true;
+
+    let ratio = ownPts / enemyPts;
+    if (op === '<=') return ratio <= ratioVal;
+    if (op === '>=') return ratio >= ratioVal;
+    return true;
+  }
+
+  function renderScanResults() {
+    let $resBox = $('#twScanResults');
+    if (!window.scannedEnemyData || window.scannedEnemyData.length === 0) {
+      $resBox.html('Нет данных сканирования.');
+      return;
+    }
+
+    let previousSelectedCoords = new Set();
+    $('#twScanResults .own-village-chk:checked').each(function() {
+      let coord = getSourceCoordFromRow($(this).closest('[data-vcoord]'));
+      if (coord) previousSelectedCoords.add(coord);
+    });
+    if (previousSelectedCoords.size === 0 && window.twSelectedSourceCoords && window.twSelectedSourceCoords.size > 0) {
+      previousSelectedCoords = new Set(window.twSelectedSourceCoords);
+    }
+
+    let hideReservations = $('#twHideReservations').is(':checked');
+    let nobleSearch = $('#twNobleSearch').is(':checked');
+
+    let filtered = window.scannedEnemyData.filter(item => {
+      if (hideReservations && item.isReserved) return false;
+      if (!nobleSearch && item.hasNobles) return false;
+      if (!passesRatioFilter(item)) return false;
+      return true;
+    });
+
+    $('#twRatioInfo').text(
+      $('#twRatioEnabled').is(':checked')
+        ? `Показано ${filtered.length} из ${window.scannedEnemyData.length} (свои макс. очки: ${window.twMaxOwnPoints || 0})`
+        : ''
+    );
+
+    let outputHtml = `<b>📊 Найдено деревень врага: ${window.scannedEnemyData.length} (показано: ${filtered.length})</b><br><br>`;
+    if (filtered.length === 0) {
+      outputHtml += `<i>Нет целей для отображения по заданным фильтрам.</i>`;
+    } else {
+      filtered.forEach(item => {
+        outputHtml += item.htmlBlock;
+      });
+    }
+
+    $resBox.html(outputHtml);
+    $resBox.find('.tw-menu-trigger, .village_ctx').remove();
+    $('#twSelectAllCheckbox').prop('checked', false);
+    $('#twSelectEnemiesOnlyChk').prop('checked', false);
+    syncSelectedSourceCoords(previousSelectedCoords);
+    bindNativeVillageContext();
+  }
+
+  async function fetchTribeTroopsData(ownPlayerIdsMap) {
+    let troopsCache = {};
+    let useTribeTroops = $('#twUseTribeTroops').is(':checked');
+    if (!useTribeTroops) return troopsCache;
+
+    try {
+      let server = window.location.protocol + "//" + window.location.host + "/";
+      let sitterParam = typeof window.sitter_id !== 'undefined' && window.sitter_id ? `t=${window.sitter_id}&` : '';
+
+      let mainDefPage = await $.get(server + "game.php?" + sitterParam + "screen=ally&mode=members_defense");
+      let $parsedMain = $($.parseHTML(mainDefPage));
+      let unitoption = {};
+
+      $parsedMain.find("[name='player_id'] option:enabled").each(function(){
+        let playerName = $(this).text().trim().toLowerCase();
+        let pVal = $(this).val();
+        unitoption[playerName] = pVal;
+      });
+
+      let targetPlayerIds = [];
+      Object.keys(ownPlayerIdsMap).forEach(pNameLower => {
+        if (unitoption[pNameLower]) {
+          targetPlayerIds.push({ id: unitoption[pNameLower], name: pNameLower });
+        }
+      });
+
+      if (targetPlayerIds.length === 0) {
+        $parsedMain.find("[name='player_id'] option:enabled").each(function(){
+          let pVal = $(this).val();
+          if(pVal) targetPlayerIds.push({ id: pVal, name: $(this).text().trim() });
+        });
+      }
+
+      for (let i = 0; i < targetPlayerIds.length; i++) {
+        let pObj = targetPlayerIds[i];
+        await new Promise(resolve => setTimeout(resolve, 250));
+        try {
+          let data = await $.get(server + "game.php?" + sitterParam + "screen=ally&mode=members_defense&player_id=" + pObj.id);
+          let el = document.createElement('html');
+          el.innerHTML = data;
+          let w100Elem = el.getElementsByClassName("w100")[0];
+          if(w100Elem && w100Elem.parentNode) {
+            let table = w100Elem.parentNode.getElementsByTagName("table")[0];
+            if(table && table.rows) {
+              let trows = table.rows;
+              let colMap = { spear: 2, sword: 3, axe: 4, light: 7, heavy: 9, ram: 10, snob: 14 };
+
+              if(trows.length > 0) {
+                let headerCells = trows[0].cells;
+                for(let h=0; h<headerCells.length; h++) {
+                  let img = headerCells[h].querySelector('img');
+                  if(img && img.src) {
+                    if(img.src.includes('spear')) colMap.spear = h;
+                    if(img.src.includes('sword')) colMap.sword = h;
+                    if(img.src.includes('axe')) colMap.axe = h;
+                    if(img.src.includes('light')) colMap.light = h;
+                    if(img.src.includes('heavy')) colMap.heavy = h;
+                    if(img.src.includes('ram')) colMap.ram = h;
+                    if(img.src.includes('snob')) colMap.snob = h;
+                  }
+                }
+              }
+
+              for(let j = 1; j < trows.length; ++j){
+                let cells = trows[j].cells;
+                if(!cells || cells.length < 5) continue;
+                let matchCoord = cells[0].innerText.match(/\d+\|\d+/);
+                if(!matchCoord) continue;
+                let coords = matchCoord[0];
+
+                let spear = parseInt(cells[colMap.spear] ? cells[colMap.spear].innerText.replace(/\./g, '') : 0, 10) || 0;
+                let sword = parseInt(cells[colMap.sword] ? cells[colMap.sword].innerText.replace(/\./g, '') : 0, 10) || 0;
+                let axes = parseInt(cells[colMap.axe] ? cells[colMap.axe].innerText.replace(/\./g, '') : 0, 10) || 0;
+                let light = parseInt(cells[colMap.light] ? cells[colMap.light].innerText.replace(/\./g, '') : 0, 10) || 0;
+                let heavy = parseInt(cells[colMap.heavy] ? cells[colMap.heavy].innerText.replace(/\./g, '') : 0, 10) || 0;
+                let ram = parseInt(cells[colMap.ram] ? cells[colMap.ram].innerText.replace(/\./g, '') : 0, 10) || 0;
+                let nobles = parseInt(cells[colMap.snob] ? cells[colMap.snob].innerText.replace(/\./g, '') : 0, 10) || 0;
+
+                let attackPower = axes + (light * 4) + (ram * 5);
+                let defensePower = spear + sword + (heavy * 6);
+                let troopType = (attackPower > defensePower) ? "офф" : "дефф";
+
+                troopsCache[coords] = {
+                  axes: axes,
+                  nobles: nobles,
+                  type: troopType
+                };
+              }
+            }
+          }
+        } catch(err) {}
+      }
+    } catch(e) {
+      console.error("Ошибка загрузки войск племени:", e);
+    }
+    return troopsCache;
+  }
+
+  $('#twStartScanBtn').click(async function(){
+    $('#twVillageActionPopup').remove();
+    window.twSelectedSourceCoords = new Set();
+    saveStateToStorage();
+    let enemyInput = $('#twEnemyInput').val().trim();
+    let ownInput = $('#twOwnInput').val().trim();
+    let topLimit = parseInt($('#twTopLimit').val(), 10) || 3;
+    let maxDistVal = $('#twMaxDist').val().trim();
+    let maxDist = maxDistVal !== "" ? parseFloat(maxDistVal) : null;
+
+    let fetchCommandsFlag = $('#twFetchCmds').is(':checked');
+    let showAttacks = $('#twShowAttacks').is(':checked');
+    let showSupports = $('#twShowSupports').is(':checked');
+    let showReturns = $('#twShowReturns').is(':checked');
+
+    let filterOffEnabled = $('#twFilterOff').is(':checked');
+    let minAxesVal = parseInt($('#twMinAxes').val(), 10) || 4000;
+    let filterNobleEnabled = $('#twFilterNoble').is(':checked');
+    let minNoblesVal = parseInt($('#twMinNobles').val(), 10) || 1;
+
+    if(!enemyInput || !ownInput) {
+      alert('Заполните поле врагов и поле своих!');
+      return;
+    }
+
+    let enemyQueries = enemyInput.split(',').map(s => s.trim().toLowerCase()).filter(s => s.length > 0);
+    let ownQueries = ownInput.split(',').map(s => s.trim().toLowerCase()).filter(s => s.length > 0);
+    let $resBox = $('#twScanResults');
+
+    $resBox.html('🔄 Загрузка данных с сервера игры и парсинг войск...');
+    $('#twCollectEnemyCoordsBtn, #twMakePlanBtn, #twCopyTableBtn').hide();
+    $('#twPlanOutputContainer').hide();
+    $('#twEnemyCoordsContainer').hide();
+    window.scannedEnemyData = [];
+
+    let mapBase = location.origin + '/map/';
+    let sitterParam = typeof window.sitter_id !== 'undefined' && window.sitter_id ? `t=${window.sitter_id}&` : '';
+    let villageParam = game_data.village ? `village=${game_data.village}&` : '';
+    let baseGameUrl = `game.php?${sitterParam}${villageParam}`;
+
+    $.when(
+      $.get(mapBase + 'player.txt').catch(() => ({responseText: ''})),
+      $.get(mapBase + 'village.txt').catch(() => ({responseText: ''})),
+      $.get(mapBase + 'ally.txt').catch(() => ({responseText: ''})),
+      $.get(baseGameUrl + 'screen=ally&mode=reservations').catch(() => ({responseText: ''}))
+    ).done(async function(playerRes, villageRes, allyRes, resRes){
+      let pText = playerRes[0] || '';
+      let vText = villageRes[0] || '';
+      let aText = allyRes[0] || '';
+      let resHtml = resRes[0] || '';
+
+      let reservationsMap = {};
+      $(resHtml).find('tr[id^="reservation_"]').each(function(){
+        let $row = $(this);
+        let tds = $row.find('td');
+        if(tds.length >= 5) {
+          let villageLinkText = tds.eq(0).find('a').first().text();
+          let coordMatch = villageLinkText.match(coordinateRegex);
+          if(coordMatch) {
+            let coord = coordMatch[0];
+            let claimantCellText = tds.eq(3).text().replace(/\s+/g, ' ').trim();
+            let expires = tds.eq(4).text().trim();
+            reservationsMap[coord] = { claimant: claimantCellText, expires: expires };
+          }
+        }
+      });
+
+      let allyTagToId = {};
+      aText.split('\n').forEach(line => {
+        if(!line.trim()) return;
+        let parts = line.split(',');
+        if(parts.length >= 3) {
+          let allyId = parts[0].trim();
+          let rawTag = decodeURIComponent(parts[2].replace(/\+/g, ' ')).trim().toLowerCase();
+          let cleanTag = rawTag.replace(/^\[|\]$/g, '');
+          allyTagToId[cleanTag] = allyId;
+          allyTagToId[rawTag] = allyId;
+        }
+      });
+
+      let enemyAllies = new Set(), enemyNames = new Set();
+      enemyQueries.forEach(q => {
+        let cleanQ = q.replace(/^\[|\]$/g, '');
+        if(allyTagToId[cleanQ]) enemyAllies.add(allyTagToId[cleanQ]);
+        else enemyNames.add(q);
+      });
+
+      let ownAllies = new Set(), ownNames = new Set();
+      let ownPlayerIdsMap = {};
+      ownQueries.forEach(q => {
+        let cleanQ = q.replace(/^\[|\]$/g, '');
+        if(allyTagToId[cleanQ]) ownAllies.add(allyTagToId[cleanQ]);
+        else {
+          ownNames.add(q);
+          ownPlayerIdsMap[q] = true;
+        }
+      });
+
+      let enemyPlayerIds = new Set(), ownPlayerIds = new Set(), playersMap = {};
+      window.twPlayerPointsMap = {};
+      let maxOwnPts = 0;
+
+      pText.split('\n').forEach(line => {
+        if(!line.trim()) return;
+        let parts = line.split(',');
+        if(parts.length >= 5) {
+          let pId = parts[0].trim();
+          let pName = decodeURIComponent(parts[1].replace(/\+/g, ' '));
+          let pAllyId = parts[2].trim();
+          let pPoints = parseInt(parts[4], 10) || 0;
+          playersMap[pId] = { name: pName, allyId: pAllyId, points: pPoints };
+          window.twPlayerPointsMap[pId] = pPoints;
+          let lowerName = pName.toLowerCase();
+
+          if(enemyAllies.has(pAllyId) || enemyNames.has(lowerName)) enemyPlayerIds.add(pId);
+          if(ownAllies.has(pAllyId) || ownNames.has(lowerName)) {
+            ownPlayerIds.add(pId);
+            ownPlayerIdsMap[lowerName] = true;
+            if (pPoints > maxOwnPts) maxOwnPts = pPoints;
+          }
+        }
+      });
+      window.twMaxOwnPoints = maxOwnPts;
+
+      if(enemyPlayerIds.size === 0) {
+        $resBox.html('<span style="color:red;">❌ Враги не найдены! Проверьте правильность тегов или ников.</span>');
+        return;
+      }
+      if(ownPlayerIds.size === 0) {
+        $resBox.html('<span style="color:red;">❌ Свои не найдены! Проверьте правильность тегов или ников.</span>');
+        return;
+      }
+
+      let tribeTroopsCache = await fetchTribeTroopsData(ownPlayerIdsMap);
+
+      let enemyVillages = [];
+      vText.split('\n').forEach(line => {
+        if(!line.trim()) return;
+        let parts = line.split(',');
+        if(parts.length >= 5) {
+          let vId = parts[0].trim();
+          let vName = decodeURIComponent(parts[1].replace(/\+/g, ' '));
+          let x = parseInt(parts[2], 10), y = parseInt(parts[3], 10);
+          let vPlayerId = parts[4].trim();
+          let vObj = { id: vId, name: vName, x: x, y: y, playerId: vPlayerId, coord: x + '|' + y };
+
+          if(enemyPlayerIds.has(vPlayerId)) enemyVillages.push(vObj);
+        }
+      });
+
+      if(enemyVillages.length === 0) {
+        $resBox.html('<span style="color:orange;">⚠️ У найденных врагов нет деревень на карте.</span>');
+        return;
+      }
+
+      let ownVillagesList = [];
+      vText.split('\n').forEach(line => {
+        if(!line.trim()) return;
+        let parts = line.split(',');
+        if(parts.length >= 5 && ownPlayerIds.has(parts[4].trim())) {
+          let x = parseInt(parts[2], 10), y = parseInt(parts[3], 10);
+          let coord = x+'|'+y;
+          let troopInfo = tribeTroopsCache[coord] || { axes: 0, nobles: 0, type: 'офф' };
+
+          ownVillagesList.push({
+            id: parts[0].trim(),
+            name: decodeURIComponent(parts[1].replace(/\+/g, ' ')),
+            x: x,
+            y: y,
+            playerId: parts[4].trim(),
+            coord: coord,
+            axes: troopInfo.axes,
+            nobles: troopInfo.nobles,
+            troopType: troopInfo.type
+          });
+        }
+      });
+
+      let baseArrivalDate = parseArrivalDate($('#twGlobalArrivalInput').val()) || new Date(Date.now() + 3600 * 1000);
+      let minMs = $('#twMsMin').val();
+      let maxMs = $('#twMsMax').val();
+
+      for (let ev of enemyVillages) {
+        let enemyOwnerObj = playersMap[ev.playerId];
+        let enemyPlayerName = enemyOwnerObj ? enemyOwnerObj.name : 'Неизвестно';
+        let enemyPoints = enemyOwnerObj ? (enemyOwnerObj.points || 0) : 0;
+        let resInfo = reservationsMap[ev.coord];
+        let isReservedFlag = !!resInfo;
+
+        let resText = resInfo ? ` <b style="color:red;">[🔒 Бронь: ${resInfo.claimant} до ${resInfo.expires}]</b>` : '';
+        let resTableVal = resInfo ? `Забронирован: ${resInfo.claimant} (до ${resInfo.expires})` : "Свободна";
+
+        let villageInfoUrl = `${game_data.link_base_pure}info_village&id=${ev.id}`;
+
+        let blockHtml = `<div style="border-bottom:1px solid #c1a264; padding:6px 0; margin-bottom:6px;" data-target-coord="${ev.coord}" data-target-id="${ev.id}" data-target-name="${ev.name}">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+              <div style="display:flex; align-items:center; gap:4px; font-weight:bold; color:#7d0f0f;" data-enemy-name="${enemyPlayerName}" data-village-name="${ev.name}" data-village-coord="${ev.coord}" data-village-id="${ev.id}">
+                <input type="checkbox" class="enemy-village-chk" style="vertical-align:-2px; margin-right:2px;">
+                <span>🎯 [Враг: ${enemyPlayerName} (${enemyPoints} оч.)] Деревня:</span>
+                <span class="village_anchor" data-player="${ev.playerId}" data-id="${ev.id}"><a href="${villageInfoUrl}" target="_blank" data-id="${ev.id}" data-coord="${ev.coord}" style="color:#7d0f0f; text-decoration:underline; cursor:pointer;">${ev.name} (${ev.coord})</a></span>
+              </div>
+              <div style="display:flex; gap:4px; align-items:center; flex-shrink:0;">
+                <a href="${villageInfoUrl}" target="_blank" style="background:#8c6723; color:#fff; padding:2px 6px; border-radius:3px; text-decoration:none; font-size:10px; font-weight:bold;" title="Открыть смотр деревни">🔍 Смотр</a>
+              </div>
+            </div>
+            <span class="tw-res-status-box">${resText}</span><br>`;
+
+        let distances = ownVillagesList.map(tv => {
+          let dist = Math.sqrt(Math.pow(ev.x - tv.x, 2) + Math.pow(ev.y - tv.y, 2));
+          let ownOwnerObj = playersMap[tv.playerId];
+          let [targetX, targetY] = ev.coord.split('|');
+          let rallyPointUrl = `${window.location.origin}/game.php?village=${tv.id}&screen=place&x=${targetX}&y=${targetY}`;
+          return { tv: tv, dist: dist, owner: ownOwnerObj ? ownOwnerObj.name : 'Неизвестно', axes: tv.axes, nobles: tv.nobles, troopType: tv.troopType, rallyPointUrl: rallyPointUrl };
+        });
+
+        if(maxDist !== null) distances = distances.filter(item => item.dist <= maxDist);
+
+        if (filterOffEnabled) {
+          distances = distances.filter(item => item.troopType === 'офф' && item.axes >= minAxesVal);
+        }
+        if (filterNobleEnabled) {
+          distances = distances.filter(item => item.nobles >= minNoblesVal);
+        }
+
+        distances.sort((a, b) => a.dist - b.dist);
+        let topList = distances.slice(0, topLimit);
+
+        if(topList.length === 0) {
+          blockHtml += `&nbsp;&nbsp;<i>Нет своих деревень по заданным фильтрам войск.</i><br>`;
+        } else {
+          topList.forEach((item, idx) => {
+            let rowArrival = new Date(baseArrivalDate.getTime());
+            rowArrival.setMilliseconds(randomMs(minMs, maxMs));
+            let rowArrivalStr = formatArrivalDate(rowArrival);
+
+            blockHtml += `<div style="display:flex; justify-content:space-between; align-items:center; margin:2px 0 2px 15px; background:#fffcf2; padding:3px 6px; border:1px solid #ebd9b5; border-radius:3px; gap:6px;" data-rally-url="${item.rallyPointUrl}" data-vcoord="${item.tv.coord}" data-dist="${item.dist.toFixed(4)}">
+              <label style="cursor:pointer; flex-grow:1;" data-owner="${item.owner}"><input type="checkbox" class="own-village-chk" style="vertical-align:-2px; margin-right:3px;"> ${idx+1}. ${item.tv.name} (${item.tv.coord}) — <b>${item.dist.toFixed(1)} п.</b> [Игрок: ${item.owner}] <span style="color:#7d0f0f;">(Тип: <b>${item.troopType.toUpperCase()}</b> | Топоры: ${item.axes}, Дворы: ${item.nobles})</span></label>
+              <div style="display:flex; gap:5px; align-items:center; font-size:10px; flex-shrink:0;">
+                <input type="text" class="nearby-arrival-input" value="${rowArrivalStr}" title="Дата и время прихода" style="width:155px; font-family:monospace; font-size:10px; padding:1px 4px;">
+                <span>Офф: <input type="number" class="nearby-off-input" value="${item.axes}" min="0" style="width:45px; text-align:center; padding:1px;"></span>
+                <span>Двор: <input type="number" class="nearby-noble-input" value="${item.nobles}" min="0" style="width:35px; text-align:center; padding:1px;"></span>
+              </div>
+            </div>`;
+          });
+        }
+
+        let hasNoblesFlag = false;
+
+        if(fetchCommandsFlag) {
+          try {
+            let infoHtml = await twLib.get({url: villageInfoUrl});
+            let commandsTable = $(infoHtml).find('.commands-container');
+
+            if(commandsTable.length && commandsTable.find('tr.command-row').length > 0) {
+              commandsTable.find('tr th:first').attr('width', '40%').next().attr('width', '20%');
+              commandsTable.find('tr:first th:last').after('<th>Дв.</th><th>Офф</th><th>Дефф</th>');
+
+              commandsTable.find('tr.command-row').each(function(){
+                let $r = $(this);
+                let textContent = $r.text();
+                let isSupport = $r.find('img[src*="support"]').length > 0 || textContent.includes('Подкрепление');
+                let isReturn = $r.find('img[src*="return_"], img[src*="back"], img[src*="farm"]').length > 0 || textContent.includes('возвращается') || textContent.includes('return');
+                let isNobleAttack = $r.find('img[src*="unit/snob"], img[src*="snob"]').length > 0;
+
+                if (isNobleAttack) hasNoblesFlag = true;
+
+                if (isReturn && !showReturns) { $r.remove(); return; }
+                if (isSupport && !showSupports) { $r.remove(); return; }
+                if (!isSupport && !isReturn && !showAttacks) { $r.remove(); return; }
+
+                let $imgTd = $r.find('td:first');
+                let $icon = $imgTd.find('img').first();
+                if (isSupport) {
+                  if ($icon.length) {
+                    $icon.attr('src', $icon.attr('src').replace(/attack[^\/]*\.png/i, 'support.png'));
+                  } else {
+                    $imgTd.prepend('<img src="/graphic/command/support.png" title="Подкрепление" alt="" style="vertical-align: -2px; margin-right: 3px;" />');
+                  }
+                }
+
+                $r.append(`
+                  <td style="position: relative; padding-bottom: 4px;">
+                    <div style="margin-bottom: 2px;"><input class="nobleAmount" style="width: 32px; text-align: center;" type="number" value="${isNobleAttack ? 1 : 0}" min="0"></div>
+                  </td>
+                  <td style="position: relative; padding-bottom: 4px;">
+                    <div style="margin-bottom: 2px;"><input class="offAmount" style="width: 40px; text-align: center;" type="number" value="0" min="0"></div>
+                  </td>
+                  <td style="position: relative; padding-bottom: 4px;">
+                    <div style="margin-bottom: 2px;"><input class="defAmount" style="width: 40px; text-align: center;" type="number" value="0" min="0"></div>
+                  </td>
+                `);
+              });
+
+              if(commandsTable.find('tr.command-row').length > 0) {
+                blockHtml += `<div style="margin-top:6px; background:#fffde8; border:1px solid #d8c29d; padding:6px;">
+                  <b>Активные приказы и менеджер войск:</b>
+                  <table class="vis" style="width:100%; margin-top:4px; background:#fff; border-collapse:collapse;">
+                    ${commandsTable.html()}
+                  </table>
+                </div>`;
+              }
+            }
+          } catch(e) {}
+        }
+
+        blockHtml += `</div>`;
+
+        window.scannedEnemyData.push({
+          coord: ev.coord,
+          enemyPlayer: enemyPlayerName,
+          enemyPoints: enemyPoints,
+          enemyName: ev.name,
+          villageId: ev.id,
+          reservation: resTableVal,
+          isReserved: isReservedFlag,
+          hasNobles: hasNoblesFlag,
+          htmlBlock: blockHtml
+        });
+      }
+
+      renderScanResults();
+
+      if(window.scannedEnemyData.length > 0) {
+        $('#twCollectEnemyCoordsBtn, #twMakePlanBtn, #twCopyTableBtn').show();
+      }
+    }).fail(function(){
+      $resBox.html('<span style="color:red;">❌ Ошибка загрузки файлов с сервера игры!</span>');
+    });
+  });
+
+  $('#twCollectEnemyCoordsBtn').click(function() {
+    let collectedCoords = [];
+    $('#twScanResults > div').each(function() {
+      let $block = $(this);
+      let enemyChk = $block.find('.enemy-village-chk').first();
+      if (enemyChk.length && enemyChk.is(':checked')) {
+        let coord = $block.attr('data-target-coord') || $block.find('[data-village-coord]').first().attr('data-village-coord') || '';
+        if (coord && !collectedCoords.includes(coord)) {
+          collectedCoords.push(coord);
+        }
+      }
+    });
+
+    if (collectedCoords.length === 0) {
+      alert('⚠️ Не выбрана ни одна деревня врага! Отметьте нужные деревни галочками или включите чекбокс «Все враги».');
+      return;
+    }
+
+    $('#twEnemyCoordsCount').text(collectedCoords.length);
+    $('#twEnemyCoordsText').val(collectedCoords.join(' '));
+    $('#twEnemyCoordsContainer').css('display', 'flex');
+  });
+
+  $('#twCopyEnemyCoordsBtn').click(function() {
+    let text = $('#twEnemyCoordsText').val().trim();
+    if (!text) {
+      alert('Окно координат пустое!');
+      return;
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => alert('✅ Координаты врага скопированы в буфер обмена!'));
+    } else {
+      let ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      alert('✅ Координаты врага скопированы в буфер обмена!');
+    }
+  });
+
+  $('#twClearEnemyCoordsBtn').click(function() {
+    $('#twEnemyCoordsText').val('');
+    $('#twEnemyCoordsCount').text('0');
+    $('#twEnemyCoordsContainer').hide();
+  });
+
+  function buildPlanTableCode(rowsDataArray) {
+    let tableCode = "[table]\n";
+    tableCode += "[**]Враг[||]Тип атаки[||]Кол-во[||]куда[||]Игрок[||]откуда[||]выход[||]в пути[||]приход[||]ссылка[/**]\n";
+
+    rowsDataArray.forEach(item => {
+      let attackUnitBb = getAttackUnitBb(item.noble);
+      let attackCount = getAttackCount(item.noble);
+      let targetBb = buildVillageBbLink(item.toCoord);
+      let timing = computeLaunchAndDuration(item.dist, item.noble, item.arrival);
+      tableCode += `[*][player]${item.enemy}[/player][|]${attackUnitBb}[|]${attackCount}[|]${targetBb}[|][player]${item.owner}[/player][|][village]${item.fromCoord}[/village][|]${timing.launchStr}[|]${timing.durationStr}[|]${timing.arrivalStr}[|][url=${item.rallyUrl}]Rally point[/url]\n`;
+    });
+    tableCode += "[/table]";
+    return tableCode;
+  }
+
+  window.twSendLetterToPlayer = function(ownerName, rowsDataArray) {
+    let cleanNick = ownerName.trim();
+    let templateText = "Привет! Вот твои цели на добор:";
+    let tableCode = buildPlanTableCode(rowsDataArray);
+
+    let fullWrappedContent = `${templateText}\n\n[spoiler=${cleanNick}]\n[code]\n${tableCode}[/code]\n[/spoiler]`;
+    let mailSubject = "добор";
+
+    let mailWin = window.open(window.location.origin + '/game.php?screen=mail&mode=new', '_blank');
+    if (!mailWin) {
+      alert("Браузер заблокировал открытие вкладки! Разрешите всплывающие окна.");
+      return;
+    }
+
+    let timer = setInterval(() => {
+      if(!mailWin || mailWin.closed) { clearInterval(timer); return; }
+      try {
+        let doc = mailWin.document;
+        let to = doc.querySelector('input[name="to"]');
+        let sub = doc.querySelector('input[name="subject"]');
+        let txt = doc.querySelector('textarea[name="text"]');
+
+        if(to && sub && txt) {
+          to.value = cleanNick;
+          sub.value = mailSubject;
+          txt.value = fullWrappedContent;
+          [to, sub, txt].forEach(el => el.dispatchEvent(new Event('input', { bubbles: true })));
+          clearInterval(timer);
+        }
+      } catch(e) {}
+    }, 500);
+  };
+
+  $('#twMakePlanBtn').click(function(){
+    let playersMap = {};
+    let selectedCount = 0;
+
+    $('#twScanResults > div').each(function(){
+      let $block = $(this);
+      let enemyChk = $block.find('.enemy-village-chk').first();
+
+      if(enemyChk.length && enemyChk.is(':checked')) {
+        let $headerBox = $block.find('[data-enemy-name]').first();
+        let enemyPlayer = $headerBox.attr('data-enemy-name') || '';
+        let villageCoord = $headerBox.attr('data-village-coord') || $block.attr('data-target-coord') || '';
+        let villageName = $headerBox.attr('data-village-name') || $block.attr('data-target-name') || '';
+        let villageId = $headerBox.attr('data-village-id') || $block.attr('data-target-id') || '';
+
+        $block.find('.own-village-chk').each(function(){
+          if($(this).is(':checked')) {
+            let container = $(this).closest('div');
+            let ownerName = container.find('label').attr('data-owner') || 'Неизвестно';
+            let fromCoord = container.attr('data-vcoord') || '';
+            let rallyUrl = container.attr('data-rally-url') || '';
+            let dist = parseFloat(container.attr('data-dist')) || 0;
+
+            let customOff = container.find('.nearby-off-input').val() || 0;
+            let customNoble = container.find('.nearby-noble-input').val() || 0;
+            let arrivalStr = container.find('.nearby-arrival-input').val() || $('#twGlobalArrivalInput').val() || '';
+
+            if(!playersMap[ownerName]) {
+              playersMap[ownerName] = [];
+            }
+
+            playersMap[ownerName].push({
+              toCoord: villageCoord,
+              toName: villageName,
+              toVillageId: villageId,
+              enemy: enemyPlayer,
+              owner: ownerName,
+              fromCoord: fromCoord,
+              dist: dist,
+              off: customOff,
+              noble: customNoble,
+              arrival: arrivalStr,
+              rallyUrl: rallyUrl
+            });
+            selectedCount++;
+          }
+        });
+      }
+    });
+
+    if(selectedCount === 0) {
+      alert('Не выбрано ни одной деревни (проверьте галочки врагов и своих)!');
+      return;
+    }
+
+    let plainTextLines = [];
+    let boxesHtml = '';
+
+    Object.keys(playersMap).sort().forEach(owner => {
+      plainTextLines.push(`План для игрока: ${owner}`);
+      plainTextLines.push(`Привет! Вот твои цели для атак:`);
+
+      let rowsDataForMail = playersMap[owner];
+      let tableLinesHtml = buildPlanTableCode(rowsDataForMail);
+
+      let fullWrappedBlock = `[spoiler=${owner}]\n[code]\n${tableLinesHtml}\n[/code]\n[/spoiler]`;
+
+      plainTextLines.push(fullWrappedBlock);
+
+      let rowsJson = encodeURIComponent(JSON.stringify(rowsDataForMail));
+
+      boxesHtml += `<div style="border:1px solid #7d510f; background:#fffcf2; margin-bottom:8px; border-radius:4px; padding:6px;">
+        <div style="background:#e3c696; padding:4px 6px; font-weight:bold; color:#5b3511; border-bottom:1px solid #d8c29d; margin-bottom:4px; display:flex; justify-content:space-between; align-items:center;">
+          <span>👤 План для игрока: ${owner} (целей: ${rowsDataForMail.length})</span>
+          <button onclick="window.twSendLetterToPlayer('${owner.replace(/'/g, "\\'")}', JSON.parse(decodeURIComponent('${rowsJson}')))" style="background:#7d0f0f; color:#fff; border:1px solid #4a0606; padding:2px 8px; cursor:pointer; font-weight:bold; border-radius:3px; font-size:10px;">✉️ Отправить письмо</button>
+        </div>
+        <div style="font-family:monospace; font-size:11px; line-height:1.4; white-space: pre-wrap;">
+          ${fullWrappedBlock}
+        </div>
+      </div>`;
+
+      plainTextLines.push(``);
+    });
+
+    $('#twPlanOutputText').val(plainTextLines.join('\n'));
+    $('#twPlanBoxesArea').html(boxesHtml);
+    $('#twPlanOutputContainer').css('display', 'flex');
+    alert('✅ Готово! План упакован в спойлеры и коды.');
+  });
+
+  $('#twCopyPlanBtn').click(function(){
+    let text = $('#twPlanOutputText').val();
+    if(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => alert('✅ План скопирован в буфер обмена!'));
+      } else {
+        let ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        document.execCommand('copy'); document.body.removeChild(ta);
+        alert('✅ План скопирован в буфер обмена!');
+      }
+    } else {
+      alert('План пуст!');
+    }
+  });
+
+  $('#twClearPlanBtn').click(function(){
+    $('#twPlanOutputText').val('');
+    $('#twPlanBoxesArea').html('');
+    $('#twPlanOutputContainer').hide();
+  });
+
+  $('#twCopyTableBtn').click(function(){
+    if(!window.scannedEnemyData || window.scannedEnemyData.length === 0) {
+      alert('Нет данных для копирования!');
+      return;
+    }
+
+    let tsvRows = ["Ник врага\tКоординаты врага\tНазвание врага\tСтатус брони\tКоординаты свои\tНазвание свое\tРасстояние\tИгрок\tОфф\tДвор\tПриход"];
+    let exportedCount = 0;
+
+    $('#twScanResults > div').each(function(){
+      let $block = $(this);
+      let enemyChk = $block.find('.enemy-village-chk').first();
+
+      if(enemyChk.length && enemyChk.is(':checked')) {
+        let targetCoord = $block.attr('data-target-coord');
+        let enemyData = window.scannedEnemyData.find(d => d.coord === targetCoord);
+
+        if(enemyData) {
+          $block.find('.own-village-chk').each(function(){
+            if($(this).is(':checked')) {
+              let container = $(this).closest('div');
+              let friendLabelText = container.find('label').text();
+              let matchCoord = friendLabelText.match(coordinateRegex);
+
+              if(matchCoord) {
+                let friendCoord = matchCoord[0];
+                let friendName = friendLabelText.split('(')[0].trim().replace(/^\d+\.\s*/, '');
+
+                let ownerMatch = friendLabelText.match(/\[Игрок:\s*([^\]]+)\]/);
+                let friendOwner = ownerMatch ? ownerMatch[1] : 'Неизвестно';
+
+                let distMatch = friendLabelText.match(/—\s*([\d.,]+)\s*п\./);
+                let distanceVal = distMatch ? distMatch[1] : '';
+
+                let offVal = container.find('.nearby-off-input').val() || '0';
+                let nobleVal = container.find('.nearby-noble-input').val() || '0';
+                let arrivalVal = container.find('.nearby-arrival-input').val() || '';
+
+                tsvRows.push(`${enemyData.enemyPlayer}\t${enemyData.coord}\t${enemyData.enemyName}\t${enemyData.reservation}\t${friendCoord}\t${friendName}\t${distanceVal}\t${friendOwner}\t${offVal}\t${nobleVal}\t${arrivalVal}`);
+                exportedCount++;
+              }
+            }
+          });
+        }
+      }
+    });
+
+    if(exportedCount === 0) {
+      alert('⚠️ Вы не выбрали ни одной строки галочками для копирования!');
+      return;
+    }
+
+    let tsvText = tsvRows.join('\n');
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(tsvText).then(() => {
+        alert(`✅ Успешно скопировано строк: ${exportedCount}! Вставьте их (Ctrl+V) в первую ячейку Google Таблицы.`);
+      });
+    } else {
+      let ta = document.createElement('textarea');
+      ta.value = tsvText; document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); document.body.removeChild(ta);
+      alert(`✅ Скопировано строк: ${exportedCount}!`);
+    }
+  });
+})();
