@@ -192,7 +192,7 @@ javascript:(function(){
     }();
   }
 
-  const version = 'v18.12 (Casual/Ratio Engine + Timing + BB)';
+  const version = 'v1.1 (VillageContext + Casual/Ratio Engine + Timing + BB)';
   let storedVillageList = {};
   const coordinateRegex = /\d{1,3}\|\d{1,3}/g;
 
@@ -373,6 +373,9 @@ javascript:(function(){
       if (window.VillageContext && typeof window.VillageContext.init === 'function') {
         window.VillageContext.init();
       }
+      if (window.UI && typeof window.UI.ToolTip === 'function') {
+        window.UI.ToolTip('#twScanResults [title]');
+      }
     } catch (e) {}
   }
 
@@ -418,7 +421,6 @@ javascript:(function(){
   let savedFilterNoble = localStorage.getItem(`tw_scanner_filternoble_${game_data.world}`) === 'true';
   let savedMinNobles = localStorage.getItem(`tw_scanner_minnobles_${game_data.world}`) || '1';
 
-  // Новая логика соотношений (из СКАНЕР КАЗУАЛ 20К1 _2)
   let savedRatioEnabled = localStorage.getItem(`tw_scanner_ratio_en_${game_data.world}`) === 'true';
   let savedRatioMode = localStorage.getItem(`tw_scanner_ratiomode_${game_data.world}`) || 'auto';
   let savedRatioDir = localStorage.getItem(`tw_scanner_ratiodir_${game_data.world}`) || 'one_way';
@@ -514,7 +516,6 @@ javascript:(function(){
               <button id="twClearInputsBtn" style="background:#d9534f; color:#fff; border:1px solid #b52b27; padding:2px 8px; cursor:pointer; font-size:10px; font-weight:bold;">🗑️ Очистить выбор</button>
           </div>
 
-          <!-- Блок соотношений и процентовки из СКАНЕР КАЗУАЛ 20К1 _2 -->
           <div style="background:#e9f5e9; border:1px solid #81c784; padding:5px 10px; border-radius:4px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; flex-shrink:0;">
               <label style="cursor:pointer; color:#1b5e20; font-weight:bold;">
                   <input type="checkbox" id="twRatioEnabled" ${savedRatioEnabled?'checked':''}> Фильтр соотношений
@@ -905,7 +906,6 @@ javascript:(function(){
       renderScanResults();
     });
 
-    $resBox.find('.tw-menu-trigger, .village_ctx').remove();
     $('#twSelectAllCheckbox, #twSelectEnemiesOnlyChk').prop('checked', false);
     syncSelectedSourceCoords(previousSelectedCoords);
     bindNativeVillageContext();
@@ -935,14 +935,34 @@ javascript:(function(){
             let table = w100Elem.parentNode.getElementsByTagName("table")[0];
             if (table && table.rows) {
               let colMap = { spear: 2, sword: 3, axe: 4, light: 7, heavy: 9, ram: 10, snob: 14 };
+              let headerCells = table.rows[0] ? table.rows[0].cells : [];
+              for (let h = 0; h < headerCells.length; h++) {
+                let img = headerCells[h].querySelector('img');
+                if (img && img.src) {
+                  if (img.src.includes('spear')) colMap.spear = h;
+                  if (img.src.includes('sword')) colMap.sword = h;
+                  if (img.src.includes('axe')) colMap.axe = h;
+                  if (img.src.includes('light')) colMap.light = h;
+                  if (img.src.includes('heavy')) colMap.heavy = h;
+                  if (img.src.includes('ram')) colMap.ram = h;
+                  if (img.src.includes('snob')) colMap.snob = h;
+                }
+              }
               for (let j = 1; j < table.rows.length; ++j) {
                 let cells = table.rows[j].cells;
                 if (!cells || cells.length < 5) continue;
                 let matchCoord = cells[0].innerText.match(/\d+\|\d+/);
                 if (!matchCoord) continue;
+                let spear = parseInt(cells[colMap.spear]?.innerText.replace(/\./g, '') || 0, 10) || 0;
+                let sword = parseInt(cells[colMap.sword]?.innerText.replace(/\./g, '') || 0, 10) || 0;
                 let axes = parseInt(cells[colMap.axe]?.innerText.replace(/\./g, '') || 0, 10) || 0;
+                let light = parseInt(cells[colMap.light]?.innerText.replace(/\./g, '') || 0, 10) || 0;
+                let heavy = parseInt(cells[colMap.heavy]?.innerText.replace(/\./g, '') || 0, 10) || 0;
+                let ram = parseInt(cells[colMap.ram]?.innerText.replace(/\./g, '') || 0, 10) || 0;
                 let nobles = parseInt(cells[colMap.snob]?.innerText.replace(/\./g, '') || 0, 10) || 0;
-                troopsCache[matchCoord[0]] = { axes, nobles, type: axes > 0 ? 'офф' : 'дефф' };
+                let attackPower = axes + (light * 4) + (ram * 5);
+                let defensePower = spear + sword + (heavy * 6);
+                troopsCache[matchCoord[0]] = { axes, nobles, type: attackPower > defensePower ? 'офф' : 'дефф' };
               }
             }
           }
@@ -1093,11 +1113,13 @@ javascript:(function(){
         let blockHtml = `<div style="border-bottom:1px solid #c1a264; padding:6px 0; margin-bottom:6px;" data-target-coord="${ev.coord}" data-target-id="${ev.id}" data-target-name="${ev.name}">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
             <div style="display:flex; align-items:center; gap:4px; font-weight:bold; color:#7d0f0f;" data-enemy-name="${enemyOwnerObj.name}" data-village-name="${ev.name}" data-village-coord="${ev.coord}" data-village-id="${ev.id}">
-              <input type="checkbox" class="enemy-village-chk">
+              <input type="checkbox" class="enemy-village-chk" style="vertical-align:-2px; margin-right:2px;">
               <span>🎯 [Враг: ${enemyOwnerObj.name} (${formatPoints(enemyOwnerObj.points)} оч.)] Деревня:</span>
-              <a href="${villageInfoUrl}" target="_blank" style="color:#7d0f0f;text-decoration:underline;">${ev.name} (${ev.coord})</a>
+              <span class="village_anchor" data-player="${ev.playerId}" data-id="${ev.id}"><a href="${villageInfoUrl}" target="_blank" data-id="${ev.id}" data-coord="${ev.coord}" style="color:#7d0f0f;text-decoration:underline;cursor:pointer;">${ev.name} (${ev.coord})</a></span>
             </div>
-            <a href="${villageInfoUrl}" target="_blank" style="background:#8c6723;color:#fff;padding:2px 6px;border-radius:3px;text-decoration:none;font-size:10px;font-weight:bold;">🔍 Смотр</a>
+            <div style="display:flex; gap:4px; align-items:center; flex-shrink:0;">
+              <a href="${villageInfoUrl}" target="_blank" style="background:#8c6723;color:#fff;padding:2px 6px;border-radius:3px;text-decoration:none;font-size:10px;font-weight:bold;" title="Открыть смотр деревни">🔍 Смотр</a>
+            </div>
           </div>
           <span class="tw-res-status-box">${resText}</span><br>`;
 
@@ -1111,20 +1133,25 @@ javascript:(function(){
         if (filterNobleEnabled) distances = distances.filter(d => d.tv.nobles >= minNoblesVal);
         distances.sort((a, b) => a.dist - b.dist);
 
-        distances.slice(0, topLimit).forEach((item, idx) => {
-          let rowArrival = new Date(baseArrivalDate.getTime());
-          rowArrival.setMilliseconds(randomMs(minMs, maxMs));
-          let [tx, ty] = ev.coord.split('|');
-          let rallyUrl = `${window.location.origin}/game.php?village=${item.tv.id}&screen=place&x=${tx}&y=${ty}`;
-          blockHtml += `<div style="display:flex;justify-content:space-between;align-items:center;margin:2px 0 2px 15px;background:#fffcf2;padding:3px 6px;border:1px solid #ebd9b5;border-radius:3px;gap:6px;" data-rally-url="${rallyUrl}" data-vcoord="${item.tv.coord}" data-dist="${item.dist.toFixed(4)}">
-            <label style="cursor:pointer;flex-grow:1;" data-owner="${item.owner}"><input type="checkbox" class="own-village-chk"> ${idx+1}. ${item.tv.name} (${item.tv.coord}) — <b>${item.dist.toFixed(1)} п.</b> [Игрок: ${item.owner}]</label>
-            <div style="display:flex;gap:5px;align-items:center;font-size:10px;">
-              <input type="text" class="nearby-arrival-input" value="${formatArrivalDate(rowArrival)}" style="width:155px;font-family:monospace;font-size:10px;">
-              <span>Офф: <input type="number" class="nearby-off-input" value="${item.tv.axes}" min="0" style="width:45px;text-align:center;"></span>
-              <span>Двор: <input type="number" class="nearby-noble-input" value="${item.tv.nobles}" min="0" style="width:35px;text-align:center;"></span>
-            </div>
-          </div>`;
-        });
+        let topList = distances.slice(0, topLimit);
+        if (topList.length === 0) {
+          blockHtml += `&nbsp;&nbsp;<i>Нет своих деревень по заданным фильтрам войск.</i><br>`;
+        } else {
+          topList.forEach((item, idx) => {
+            let rowArrival = new Date(baseArrivalDate.getTime());
+            rowArrival.setMilliseconds(randomMs(minMs, maxMs));
+            let [tx, ty] = ev.coord.split('|');
+            let rallyUrl = `${window.location.origin}/game.php?village=${item.tv.id}&screen=place&x=${tx}&y=${ty}`;
+            blockHtml += `<div style="display:flex;justify-content:space-between;align-items:center;margin:2px 0 2px 15px;background:#fffcf2;padding:3px 6px;border:1px solid #ebd9b5;border-radius:3px;gap:6px;" data-rally-url="${rallyUrl}" data-vcoord="${item.tv.coord}" data-dist="${item.dist.toFixed(4)}">
+              <label style="cursor:pointer;flex-grow:1;" data-owner="${item.owner}"><input type="checkbox" class="own-village-chk" style="vertical-align:-2px;margin-right:3px;"> ${idx+1}. ${item.tv.name} (${item.tv.coord}) — <b>${item.dist.toFixed(1)} п.</b> [Игрок: ${item.owner}] <span style="color:#7d0f0f;">(Тип: <b>${item.tv.troopType.toUpperCase()}</b> | Топоры: ${item.tv.axes}, Дворы: ${item.tv.nobles})</span></label>
+              <div style="display:flex;gap:5px;align-items:center;font-size:10px;flex-shrink:0;">
+                <input type="text" class="nearby-arrival-input" value="${formatArrivalDate(rowArrival)}" title="Дата и время прихода" style="width:155px;font-family:monospace;font-size:10px;padding:1px 4px;">
+                <span>Офф: <input type="number" class="nearby-off-input" value="${item.tv.axes}" min="0" style="width:45px;text-align:center;padding:1px;"></span>
+                <span>Двор: <input type="number" class="nearby-noble-input" value="${item.tv.nobles}" min="0" style="width:35px;text-align:center;padding:1px;"></span>
+              </div>
+            </div>`;
+          });
+        }
 
         let hasNoblesFlag = false;
         if (fetchCommandsFlag) {
@@ -1132,16 +1159,26 @@ javascript:(function(){
             let infoHtml = await twLib.get({url: villageInfoUrl});
             let commandsTable = $(infoHtml).find('.commands-container');
             if (commandsTable.length && commandsTable.find('tr.command-row').length > 0) {
+              commandsTable.find('tr th:first').attr('width', '40%').next().attr('width', '20%');
+              commandsTable.find('tr:first th:last').after('<th>Дв.</th><th>Офф</th><th>Дефф</th>');
               commandsTable.find('tr.command-row').each(function(){
                 let $r = $(this), txt = $r.text();
                 let isSupport = $r.find('img[src*="support"]').length > 0 || txt.includes('Подкрепление');
-                let isReturn = $r.find('img[src*="return_"], img[src*="back"], img[src*="farm"]').length > 0 || txt.includes('возвращается');
+                let isReturn = $r.find('img[src*="return_"], img[src*="back"], img[src*="farm"]').length > 0 || txt.includes('возвращается') || txt.includes('return');
                 let isNoble = $r.find('img[src*="unit/snob"], img[src*="snob"]').length > 0;
                 if (isNoble) hasNoblesFlag = true;
-                if ((isReturn && !showReturns) || (isSupport && !showSupports) || (!isSupport && !isReturn && !showAttacks)) $r.remove();
+                if ((isReturn && !showReturns) || (isSupport && !showSupports) || (!isSupport && !isReturn && !showAttacks)) {
+                  $r.remove();
+                  return;
+                }
+                $r.append(`
+                  <td style="position:relative;padding-bottom:4px;"><input class="nobleAmount" style="width:32px;text-align:center;" type="number" value="${isNoble ? 1 : 0}" min="0"></td>
+                  <td style="position:relative;padding-bottom:4px;"><input class="offAmount" style="width:40px;text-align:center;" type="number" value="0" min="0"></td>
+                  <td style="position:relative;padding-bottom:4px;"><input class="defAmount" style="width:40px;text-align:center;" type="number" value="0" min="0"></td>
+                `);
               });
               if (commandsTable.find('tr.command-row').length > 0) {
-                blockHtml += `<div style="margin-top:6px;background:#fffde8;border:1px solid #d8c29d;padding:6px;"><table class="vis" style="width:100%;background:#fff;">${commandsTable.html()}</table></div>`;
+                blockHtml += `<div style="margin-top:6px;background:#fffde8;border:1px solid #d8c29d;padding:6px;"><b>Активные приказы и менеджер войск:</b><table class="vis" style="width:100%;margin-top:4px;background:#fff;border-collapse:collapse;">${commandsTable.html()}</table></div>`;
               }
             }
           } catch (e) {}
