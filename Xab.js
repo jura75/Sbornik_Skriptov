@@ -1,20 +1,21 @@
 // ==UserScript==
-// @name        New Userscript Хабл
+// @name        Хабл 1,0 Эксперемент
 // @namespace   http://tampermonkey.net/
-// @version     2026-12-19
+// @version     1,0
 // @description try to take over the world!
 // @author      You
-// @match       https://*/*
+// @match        *://*/*game.php*
 // @run-at      document-end
 // @icon        data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==
 // @connect     script.google.com
 // @grant       GM_xmlhttpRequest
 // @connect     script.googleusercontent.com
 // ==/UserScript==
-(function () {
+
+(() => {
     "use strict";
 
-    const VERSION = "0.10.3";
+    const VERSION = "1,0";
     const LOG_PREFIX = "[ScriptMM]";
     const SPEED_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
     const MAX_FETCHES_PER_SECOND = 4;
@@ -368,15 +369,15 @@
         console.log(`${LOG_PREFIX} ${text}`);
     };
 
-    const toNumber = (value) => {
-        if (value === null || value === undefined) return null;
-        const numeric = Number(
-            String(value)
+   const toNumber = (value) => {
+    if (value === null || value === undefined) return null;
+    const numeric = Number(
+        String(value)
             .replace(",", ".")
-            .replace(/[^\d.-]/g, ""),
-        );
-        return Number.isFinite(numeric) ? numeric : null;
-    };
+            .replace(/[^\d.-]/g, "")
+    );
+    return Number.isFinite(numeric) ? numeric : null;
+};
 
     const toInt = (value) => {
         if (value === null || value === undefined) return null;
@@ -2261,7 +2262,7 @@
         plan: "План",
         hub: "Хаб",
         tribe: "Племя",
-        favorites: "РР·Р±СЂР°РЅРЅРѕРµ",
+        favorites: "Избранное",
         archive: "Статистика",
     };
     const normalizeUiSettings = (raw) => {
@@ -3067,14 +3068,22 @@
     };
 
     const getServerNowMs = () => getServerNow().getTime();
-    const normalizePlanAction = (action) => {
-        const value = cleanText(action);
-        return value && PLAN_ACTIONS.includes(value) ? value : "slice";
+  const normalizePlanAction = (action) => {
+        const raw = cleanText(action).toLowerCase();
+        if (!raw) return "slice";
+        if (raw === "attack" || raw.includes("атак")) return "attack";
+        if (raw === "intercept" || raw.includes("перехват")) return "intercept";
+        if (raw === "slice" || raw.includes("срез")) return "slice";
+        return PLAN_ACTIONS.includes(raw) ? raw : "slice";
     };
-    const getPlanActionLabelByKey = (action) =>
-    PLAN_ACTION_LABELS[normalizePlanAction(action)] || PLAN_ACTION_LABELS.slice;
+    const getPlanActionLabelByKey = (action) => {
+        const key = normalizePlanAction(action);
+        if (key === "attack") return "Атака";
+        return PLAN_ACTION_LABELS[key] || PLAN_ACTION_LABELS.slice;
+    };
     const getManeuverTypeLabel = (action) => {
         const key = normalizePlanAction(action);
+        if (key === "attack") return "Атака";
         if (key === "intercept") return "перехват/атака";
         return "срез";
     };
@@ -3090,7 +3099,6 @@
             if (!unit) return;
             disabled[unit] = true;
         };
-
         if (Array.isArray(source)) {
             source.forEach(appendUnit);
             return disabled;
@@ -3232,6 +3240,8 @@
         });
         const resolvedGoUrl =
               cleanText(raw.goUrl) ||
+              cleanText(raw.rallyUrl) ||
+              cleanText(raw.rally_url) ||
               resolveScheduledCommandGoUrl({
                   fromVillageId: resolvedFromVillageId || fromVillageId || null,
                   fromVillageCoord,
@@ -5032,7 +5042,7 @@ const parseIncomingsDocument = (doc, sourceUrl) => {
         const unitIconsByKey = {};
         const detectedUnits = [];
 
-        tinyUnitIcons.forEach((iconNode) => {
+       tinyUnitIcons.forEach((iconNode) => {
             const src = String(iconNode.getAttribute("src") || "");
             const unit = detectUnitFromTinyIcon(src);
             if (!unit) return;
@@ -5043,7 +5053,7 @@ const parseIncomingsDocument = (doc, sourceUrl) => {
         const textDetectedUnit = detectUnitFromText(
             `${commandLabel || ""} ${kindText || ""}`,
         );
-        if (textDetectedUnit && !detectedUnits.includes(textDetectedUnit)) {
+if (textDetectedUnit && !detectedUnits.includes(textDetectedUnit)) {
             detectedUnits.push(textDetectedUnit);
         }
         if (hasNoble && !detectedUnits.includes("snob")) {
@@ -5557,7 +5567,7 @@ const parseTroopsDocument = (doc, sourceUrl) => {
                     }
                 }
             } else {
-                // Р РµРґРєРёР№ fallback РґР»СЏ РЅРµСЃС‚Р°РЅРґР°СЂС‚РЅРѕР№ РІС‘СЂСЃС‚РєРё Р±РµР· unit-item.
+               // Редкий fallback для нестандартной вёрстки без unit-item.
                 finalUnitColumns.forEach(({ unit }) => {
                     const indexes = unitColumnIndexMap.get(unit) || [];
                     indexes.forEach((columnIndex) => {
@@ -9104,14 +9114,14 @@ const createOverlay = () => {
 <section class="smm-modal" role="dialog" aria-modal="true">
   <header class="smm-header">
     <div class="smm-header-left">
-      <div class="smm-title"><a class="smm-route-link" href="https://t.me/PantherTamer" target="_blank" rel="noopener noreferrer">Command Panel by GGG</a></div>
+      <div class="smm-title">Command Panel by GGG</div>
       <div class="smm-subtitle">v${escapeHtml(VERSION)} · fetch-based data collector</div>
       <div class="smm-tabs" id="smm-tabs">
         <button type="button" class="smm-tab active" data-tab="incomings">Входящие</button>
         <button type="button" class="smm-tab" data-tab="plan">План</button>
         <button type="button" class="smm-tab" data-tab="hub">Хаб</button>
         <button type="button" class="smm-tab" data-tab="tribe">Племя</button>
-        <button type="button" class="smm-tab" data-tab="favorites">РР·Р±СЂР°РЅРЅРѕРµ</button>
+        <button type="button" class="smm-tab" data-tab="favorites">Избранное</button>
         <button type="button" class="smm-tab" data-tab="archive">Статистика</button>
       </div>
     </div>
@@ -9210,7 +9220,7 @@ const createOverlay = () => {
   </div>
 </section>`;
 
-      document.body.appendChild(root);
+    document.body.appendChild(root);
       if (isMobileUi()) {
           root.classList.add("smm-mobile");
       }
@@ -9957,7 +9967,7 @@ const buildNearestSliceRowsData = ({ source = "incomings" } = {}) => {
 
     sourceItems.forEach((incoming) => {
         let meta = resolveNearestSliceIncomingMeta(incoming, nobleOrderMap);
-        // Р”Р»СЏ РІРєР»Р°РґРєРё "РР·Р±СЂР°РЅРЅРѕРµ" РїРѕР»СЊР·РѕРІР°С‚РµР»СЊ РІСЂСѓС‡РЅСѓСЋ РІС‹Р±СЂР°Р» С†РµР»Рё:
+       // Для вкладки "Избранное" пользователь вручную выбрал цели:
         // если это дворянин, не отфильтровываем его как "первый неизвестный двор".
         if (
             source === "favorites" &&
@@ -9998,7 +10008,7 @@ const buildNearestSliceRowsData = ({ source = "incomings" } = {}) => {
         : !cleanText(meta && meta.sizeClass)
         ? NEAREST_SLICE_EQ_THRESHOLD_UNKNOWN
         : NEAREST_SLICE_EQ_THRESHOLD_DEFAULT;
-        // Р”Р»СЏ "РР·Р±СЂР°РЅРЅРѕРіРѕ" РЅРµ СЂРµР¶РµРј РїРѕ РґСѓР±Р»РёРєР°С‚Р°Рј: СЌС‚Рѕ СЂСѓС‡РЅРѕР№ РїСЂРёРѕСЂРёС‚РµС‚РЅС‹Р№ СЃРїРёСЃРѕРє.
+       // Для "Избранного" не режем по дубликатам: это ручной приоритетный список.
         if (source !== "favorites" && existingEquivalent >= equivalentThreshold)
             return;
         eligibleIncomingCount += 1;
@@ -12153,10 +12163,16 @@ const buildHubTribeTroopsSyncItems = () => {
 };
 
 const buildHubSyncPayload = (connection) => {
+  const __gd = (typeof unsafeWindow !== "undefined" && unsafeWindow.game_data) || window.game_data;
+    const __playerNick = (__gd && __gd.player && __gd.player.name ? String(__gd.player.name).trim() : "") || getHubSyncNick();
+   if (!__playerNick || String(__playerNick).trim().toLowerCase() === "unknown") {
+        return;
+    }
+
     const payload = {
         action: "sync_state",
         hub: getHubSyncId(connection),
-        nick: getHubSyncNick(),
+        nick: __playerNick,
         sender: "game",
         sourceVersion: VERSION,
         generatedAt: new Date(getServerNowMs()).toISOString(),
@@ -12597,39 +12613,93 @@ const mapHubPlanTypeToAction = (value) => {
     const text = cleanText(value);
     if (!text) return "slice";
     const normalized = text.toLowerCase();
-    if (normalized === "intercept") return "intercept";
-    if (normalized === "slice") return "slice";
-    if (normalized.includes("перехват")) return "intercept";
+    if (normalized === "intercept" || normalized.includes("перехват")) return "intercept";
+    if (normalized === "attack" || normalized.includes("атак") || normalized.includes("офф") || normalized.includes("двор")) {
+        return "attack";
+    }
+    if (normalized === "slice" || normalized.includes("срез")) return "slice";
     return "slice";
+};
+
+const parseHubPlanDateMs = (value) => {
+    if (typeof value === "number" && Number.isFinite(value)) return Math.round(value);
+    const text = cleanText(value);
+    if (!text) return NaN;
+    const direct = Date.parse(text);
+    if (Number.isFinite(direct)) return Math.round(direct);
+    const m = text.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+    if (!m) return NaN;
+    const day = Number(m[1]);
+    const month = Number(m[2]) - 1;
+    const year = Number(m[3]);
+    const hour = Number(m[4] || 0);
+    const min = Number(m[5] || 0);
+    const sec = Number(m[6] || 0);
+    const ts = new Date(year, month, day, hour, min, sec).getTime();
+    return Number.isFinite(ts) ? Math.round(ts) : NaN;
+};
+
+const parseHubPlanUnitToMap = (row) => {
+    const squadRaw =
+        row.squad !== undefined
+            ? row.squad
+            : row.units !== undefined
+            ? row.units
+            : row.squadJson;
+    if (squadRaw) {
+        const squadParsed =
+            typeof squadRaw === "string"
+                ? safe(() => JSON.parse(squadRaw), {})
+                : squadRaw || {};
+        const units = normalizeUnitsMap(squadParsed);
+        if (Object.keys(units).length) return units;
+    }
+    const unitText = cleanText(row.unit || row.unitCode || "").toLowerCase();
+    const mapByAlias = {
+        spear: "spear", копьё: "spear", копья: "spear", копье: "spear",
+        sword: "sword", меч: "sword", мечи: "sword",
+        axe: "axe", топор: "axe", топоры: "axe",
+        archer: "archer", лук: "archer", луки: "archer",
+        spy: "spy", развед: "spy", лазутчик: "spy",
+        light: "light", лк: "light",
+        marcher: "marcher", конный: "marcher",
+        heavy: "heavy", тк: "heavy",
+        ram: "ram", таран: "ram", тараны: "ram",
+        catapult: "catapult", кат: "catapult", катапульта: "catapult",
+        knight: "knight", паладин: "knight",
+        snob: "snob", дворянин: "snob", двор: "snob",
+    };
+    for (const [key, code] of Object.entries(mapByAlias)) {
+        if (unitText.includes(key)) return { [code]: 1 };
+    }
+    return { ram: 1 };
 };
 
 const normalizeHubPlanRowsToCommands = (rows) =>
 (Array.isArray(rows) ? rows : [])
 .map((row) => {
     if (!row || typeof row !== "object") return null;
-    const departureMs = Number(row.departureAtMs);
+    const departureMs = parseHubPlanDateMs(
+        row.departureAtMs ?? row.departure_at_ms ?? row.departureText ?? row.departure_text,
+    );
     if (!Number.isFinite(departureMs)) return null;
+    const arrivalMs = parseHubPlanDateMs(
+        row.arrivalAtMs ?? row.arrival_at_ms ?? row.arrivalText ?? row.arrival_text,
+    );
     const action = mapHubPlanTypeToAction(
         cleanText(row.typeKey) ||
         cleanText(row.actionKey) ||
-        cleanText(row.maneuverType),
+        cleanText(row.maneuverType) ||
+        cleanText(row.attackType) ||
+        cleanText(row.attack_type),
     );
-    const squadRaw =
-          row.squad !== undefined
-    ? row.squad
-    : row.units !== undefined
-    ? row.units
-    : row.squadJson;
-    const squadParsed =
-          typeof squadRaw === "string"
-    ? safe(() => JSON.parse(squadRaw), {})
-    : squadRaw || {};
-    const units = normalizeUnitsMap(squadParsed);
+    const units = parseHubPlanUnitToMap(row);
     if (!Object.keys(units).length) return null;
     const normalized = normalizeScheduledCommand({
         id:
         cleanText(row.planId) ||
         cleanText(row.rowKey) ||
+        cleanText(row.id) ||
         `hub_plan_${Math.random().toString(36).slice(2, 8)}`,
         incomingId: cleanText(row.incomingId) || null,
         action,
@@ -12639,14 +12709,13 @@ const normalizeHubPlanRowsToCommands = (rows) =>
         ? Math.round(Number(row.receivedAtMs))
         : getServerNowMs(),
         fromVillageCoord:
-        cleanText(row.fromCoord || row.fromVillageCoord) || null,
-        targetCoord: cleanText(row.targetCoord) || null,
+        cleanText(row.fromCoord || row.fromVillageCoord || row.sourceCoord || row.source_coord) || null,
+        targetCoord:
+        cleanText(row.targetCoord || row.target_coord) || null,
         departureMs: Math.round(departureMs),
-        incomingEtaMs: Number.isFinite(Number(row.arrivalAtMs))
-        ? Math.round(Number(row.arrivalAtMs))
-        : null,
+        incomingEtaMs: Number.isFinite(arrivalMs) ? Math.round(arrivalMs) : null,
         units,
-        goUrl: cleanText(row.goUrl) || null,
+        goUrl: cleanText(row.goUrl || row.rallyUrl || row.rally_url) || null,
     });
     return normalized;
 })
@@ -12792,7 +12861,6 @@ const loadHubPlanFromHubAsync = async ({
         state.hubPlanLoading = false;
     }
 };
-
 const checkHubQueryDuplicate = async ({
     hubUrl,
     hubId,
@@ -13021,47 +13089,46 @@ const buildCoordTokens = (value) => {
     if (compactFromKey.length >= 6) tokens.add(compactFromKey);
     return tokens;
 };
-
-const hasCoordTokenIntersection = (leftValue, rightValue) => {
+  const hasCoordTokenIntersection = (leftValue, rightValue) => {
     const left = buildCoordTokens(leftValue);
     const right = buildCoordTokens(rightValue);
     if (!left.size || !right.size) return false;
     for (const token of left) {
-        if (right.has(token)) return true;
+      if (right.has(token)) return true;
     }
     return false;
-};
+  };
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+  const DAY_MS = 24 * 60 * 60 * 1000;
 
-const toDayMsFromEpochMs = (epochMs) => {
+  const toDayMsFromEpochMs = (epochMs) => {
     if (!Number.isFinite(epochMs)) return null;
     const dt = new Date(epochMs);
     if (!Number.isFinite(dt.getTime())) return null;
     return (
-        ((dt.getUTCHours() * 60 + dt.getUTCMinutes()) * 60 + dt.getUTCSeconds()) *
+      ((dt.getUTCHours() * 60 + dt.getUTCMinutes()) * 60 + dt.getUTCSeconds()) *
         1000 +
-        dt.getUTCMilliseconds()
+      dt.getUTCMilliseconds()
     );
-};
+  };
 
-const parseDayMsFromFreeText = (text) => {
+  const parseDayMsFromFreeText = (text) => {
     const clean = cleanText(text);
     if (!clean) return null;
     const match = clean.match(/(\d{1,2}:\d{2}:\d{2}(?::\d{1,3})?)/);
     if (!match) return null;
     return parseClockWithOptionalMsToDayMs(match[1]);
-};
+  };
 
-const normalizeDayRange = (startRaw, endRaw) => {
+  const normalizeDayRange = (startRaw, endRaw) => {
     const start = Number(startRaw);
     const end = Number(endRaw);
     if (!Number.isFinite(start) || !Number.isFinite(end)) return null;
     const norm = (value) => ((Math.round(value) % DAY_MS) + DAY_MS) % DAY_MS;
     return { start: norm(start), end: norm(end) };
-};
+  };
 
-const isDayMsInsideRange = (valueRaw, rangeRaw) => {
+  const isDayMsInsideRange = (valueRaw, rangeRaw) => {
     const value = Number(valueRaw);
     const range = rangeRaw && typeof rangeRaw === "object" ? rangeRaw : null;
     if (!Number.isFinite(value) || !range) return false;
@@ -13073,84 +13140,84 @@ const isDayMsInsideRange = (valueRaw, rangeRaw) => {
     end = normalize(end);
     let v = normalize(value);
     if (end < start) {
-        end += DAY_MS;
-        if (v < start) v += DAY_MS;
+      end += DAY_MS;
+      if (v < start) v += DAY_MS;
     }
     return v >= start && v <= end;
-};
+  };
 
-const resolveWindowDayRangeFromWindowInfo = (windowInfo) => {
+  const resolveWindowDayRangeFromWindowInfo = (windowInfo) => {
     if (!windowInfo || typeof windowInfo !== "object") return null;
     const byLabel = cleanText(windowInfo.timingLabel);
     if (byLabel) {
-        const rangeMatch = byLabel.match(
-            /(\d{1,2}:\d{2}:\d{2}(?::\d{1,3})?)\s*-\s*(\d{1,2}:\d{2}:\d{2}(?::\d{1,3})?)/,
-        );
-        if (rangeMatch) {
-            const startDayMs = parseClockWithOptionalMsToDayMs(rangeMatch[1]);
-            const endDayMs = parseClockWithOptionalMsToDayMs(rangeMatch[2]);
-            const normalized = normalizeDayRange(startDayMs, endDayMs);
-            if (normalized) return normalized;
-        }
-        const singleDayMs = parseDayMsFromFreeText(byLabel);
-        if (Number.isFinite(singleDayMs)) {
-            const normalized = normalizeDayRange(singleDayMs, singleDayMs);
-            if (normalized) return normalized;
-        }
+      const rangeMatch = byLabel.match(
+        /(\d{1,2}:\d{2}:\d{2}(?::\d{1,3})?)\s*-\s*(\d{1,2}:\d{2}:\d{2}(?::\d{1,3})?)/,
+      );
+      if (rangeMatch) {
+        const startDayMs = parseClockWithOptionalMsToDayMs(rangeMatch[1]);
+        const endDayMs = parseClockWithOptionalMsToDayMs(rangeMatch[2]);
+        const normalized = normalizeDayRange(startDayMs, endDayMs);
+        if (normalized) return normalized;
+      }
+      const singleDayMs = parseDayMsFromFreeText(byLabel);
+      if (Number.isFinite(singleDayMs)) {
+        const normalized = normalizeDayRange(singleDayMs, singleDayMs);
+        if (normalized) return normalized;
+      }
     }
     const startEpoch = toFiniteEpochMs(windowInfo.startMs);
     const endEpoch = toFiniteEpochMs(windowInfo.endMs);
     const normalized = normalizeDayRange(
-        toDayMsFromEpochMs(startEpoch),
-        toDayMsFromEpochMs(endEpoch),
+      toDayMsFromEpochMs(startEpoch),
+      toDayMsFromEpochMs(endEpoch),
     );
     if (normalized) return normalized;
     const pointEpoch = toFiniteEpochMs(windowInfo.timingPointMs);
     const pointDayMs = toDayMsFromEpochMs(pointEpoch);
     return normalizeDayRange(pointDayMs, pointDayMs);
-};
+  };
 
-const getCommandArrivalDayMsCandidates = (command, arrivalCandidatesRaw) => {
+  const getCommandArrivalDayMsCandidates = (command, arrivalCandidatesRaw) => {
     const values = [];
     const add = (dayMs) => {
-        if (!Number.isFinite(dayMs)) return;
-        const normalized = ((Math.round(dayMs) % DAY_MS) + DAY_MS) % DAY_MS;
-        if (!values.includes(normalized)) values.push(normalized);
+      if (!Number.isFinite(dayMs)) return;
+      const normalized = ((Math.round(dayMs) % DAY_MS) + DAY_MS) % DAY_MS;
+      if (!values.includes(normalized)) values.push(normalized);
     };
     const arrivalCandidates = Array.isArray(arrivalCandidatesRaw)
-    ? arrivalCandidatesRaw
-    : extractEpochMsCandidatesFromCommand(command);
+      ? arrivalCandidatesRaw
+      : extractEpochMsCandidatesFromCommand(command);
     arrivalCandidates.forEach((epochMs) => add(toDayMsFromEpochMs(epochMs)));
     add(parseDayMsFromFreeText(command && command.arrivalText));
     add(parseDayMsFromFreeText(command && command.arrivalServerTimeMsText));
     add(parseDayMsFromFreeText(command && command.arrivalServerText));
     return values;
-};
+  };
 
-const isCommandArrivalInWindow = (command, windowInfo, arrivalCandidatesRaw) => {
+  const isCommandArrivalInWindow = (command, windowInfo, arrivalCandidatesRaw) => {
     if (!command || !windowInfo) return false;
     const arrivalCandidates = Array.isArray(arrivalCandidatesRaw)
-    ? arrivalCandidatesRaw
-    : extractEpochMsCandidatesFromCommand(command);
+      ? arrivalCandidatesRaw
+      : extractEpochMsCandidatesFromCommand(command);
     const byEpoch = arrivalCandidates.some((epochMs) =>
-                                           isEpochInWindow(epochMs, windowInfo.startMs, windowInfo.endMs),
-                                          );
+      isEpochInWindow(epochMs, windowInfo.startMs, windowInfo.endMs),
+    );
     if (byEpoch) return true;
     const dayRange = resolveWindowDayRangeFromWindowInfo(windowInfo);
     if (!dayRange) return false;
     const dayCandidates = getCommandArrivalDayMsCandidates(
-        command,
-        arrivalCandidates,
+      command,
+      arrivalCandidates,
     );
     return dayCandidates.some((dayMs) => isDayMsInsideRange(dayMs, dayRange));
-};
+  };
 
-const extractEpochMsCandidatesFromCommand = (command) => {
+  const extractEpochMsCandidatesFromCommand = (command) => {
     const candidates = [];
     const push = (value) => {
-        const epochMs = toFiniteEpochMs(value);
-        if (!Number.isFinite(epochMs)) return;
-        if (!candidates.includes(epochMs)) candidates.push(epochMs);
+      const epochMs = toFiniteEpochMs(value);
+      if (!Number.isFinite(epochMs)) return;
+      if (!candidates.includes(epochMs)) candidates.push(epochMs);
     };
     if (!command || typeof command !== "object") return candidates;
     push(command.etaEpochMs);
@@ -13159,136 +13226,136 @@ const extractEpochMsCandidatesFromCommand = (command) => {
     push(command.arrivalMs);
     const arrivalText = cleanText(command.arrivalText) || cleanText(command.arrivalServerTimeMsText);
     if (arrivalText) {
-        const arrivalMs = extractArrivalMsFromText(arrivalText);
-        const arrivalDateText = extractArrivalDateTimeText(arrivalText) || arrivalText;
-        push(parseCommandsArrivalEpochMs(arrivalDateText, arrivalMs));
+      const arrivalMs = extractArrivalMsFromText(arrivalText);
+      const arrivalDateText = extractArrivalDateTimeText(arrivalText) || arrivalText;
+      push(parseCommandsArrivalEpochMs(arrivalDateText, arrivalMs));
     }
     return candidates;
-};
+  };
 
-const buildOwnCommandsCacheRowsForConflict = () => {
+  const buildOwnCommandsCacheRowsForConflict = () => {
     const dump = state.overviewCommandsDump;
     const items = dump && Array.isArray(dump.items) ? dump.items : [];
     if (!items.length) return [];
     const mapped = [];
     items.forEach((item) => {
-        if (!item || typeof item !== "object") return;
-        const type = String(cleanText(item.type) || "").toLowerCase();
-        const targetCoord = cleanText(
-            normalizeCoordIdentity(item.routeToCoord || item.targetCoord || item.target),
-        );
-        const etaEpochMs = toFiniteEpochMs(item.etaEpochMs || item.arrivalEpochMs);
-        if (!targetCoord || !Number.isFinite(etaEpochMs)) return;
-        const units = normalizeUnitsMap(item.units);
-        mapped.push({
-            id: `own_cmd_${cleanText(item.id) || hashString(`${targetCoord}|${etaEpochMs}|${type}`)}`,
-            commandType: type || "command",
-            tribeCommandNature: type === "support" ? "support" : type === "attack" ? "attack" : type,
-            kindText:
-            type === "support"
+      if (!item || typeof item !== "object") return;
+      const type = String(cleanText(item.type) || "").toLowerCase();
+      const targetCoord = cleanText(
+        normalizeCoordIdentity(item.routeToCoord || item.targetCoord || item.target),
+      );
+      const etaEpochMs = toFiniteEpochMs(item.etaEpochMs || item.arrivalEpochMs);
+      if (!targetCoord || !Number.isFinite(etaEpochMs)) return;
+      const units = normalizeUnitsMap(item.units);
+      mapped.push({
+        id: `own_cmd_${cleanText(item.id) || hashString(`${targetCoord}|${etaEpochMs}|${type}`)}`,
+        commandType: type || "command",
+        tribeCommandNature: type === "support" ? "support" : type === "attack" ? "attack" : type,
+        kindText:
+          type === "support"
             ? "подкрепление"
             : type === "attack"
-            ? "атака"
-            : type === "return"
-            ? "возврат"
-            : "приказ",
-            targetCoord,
-            squadUnits: units,
-            etaEpochMs,
-            arrivalEpochMs: etaEpochMs,
-            arrivalAtMs: etaEpochMs,
-            arrivalText:
-            cleanText(item.arrivalText) || formatDateTimeShortWithMs(etaEpochMs),
-            source: "own_overview_commands",
-        });
+              ? "атака"
+              : type === "return"
+                ? "возврат"
+                : "приказ",
+        targetCoord,
+        squadUnits: units,
+        etaEpochMs,
+        arrivalEpochMs: etaEpochMs,
+        arrivalAtMs: etaEpochMs,
+        arrivalText:
+          cleanText(item.arrivalText) || formatDateTimeShortWithMs(etaEpochMs),
+        source: "own_overview_commands",
+      });
     });
     return mapped;
-};
+  };
 
-const getSliceConflictCommandCandidates = () => {
+  const getSliceConflictCommandCandidates = () => {
     const hubRows = Array.isArray(state.hubTribeCommandsCacheRows)
-    ? state.hubTribeCommandsCacheRows
-    : Array.isArray(state.hubTribeCommandsRows)
-    ? state.hubTribeCommandsRows
-    : [];
+      ? state.hubTribeCommandsCacheRows
+      : Array.isArray(state.hubTribeCommandsRows)
+        ? state.hubTribeCommandsRows
+        : [];
     const ownRows = buildOwnCommandsCacheRowsForConflict();
     const byId = new Map();
     [...hubRows, ...ownRows].forEach((item) => {
-        if (!item || typeof item !== "object") return;
-        const key =
-              cleanText(item.id) ||
-              cleanText(item.sourceCommandId) ||
-              `${cleanText(item.targetCoord || item.target) || "?"}|${
+      if (!item || typeof item !== "object") return;
+      const key =
+        cleanText(item.id) ||
+        cleanText(item.sourceCommandId) ||
+        `${cleanText(item.targetCoord || item.target) || "?"}|${
           toFiniteEpochMs(item.etaEpochMs || item.arrivalEpochMs || item.arrivalAtMs) || 0
         }|${cleanText(item.commandType) || "?"}|${cleanText(item.source) || "?"}`;
-        byId.set(String(key), item);
+      byId.set(String(key), item);
     });
     return Array.from(byId.values());
-};
+  };
 
-const isEpochInWindow = (epochMs, windowStartMs, windowEndMs) => {
+  const isEpochInWindow = (epochMs, windowStartMs, windowEndMs) => {
     if (!Number.isFinite(epochMs)) return false;
     if (!Number.isFinite(windowStartMs) || !Number.isFinite(windowEndMs))
-        return false;
+      return false;
     if (epochMs >= windowStartMs && epochMs <= windowEndMs) return true;
     const threeHoursMs = 3 * 60 * 60 * 1000;
     if (
-        epochMs + threeHoursMs >= windowStartMs &&
-        epochMs + threeHoursMs <= windowEndMs
+      epochMs + threeHoursMs >= windowStartMs &&
+      epochMs + threeHoursMs <= windowEndMs
     )
-        return true;
+      return true;
     if (
-        epochMs - threeHoursMs >= windowStartMs &&
-        epochMs - threeHoursMs <= windowEndMs
+      epochMs - threeHoursMs >= windowStartMs &&
+      epochMs - threeHoursMs <= windowEndMs
     )
-        return true;
+      return true;
     return false;
-};
+  };
 
-const calcUnitsEqForHubQuery = (unitsRaw) => {
+  const calcUnitsEqForHubQuery = (unitsRaw) => {
     const units = normalizeUnitsMap(unitsRaw);
     const spear = Math.max(0, toInt(units.spear) || 0);
     const sword = Math.max(0, toInt(units.sword) || 0);
     const light = Math.max(0, toInt(units.light) || 0);
     const heavy = Math.max(0, toInt(units.heavy) || 0);
     return spear + sword + light + heavy * 4;
-};
+  };
 
-const resolveHubQueryTimingWindow = (row) => {
+  const resolveHubQueryTimingWindow = (row) => {
     const source = row && typeof row === "object" ? row : {};
     const startRaw = toFiniteEpochMs(source.timingStartMs);
     const endRaw = toFiniteEpochMs(source.timingEndMs);
     const pointRaw = toFiniteEpochMs(source.timingPointMs);
     const etaRaw = toFiniteEpochMs(source.incomingEtaMs);
     if (Number.isFinite(startRaw) && Number.isFinite(endRaw)) {
-        return {
-            startMs: Math.min(startRaw, endRaw),
-            endMs: Math.max(startRaw, endRaw),
-        };
+      return {
+        startMs: Math.min(startRaw, endRaw),
+        endMs: Math.max(startRaw, endRaw),
+      };
     }
     if (Number.isFinite(startRaw)) return { startMs: startRaw, endMs: startRaw };
     if (Number.isFinite(endRaw)) return { startMs: endRaw, endMs: endRaw };
     if (Number.isFinite(pointRaw)) return { startMs: pointRaw, endMs: pointRaw };
     if (Number.isFinite(etaRaw)) return { startMs: etaRaw, endMs: etaRaw };
     return null;
-};
+  };
 
-const estimateMatchedUnitsEqFromLocalCacheForHubQuery = (row) => {
+  const estimateMatchedUnitsEqFromLocalCacheForHubQuery = (row) => {
     if (!row || typeof row !== "object") return 0;
     const timingWindow = resolveHubQueryTimingWindow(row);
     if (!timingWindow) return 0;
     const timingLabel = buildNormalizedTimingLabel({
-        timingType: cleanText(row.timingType) || null,
-        timingLabel: cleanText(row.timingLabel) || null,
-        timingStartMs: toFiniteEpochMs(row.timingStartMs),
-        timingEndMs: toFiniteEpochMs(row.timingEndMs),
-        timingPointMs: toFiniteEpochMs(row.timingPointMs),
+      timingType: cleanText(row.timingType) || null,
+      timingLabel: cleanText(row.timingLabel) || null,
+      timingStartMs: toFiniteEpochMs(row.timingStartMs),
+      timingEndMs: toFiniteEpochMs(row.timingEndMs),
+      timingPointMs: toFiniteEpochMs(row.timingPointMs),
     });
     const localWindowInfo = {
-        startMs: timingWindow.startMs,
-        endMs: timingWindow.endMs,
-        timingLabel,
-        targetCoord: cleanText(row.targetCoord) || null,
+      startMs: timingWindow.startMs,
+      endMs: timingWindow.endMs,
+      timingLabel,
+      targetCoord: cleanText(row.targetCoord) || null,
     };
     const targetCoord = cleanText(row.targetCoord);
     if (!targetCoord) return 0;
@@ -13297,45 +13364,45 @@ const estimateMatchedUnitsEqFromLocalCacheForHubQuery = (row) => {
     let sum = 0;
     let matchedWithTarget = 0;
     candidates.forEach((command) => {
-        const commandTarget = cleanText(command && (command.targetCoord || command.target));
-        if (!hasCoordTokenIntersection(targetCoord, commandTarget)) return;
-        const arrivalCandidates = extractEpochMsCandidatesFromCommand(command);
-        const isMatchedByTime = isCommandArrivalInWindow(
-            command,
-            localWindowInfo,
-            arrivalCandidates,
-        );
-        if (!isMatchedByTime) return;
-        matchedWithTarget += 1;
-        sum += calcUnitsEqForHubQuery(command.squadUnits);
+      const commandTarget = cleanText(command && (command.targetCoord || command.target));
+      if (!hasCoordTokenIntersection(targetCoord, commandTarget)) return;
+      const arrivalCandidates = extractEpochMsCandidatesFromCommand(command);
+      const isMatchedByTime = isCommandArrivalInWindow(
+        command,
+        localWindowInfo,
+        arrivalCandidates,
+      );
+      if (!isMatchedByTime) return;
+      matchedWithTarget += 1;
+      sum += calcUnitsEqForHubQuery(command.squadUnits);
     });
     if (matchedWithTarget <= 0) {
-        candidates.forEach((command) => {
-            const commandTarget = cleanText(command && (command.targetCoord || command.target));
-            const hasTargetTokens = buildCoordTokens(commandTarget).size > 0;
-            if (hasTargetTokens) return;
-            const arrivalCandidates = extractEpochMsCandidatesFromCommand(command);
-            const isMatchedByTime = isCommandArrivalInWindow(
-                command,
-                localWindowInfo,
-                arrivalCandidates,
-            );
-            if (!isMatchedByTime) return;
-            sum += calcUnitsEqForHubQuery(command.squadUnits);
-        });
+      candidates.forEach((command) => {
+        const commandTarget = cleanText(command && (command.targetCoord || command.target));
+        const hasTargetTokens = buildCoordTokens(commandTarget).size > 0;
+        if (hasTargetTokens) return;
+        const arrivalCandidates = extractEpochMsCandidatesFromCommand(command);
+        const isMatchedByTime = isCommandArrivalInWindow(
+          command,
+          localWindowInfo,
+          arrivalCandidates,
+        );
+        if (!isMatchedByTime) return;
+        sum += calcUnitsEqForHubQuery(command.squadUnits);
+      });
     }
     return Math.max(0, Math.round(sum));
-};
+  };
 
-const normalizeSliceConflictWindowForCheck = (windowInfo) => {
+  const normalizeSliceConflictWindowForCheck = (windowInfo) => {
     if (!windowInfo || typeof windowInfo !== "object") return null;
     let startMs = toFiniteEpochMs(windowInfo.startMs);
     let endMs = toFiniteEpochMs(windowInfo.endMs);
     if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) return windowInfo;
     if (startMs > endMs) {
-        const temp = startMs;
-        startMs = endMs;
-        endMs = temp;
+      const temp = startMs;
+      startMs = endMs;
+      endMs = temp;
     }
     const widthMs = Math.max(0, endMs - startMs);
     const timingPointMs = toFiniteEpochMs(windowInfo.timingPointMs);
@@ -13343,260 +13410,260 @@ const normalizeSliceConflictWindowForCheck = (windowInfo) => {
     const clampedEnd = pivotMs;
     const clampedStart = Math.max(0, clampedEnd - 100);
     return {
-        ...windowInfo,
-        startMs: clampedStart,
-        endMs: clampedEnd,
-        timingLabel: `${formatTimeWithMs(clampedStart)}-${formatTimeWithMs(clampedEnd)}`,
-        source: `${cleanText(windowInfo.source) || "window"}+before_noble_100ms`,
-        conflictWindowClamped: true,
-        conflictWindowOriginalStartMs: startMs,
-        conflictWindowOriginalEndMs: endMs,
-        conflictWindowOriginalWidthMs: widthMs,
-        conflictWindowCenterMs: Math.round((startMs + endMs) / 2),
-        conflictWindowPivotMs: pivotMs,
+      ...windowInfo,
+      startMs: clampedStart,
+      endMs: clampedEnd,
+      timingLabel: `${formatTimeWithMs(clampedStart)}-${formatTimeWithMs(clampedEnd)}`,
+      source: `${cleanText(windowInfo.source) || "window"}+before_noble_100ms`,
+      conflictWindowClamped: true,
+      conflictWindowOriginalStartMs: startMs,
+      conflictWindowOriginalEndMs: endMs,
+      conflictWindowOriginalWidthMs: widthMs,
+      conflictWindowCenterMs: Math.round((startMs + endMs) / 2),
+      conflictWindowPivotMs: pivotMs,
     };
-};
+  };
 
-const parseUnitsMapFromCommandLabel = (textRaw) => {
+  const parseUnitsMapFromCommandLabel = (textRaw) => {
     const text = String(textRaw || "")
-    .replace(/\u00a0/g, " ")
-    .trim();
+      .replace(/\u00a0/g, " ")
+      .trim();
     if (!text) return {};
 
     const escaped = (value) =>
-    String(value || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      String(value || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const patterns = [
-        { unit: "spear", aliases: ["копь", "копье", "копьё", "копий", "spear"] },
-        { unit: "sword", aliases: ["меч", "мечник", "мечей", "sword"] },
-        { unit: "axe", aliases: ["топор", "топорщик", "топоров", "axe"] },
-        { unit: "archer", aliases: ["луч", "лучник", "лучников", "archer"] },
-        {
-            unit: "spy",
-            aliases: ["развед", "разведка", "лазут", "лазутчик", "spy"],
-        },
-        {
-            unit: "light",
-            aliases: ["лк", "легк", "легкая", "лёгкая", "light"],
-        },
-        {
-            unit: "heavy",
-            aliases: ["тк", "тяж", "тяжелая", "тяжёлая", "heavy"],
-        },
-        { unit: "ram", aliases: ["таран", "ram"] },
-        { unit: "catapult", aliases: ["ката", "катап", "catapult"] },
-        { unit: "knight", aliases: ["пал", "паладин", "knight"] },
-        { unit: "snob", aliases: ["двор", "дворянин", "snob"] },
-        { unit: "marcher", aliases: ["к.луч", "конный лучник", "marcher"] },
+      { unit: "spear", aliases: ["копь", "копье", "копьё", "копий", "spear"] },
+      { unit: "sword", aliases: ["меч", "мечник", "мечей", "sword"] },
+      { unit: "axe", aliases: ["топор", "топорщик", "топоров", "axe"] },
+      { unit: "archer", aliases: ["луч", "лучник", "лучников", "archer"] },
+      {
+        unit: "spy",
+        aliases: ["развед", "разведка", "лазут", "лазутчик", "spy"],
+      },
+      {
+        unit: "light",
+        aliases: ["лк", "легк", "легкая", "лёгкая", "light"],
+      },
+      {
+        unit: "heavy",
+        aliases: ["тк", "тяж", "тяжелая", "тяжёлая", "heavy"],
+      },
+      { unit: "ram", aliases: ["таран", "ram"] },
+      { unit: "catapult", aliases: ["ката", "катап", "catapult"] },
+      { unit: "knight", aliases: ["пал", "паладин", "knight"] },
+      { unit: "snob", aliases: ["двор", "дворянин", "snob"] },
+      { unit: "marcher", aliases: ["к.луч", "конный лучник", "marcher"] },
     ];
     const units = {};
     const add = (unit, rawCount) => {
-        const count = Math.max(0, toInt(rawCount) || 0);
-        if (!unit || !count) return;
-        units[unit] = Math.max(0, toInt(units[unit]) || 0) + count;
+      const count = Math.max(0, toInt(rawCount) || 0);
+      if (!unit || !count) return;
+      units[unit] = Math.max(0, toInt(units[unit]) || 0) + count;
     };
 
     patterns.forEach(({ unit, aliases }) => {
-        const aliasPattern = aliases
+      const aliasPattern = aliases
         .map((alias) => escaped(alias))
         .filter(Boolean)
         .join("|");
-        if (!aliasPattern) return;
-        const reAfter = new RegExp(
-            `(?:^|[^A-Za-zА-Яа-яЁё0-9_])(?:${aliasPattern})[^\\d]{0,5}(\\d{1,7})`,
-            "gi",
-        );
-        const reBefore = new RegExp(
-            `(?:^|[^A-Za-zА-Яа-яЁё0-9_])(\\d{1,7})[^A-Za-zА-Яа-яЁё0-9_]{0,5}(?:${aliasPattern})`,
-            "gi",
-        );
-        let match = null;
-        while ((match = reAfter.exec(text))) {
-            add(unit, match[1]);
-        }
-        while ((match = reBefore.exec(text))) {
-            add(unit, match[1]);
-        }
+      if (!aliasPattern) return;
+      const reAfter = new RegExp(
+        `(?:^|[^A-Za-zА-Яа-яЁё0-9_])(?:${aliasPattern})[^\\d]{0,5}(\\d{1,7})`,
+        "gi",
+      );
+      const reBefore = new RegExp(
+        `(?:^|[^A-Za-zА-Яа-яЁё0-9_])(\\d{1,7})[^A-Za-zА-Яа-яЁё0-9_]{0,5}(?:${aliasPattern})`,
+        "gi",
+      );
+      let match = null;
+      while ((match = reAfter.exec(text))) {
+        add(unit, match[1]);
+      }
+      while ((match = reBefore.exec(text))) {
+        add(unit, match[1]);
+      }
     });
 
     return normalizeUnitsMap(units);
-};
+  };
 
-const parseUnitsMapFromTooltipPayload = (payloadRaw, speedModel = null) => {
+  const parseUnitsMapFromTooltipPayload = (payloadRaw, speedModel = null) => {
     const addCount = (target, unitRaw, countRaw) => {
-        const unit = normalizeUnitKeyForSupportCalc(unitRaw);
-        const count = Math.max(0, toInt(countRaw) || 0);
-        if (!unit || !count) return;
-        if (!isUnitAllowedInWorld(unit, speedModel)) return;
-        target[unit] = Math.max(0, toInt(target[unit]) || 0) + count;
+      const unit = normalizeUnitKeyForSupportCalc(unitRaw);
+      const count = Math.max(0, toInt(countRaw) || 0);
+      if (!unit || !count) return;
+      if (!isUnitAllowedInWorld(unit, speedModel)) return;
+      target[unit] = Math.max(0, toInt(target[unit]) || 0) + count;
     };
     const mergeUnits = (target, source) => {
-        Object.entries(
-            source && typeof source === "object" && !Array.isArray(source)
-            ? source
-            : {},
-        ).forEach(([unit, count]) => addCount(target, unit, count));
+      Object.entries(
+        source && typeof source === "object" && !Array.isArray(source)
+          ? source
+          : {},
+      ).forEach(([unit, count]) => addCount(target, unit, count));
     };
     const decodeEntities = (value) =>
-    safe(() => {
+      safe(() => {
         const node = document.createElement("textarea");
         node.innerHTML = String(value || "");
         return node.value;
-    }, String(value || ""));
+      }, String(value || ""));
 
     const raw = String(payloadRaw || "");
     if (!raw) return {};
 
     const units = {};
     const sourceVariants = Array.from(
-        new Set([
-            raw,
-            decodeEntities(raw),
-            tooltipHtmlToText(raw) || "",
-            tooltipHtmlToText(decodeEntities(raw)) || "",
-        ]),
+      new Set([
+        raw,
+        decodeEntities(raw),
+        tooltipHtmlToText(raw) || "",
+        tooltipHtmlToText(decodeEntities(raw)) || "",
+      ]),
     ).filter(Boolean);
 
     sourceVariants.forEach((source) => {
-        const iconWithNumberRe =
-              /(?:unit_|\/tiny\/|\/unit\/)([a-z_]+)(?:@2x)?(?:\.(?:png|webp|gif|jpg|jpeg))?[^0-9]{0,120}(\d{1,7})/gi;
-        let match = null;
-        while ((match = iconWithNumberRe.exec(source))) {
-            addCount(units, match[1], match[2]);
-        }
-        mergeUnits(units, parseUnitsMapFromCommandLabel(source));
+      const iconWithNumberRe =
+        /(?:unit_|\/tiny\/|\/unit\/)([a-z_]+)(?:@2x)?(?:\.(?:png|webp|gif|jpg|jpeg))?[^0-9]{0,120}(\d{1,7})/gi;
+      let match = null;
+      while ((match = iconWithNumberRe.exec(source))) {
+        addCount(units, match[1], match[2]);
+      }
+      mergeUnits(units, parseUnitsMapFromCommandLabel(source));
     });
 
     return normalizeSupportUnitsMap(units, speedModel);
-};
+  };
 
-const extractSupportCommandsFromInfoVillageDoc = (
+  const extractSupportCommandsFromInfoVillageDoc = (
     doc,
     { targetCoord = null } = {},
-) => {
+  ) => {
     const parsed = parseInfoVillagePlanningPayload(doc);
     const items =
-          parsed &&
-          parsed.dump &&
-          Array.isArray(parsed.dump.items)
-    ? parsed.dump.items
-    : [];
+      parsed &&
+      parsed.dump &&
+      Array.isArray(parsed.dump.items)
+        ? parsed.dump.items
+        : [];
     if (!items.length) return [];
     const targetKey = normalizeCoordKey(targetCoord);
     const supportRows = [];
     items.forEach((item) => {
-        if (!item || typeof item !== "object") return;
-        const textSource = String(
-            [
-                cleanText(item.commandType) || "",
-                cleanText(item.displayType) || "",
-                cleanText(item.commandLabel) || "",
-                cleanText(item.kindText) || "",
-            ].join(" "),
-        ).toLowerCase();
-        if (/(?:return|back|возврат|отозван)/i.test(textSource)) return;
-        const nature = getTribeTimelineEntryNature(item);
-        const isSupport =
-              nature === "support" || /(?:support|подкреп|поддерж|def)/i.test(textSource);
-        if (!isSupport) return;
+      if (!item || typeof item !== "object") return;
+      const textSource = String(
+        [
+          cleanText(item.commandType) || "",
+          cleanText(item.displayType) || "",
+          cleanText(item.commandLabel) || "",
+          cleanText(item.kindText) || "",
+        ].join(" "),
+      ).toLowerCase();
+      if (/(?:return|back|возврат|отозван)/i.test(textSource)) return;
+      const nature = getTribeTimelineEntryNature(item);
+      const isSupport =
+        nature === "support" || /(?:support|подкреп|поддерж|def)/i.test(textSource);
+      if (!isSupport) return;
 
-        const itemTargetCoord = normalizeCoordIdentity(item.targetCoord || targetCoord);
-        if (
-            targetKey &&
-            itemTargetCoord &&
-            !hasCoordTokenIntersection(targetKey, itemTargetCoord)
-        ) {
-            return;
-        }
-        const arrivalEpochMs = toFiniteEpochMs(item.arrivalEpochMs || item.etaEpochMs);
-        if (!Number.isFinite(arrivalEpochMs)) return;
-        const commandLabel =
-              cleanText(item.commandLabel) || cleanText(item.kindText) || "подкрепление";
-        const detectedUnits = Array.isArray(item.detectedUnits)
+      const itemTargetCoord = normalizeCoordIdentity(item.targetCoord || targetCoord);
+      if (
+        targetKey &&
+        itemTargetCoord &&
+        !hasCoordTokenIntersection(targetKey, itemTargetCoord)
+      ) {
+        return;
+      }
+      const arrivalEpochMs = toFiniteEpochMs(item.arrivalEpochMs || item.etaEpochMs);
+      if (!Number.isFinite(arrivalEpochMs)) return;
+      const commandLabel =
+        cleanText(item.commandLabel) || cleanText(item.kindText) || "подкрепление";
+      const detectedUnits = Array.isArray(item.detectedUnits)
         ? item.detectedUnits
-        .map((unit) => String(unit || "").toLowerCase())
-        .filter((unit) => isUnitAllowedInWorld(unit, state.speedModel))
+            .map((unit) => String(unit || "").toLowerCase())
+            .filter((unit) => isUnitAllowedInWorld(unit, state.speedModel))
         : [];
-        let squadUnits = normalizeUnitsMap(
-            item.squadUnits && typeof item.squadUnits === "object"
-            ? item.squadUnits
-            : parseUnitsMapFromCommandLabel(commandLabel),
-        );
-        if (!Object.keys(squadUnits).length && detectedUnits.length === 1) {
-            const compactLabel = String(commandLabel || "").replace(/\s+/g, "");
-            if (/^\d{1,6}$/.test(compactLabel)) {
-                const inferredCount = Math.max(0, toInt(compactLabel) || 0);
-                if (inferredCount > 0) {
-                    squadUnits = normalizeUnitsMap({
-                        [detectedUnits[0]]: inferredCount,
-                    });
-                }
-            }
+      let squadUnits = normalizeUnitsMap(
+        item.squadUnits && typeof item.squadUnits === "object"
+          ? item.squadUnits
+          : parseUnitsMapFromCommandLabel(commandLabel),
+      );
+      if (!Object.keys(squadUnits).length && detectedUnits.length === 1) {
+        const compactLabel = String(commandLabel || "").replace(/\s+/g, "");
+        if (/^\d{1,6}$/.test(compactLabel)) {
+          const inferredCount = Math.max(0, toInt(compactLabel) || 0);
+          if (inferredCount > 0) {
+            squadUnits = normalizeUnitsMap({
+              [detectedUnits[0]]: inferredCount,
+            });
+          }
         }
-        supportRows.push({
-            id:
-            cleanText(item.id) ||
-            `iv_support_${hashString(`${itemTargetCoord || targetCoord || "?"}|${arrivalEpochMs}|${commandLabel}`)}`,
-            commandId:
-            cleanText(item.commandId) ||
-            cleanText(item.sourceCommandId) ||
-            cleanText(getUrlParam(cleanText(item.commandUrl), "id")) ||
-            null,
-            sourceCommandId:
-            cleanText(item.sourceCommandId) ||
-            cleanText(item.commandId) ||
-            cleanText(getUrlParam(cleanText(item.commandUrl), "id")) ||
-            null,
-            commandUrl: cleanText(item.commandUrl) || null,
-            commandType: "support",
-            tribeCommandNature: "support",
-            kindText: "подкрепление",
-            commandLabel,
-            targetCoord: itemTargetCoord || targetCoord || null,
-            arrivalEpochMs,
-            etaEpochMs: arrivalEpochMs,
-            arrivalAtMs: arrivalEpochMs,
-            arrivalText:
-            cleanText(item.arrivalText) || formatDateTimeShortWithMs(arrivalEpochMs),
-            squadUnits,
-            source: "info_village_commands",
-        });
+      }
+      supportRows.push({
+        id:
+          cleanText(item.id) ||
+          `iv_support_${hashString(`${itemTargetCoord || targetCoord || "?"}|${arrivalEpochMs}|${commandLabel}`)}`,
+        commandId:
+          cleanText(item.commandId) ||
+          cleanText(item.sourceCommandId) ||
+          cleanText(getUrlParam(cleanText(item.commandUrl), "id")) ||
+          null,
+        sourceCommandId:
+          cleanText(item.sourceCommandId) ||
+          cleanText(item.commandId) ||
+          cleanText(getUrlParam(cleanText(item.commandUrl), "id")) ||
+          null,
+        commandUrl: cleanText(item.commandUrl) || null,
+        commandType: "support",
+        tribeCommandNature: "support",
+        kindText: "подкрепление",
+        commandLabel,
+        targetCoord: itemTargetCoord || targetCoord || null,
+        arrivalEpochMs,
+        etaEpochMs: arrivalEpochMs,
+        arrivalAtMs: arrivalEpochMs,
+        arrivalText:
+          cleanText(item.arrivalText) || formatDateTimeShortWithMs(arrivalEpochMs),
+        squadUnits,
+        source: "info_village_commands",
+      });
     });
     return supportRows;
-};
+  };
 
-const getSliceConflictSupportDetailsCache = () => {
+  const getSliceConflictSupportDetailsCache = () => {
     if (
-        !state.sliceConflictSupportDetailsCache ||
-        typeof state.sliceConflictSupportDetailsCache !== "object" ||
-        Array.isArray(state.sliceConflictSupportDetailsCache)
+      !state.sliceConflictSupportDetailsCache ||
+      typeof state.sliceConflictSupportDetailsCache !== "object" ||
+      Array.isArray(state.sliceConflictSupportDetailsCache)
     ) {
-        state.sliceConflictSupportDetailsCache = {};
+      state.sliceConflictSupportDetailsCache = {};
     }
     return state.sliceConflictSupportDetailsCache;
-};
+  };
 
-const resolveSliceConflictCommandId = (command) =>
-cleanText(command && command.commandId) ||
-      cleanText(command && command.sourceCommandId) ||
-      cleanText(getUrlParam(cleanText(command && command.commandUrl), "id")) ||
-      cleanText(command && command.id) ||
-      null;
+  const resolveSliceConflictCommandId = (command) =>
+    cleanText(command && command.commandId) ||
+    cleanText(command && command.sourceCommandId) ||
+    cleanText(getUrlParam(cleanText(command && command.commandUrl), "id")) ||
+    cleanText(command && command.id) ||
+    null;
 
-const resolveSliceConflictCommandUrl = (command) => {
+  const resolveSliceConflictCommandUrl = (command) => {
     const directUrl = cleanText(command && command.commandUrl);
     if (directUrl) {
-        return safe(() => new URL(directUrl, location.origin).toString(), null);
+      return safe(() => new URL(directUrl, location.origin).toString(), null);
     }
     const commandId = resolveSliceConflictCommandId(command);
     if (!commandId) return null;
     return buildGameUrl({
-        screen: "info_command",
-        id: commandId,
-        type: "other",
+      screen: "info_command",
+      id: commandId,
+      type: "other",
     });
-};
+  };
 
-const buildSliceConflictCommandUrlVariants = (command) => {
+  const buildSliceConflictCommandUrlVariants = (command) => {
     const variants = new Set();
     const addVariant = (value) => {
       const normalized = cleanText(value);
@@ -13994,191 +14061,194 @@ const buildSliceConflictCommandUrlVariants = (command) => {
           startMs: Math.min(strictStart, strictEnd) - 50,
           endMs: Math.max(strictStart, strictEnd) + 50,
         };
-          normalizedCachedCommands.forEach((command) => {
+        normalizedCachedCommands.forEach((command) => {
+          if (!command) return;
+          const nature = getTribeTimelineEntryNature(command);
+          if (nature !== "support") return;
+          const commandTarget = cleanText(command.targetCoord || command.target);
+          if (!hasCoordTokenIntersection(windowInfo.targetCoord, commandTarget)) return;
+          const arrivalCandidates = extractEpochMsCandidatesFromCommand(command);
+          const inWindow = isCommandArrivalInWindow(
+            command,
+            graceWindow,
+            arrivalCandidates,
+          );
+          if (!inWindow) return;
+          matched.push(command);
+          matchedByTargetGrace.push(command);
+          collectUnits(command);
+        });
+      }
+    }
+    if (!matched.length) {
+      normalizedCachedCommands.forEach((command) => {
         if (!command) return;
         const nature = getTribeTimelineEntryNature(command);
         if (nature !== "support") return;
         const commandTarget = cleanText(command.targetCoord || command.target);
-        if (!hasCoordTokenIntersection(windowInfo.targetCoord, commandTarget)) return;
+        const hasTargetTokens = buildCoordTokens(commandTarget).size > 0;
+        if (hasTargetTokens) return;
         const arrivalCandidates = extractEpochMsCandidatesFromCommand(command);
-        const inWindow =
-            typeof graceWindow !== "undefined" && graceWindow
-                ? isCommandArrivalInWindow(command, graceWindow, arrivalCandidates)
-                : isCommandArrivalInWindow(command, windowInfo, arrivalCandidates);
+        const inWindow = isCommandArrivalInWindow(
+          command,
+          windowInfo,
+          arrivalCandidates,
+        );
         if (!inWindow) return;
         matched.push(command);
-        matchedByTargetGrace.push(command);
+        matchedUnknownTarget.push(command);
         collectUnits(command);
-    });
-    if (!matched.length) {
-        normalizedCachedCommands.forEach((command) => {
-            if (!command) return;
-            const nature = getTribeTimelineEntryNature(command);
-            if (nature !== "support") return;
-            const commandTarget = cleanText(command.targetCoord || command.target);
-            const hasTargetTokens = buildCoordTokens(commandTarget).size > 0;
-            if (hasTargetTokens) return;
-            const arrivalCandidates = extractEpochMsCandidatesFromCommand(command);
-            const inWindow = isCommandArrivalInWindow(
-                command,
-                windowInfo,
-                arrivalCandidates,
-            );
-            if (!inWindow) return;
-            matched.push(command);
-            matchedUnknownTarget.push(command);
-            collectUnits(command);
-        });
+      });
     }
     if (!matched.length) {
-        normalizedCachedCommands.forEach((command) => {
-            if (!command) return;
-            const nature = getTribeTimelineEntryNature(command);
-            if (nature !== "support") return;
-            const arrivalCandidates = extractEpochMsCandidatesFromCommand(command);
-            const inWindow = isCommandArrivalInWindow(
-                command,
-                windowInfo,
-                arrivalCandidates,
-            );
-            if (!inWindow) return;
-            matched.push(command);
-            matchedByTimeOnly.push(command);
-            collectUnits(command);
-        });
+      normalizedCachedCommands.forEach((command) => {
+        if (!command) return;
+        const nature = getTribeTimelineEntryNature(command);
+        if (nature !== "support") return;
+        const arrivalCandidates = extractEpochMsCandidatesFromCommand(command);
+        const inWindow = isCommandArrivalInWindow(
+          command,
+          windowInfo,
+          arrivalCandidates,
+        );
+        if (!inWindow) return;
+        matched.push(command);
+        matchedByTimeOnly.push(command);
+        collectUnits(command);
+      });
     }
     if (!matched.length) return null;
     return {
-        ...windowInfo,
-        matchedCount: matched.length,
-        unknownTargetCount: matchedUnknownTarget.length,
-        timeOnlyCount: matchedByTimeOnly.length,
-        targetGraceCount: matchedByTargetGrace.length,
-        summedUnits,
-        unitsHtml: formatPlanUnitsIconsHtml(summedUnits),
+      ...windowInfo,
+      matchedCount: matched.length,
+      unknownTargetCount: matchedUnknownTarget.length,
+      timeOnlyCount: matchedByTimeOnly.length,
+      targetGraceCount: matchedByTargetGrace.length,
+      summedUnits,
+      unitsHtml: formatPlanUnitsIconsHtml(summedUnits),
     };
-};
+  };
 
-const buildAllySliceConflictSummaryFromCache = (rowElement) => {
+  const buildAllySliceConflictSummaryFromCache = (rowElement) => {
     const windowInfo = buildSliceTimingWindowFromRow(rowElement);
     return buildAllySliceConflictSummaryByWindow(windowInfo);
-};
+  };
 
-const buildAllySliceConflictSummaryFromPlanCommand = (commandRaw) => {
+  const buildAllySliceConflictSummaryFromPlanCommand = (commandRaw) => {
     const windowInfo = buildSliceTimingWindowFromPlanCommand(commandRaw);
     return buildAllySliceConflictSummaryByWindow(windowInfo);
-};
+  };
 
-const buildSliceConflictDebugSnapshot = (windowInfo) => {
+  const buildSliceConflictDebugSnapshot = (windowInfo) => {
     const normalizedCachedCommands = getSliceConflictCommandCandidates();
     const ownRowsCount = buildOwnCommandsCacheRowsForConflict().length;
     const snapshot = {
-        hasWindow: Boolean(windowInfo && cleanText(windowInfo.targetKey)),
-        window: windowInfo
-            ? {
-                action: cleanText(windowInfo.action) || null,
-                incomingId: cleanText(windowInfo.incomingId) || null,
-                targetCoord: cleanText(windowInfo.targetCoord) || null,
-                targetKey: cleanText(windowInfo.targetKey) || null,
-                startMs: toFiniteEpochMs(windowInfo.startMs),
-                endMs: toFiniteEpochMs(windowInfo.endMs),
-                timingLabel: cleanText(windowInfo.timingLabel) || null,
-            }
-            : null,
-        cacheRows: normalizedCachedCommands.length,
-        ownRows: ownRowsCount,
-        supportRows: 0,
-        targetRows: 0,
-        windowRows: 0,
-        invalidArrivalRows: 0,
-        unknownTargetRowsInWindow: 0,
-        timeOnlySupportRowsInWindow: 0,
-        sample: [],
-        windowOnlySample: [],
+      hasWindow: Boolean(windowInfo && cleanText(windowInfo.targetKey)),
+      window: windowInfo
+        ? {
+            action: cleanText(windowInfo.action) || null,
+            incomingId: cleanText(windowInfo.incomingId) || null,
+            targetCoord: cleanText(windowInfo.targetCoord) || null,
+            targetKey: cleanText(windowInfo.targetKey) || null,
+            startMs: toFiniteEpochMs(windowInfo.startMs),
+            endMs: toFiniteEpochMs(windowInfo.endMs),
+            timingLabel: cleanText(windowInfo.timingLabel) || null,
+          }
+        : null,
+      cacheRows: normalizedCachedCommands.length,
+      ownRows: ownRowsCount,
+      supportRows: 0,
+      targetRows: 0,
+      windowRows: 0,
+      invalidArrivalRows: 0,
+      unknownTargetRowsInWindow: 0,
+      timeOnlySupportRowsInWindow: 0,
+      sample: [],
+      windowOnlySample: [],
     };
     normalizedCachedCommands.forEach((command) => {
-        const nature = getTribeTimelineEntryNature(command);
-        const targetCoord = cleanText(command && (command.targetCoord || command.target));
-        const targetKey = normalizeCoordKey(targetCoord);
-        const arrivalCandidates = extractEpochMsCandidatesFromCommand(command);
-        const dayCandidates = getCommandArrivalDayMsCandidates(
-            command,
-            arrivalCandidates,
+      const nature = getTribeTimelineEntryNature(command);
+      const targetCoord = cleanText(command && (command.targetCoord || command.target));
+      const targetKey = normalizeCoordKey(targetCoord);
+      const arrivalCandidates = extractEpochMsCandidatesFromCommand(command);
+      const dayCandidates = getCommandArrivalDayMsCandidates(
+        command,
+        arrivalCandidates,
+      );
+      if (nature === "support") snapshot.supportRows += 1;
+      if (
+        nature === "support" &&
+        snapshot.hasWindow &&
+        hasCoordTokenIntersection(snapshot.window.targetCoord, targetCoord)
+      ) {
+        snapshot.targetRows += 1;
+        const inWindow = isCommandArrivalInWindow(
+          command,
+          snapshot.window,
+          arrivalCandidates,
         );
-        if (nature === "support") snapshot.supportRows += 1;
-        if (
-            nature === "support" &&
-            snapshot.hasWindow &&
-            hasCoordTokenIntersection(snapshot.window.targetCoord, targetCoord)
-        ) {
-            snapshot.targetRows += 1;
-            const inWindow = isCommandArrivalInWindow(
-                command,
-                snapshot.window,
-                arrivalCandidates,
-            );
-            if (inWindow) {
-                snapshot.windowRows += 1;
-            } else if (!arrivalCandidates.length) {
-                snapshot.invalidArrivalRows += 1;
-            }
+        if (inWindow) {
+          snapshot.windowRows += 1;
+        } else if (!arrivalCandidates.length) {
+          snapshot.invalidArrivalRows += 1;
         }
-        if (nature === "support" && snapshot.hasWindow) {
-            const hasTargetTokens = buildCoordTokens(targetCoord).size > 0;
-            const inWindowByAnyTarget = isCommandArrivalInWindow(
-                command,
-                snapshot.window,
-                arrivalCandidates,
-            );
-            if (inWindowByAnyTarget) {
-                snapshot.timeOnlySupportRowsInWindow += 1;
-                if (snapshot.windowOnlySample.length < 8) {
-                    snapshot.windowOnlySample.push({
-                        id:
-                            cleanText(command && command.id) ||
-                            cleanText(command && command.sourceCommandId) ||
-                            null,
-                        targetCoord: targetCoord || null,
-                        nature,
-                        kind: cleanText(command && command.kindText) || null,
-                        arrivalMs: arrivalCandidates.length
-                            ? Math.round(arrivalCandidates[0])
-                            : null,
-                        arrivalText: cleanText(command && command.arrivalText) || null,
-                        dayCandidates: dayCandidates,
-                    });
-                }
-            }
-            if (!hasTargetTokens) {
-                if (inWindowByAnyTarget) snapshot.unknownTargetRowsInWindow += 1;
-            }
-        }
-        if (snapshot.sample.length < 8) {
-            snapshot.sample.push({
-                id:
-                    cleanText(command && command.id) ||
-                    cleanText(command && command.sourceCommandId) ||
-                    null,
-                nature,
-                kind: cleanText(command && command.kindText) || null,
-                commandType: cleanText(command && command.commandType) || null,
-                targetCoord: targetCoord || null,
-                targetKey: targetKey || null,
-                arrivalMs: arrivalCandidates.length ? Math.round(arrivalCandidates[0]) : null,
-                arrivalText: cleanText(command && command.arrivalText) || null,
-                arrivalCandidatesCount: arrivalCandidates.length,
-                dayCandidates: dayCandidates,
+      }
+      if (nature === "support" && snapshot.hasWindow) {
+        const hasTargetTokens = buildCoordTokens(targetCoord).size > 0;
+        const inWindowByAnyTarget = isCommandArrivalInWindow(
+          command,
+          snapshot.window,
+          arrivalCandidates,
+        );
+        if (inWindowByAnyTarget) {
+          snapshot.timeOnlySupportRowsInWindow += 1;
+          if (snapshot.windowOnlySample.length < 8) {
+            snapshot.windowOnlySample.push({
+              id:
+                cleanText(command && command.id) ||
+                cleanText(command && command.sourceCommandId) ||
+                null,
+              targetCoord: targetCoord || null,
+              nature,
+              kind: cleanText(command && command.kindText) || null,
+              arrivalMs: arrivalCandidates.length
+                ? Math.round(arrivalCandidates[0])
+                : null,
+              arrivalText: cleanText(command && command.arrivalText) || null,
+              dayCandidates: dayCandidates,
             });
+          }
         }
+        if (!hasTargetTokens) {
+          if (inWindowByAnyTarget) snapshot.unknownTargetRowsInWindow += 1;
+        }
+      }
+      if (snapshot.sample.length < 8) {
+        snapshot.sample.push({
+          id:
+            cleanText(command && command.id) ||
+            cleanText(command && command.sourceCommandId) ||
+            null,
+          nature,
+          kind: cleanText(command && command.kindText) || null,
+          commandType: cleanText(command && command.commandType) || null,
+          targetCoord: targetCoord || null,
+          targetKey: targetKey || null,
+          arrivalMs: arrivalCandidates.length ? Math.round(arrivalCandidates[0]) : null,
+          arrivalText: cleanText(command && command.arrivalText) || null,
+          arrivalCandidatesCount: arrivalCandidates.length,
+          dayCandidates: dayCandidates,
+        });
+      }
     });
     return snapshot;
-};
+  };
 
-const buildSliceConflictFullDebugDump = (windowInfo) => {
+  const buildSliceConflictFullDebugDump = (windowInfo) => {
     const commands = getSliceConflictCommandCandidates();
     const ownNickNorm = String(safe(() => window.game_data.player.name, "") || "")
-        .trim()
-        .toLowerCase();
+      .trim()
+      .toLowerCase();
     const windowStartMs = toFiniteEpochMs(windowInfo && windowInfo.startMs);
     const windowEndMs = toFiniteEpochMs(windowInfo && windowInfo.endMs);
     const windowTargetCoord = cleanText(windowInfo && windowInfo.targetCoord);
@@ -14186,231 +14256,227 @@ const buildSliceConflictFullDebugDump = (windowInfo) => {
     const windowDayRange = resolveWindowDayRangeFromWindowInfo(windowInfo);
     const mappedSupport = [];
     commands.forEach((command) => {
-        const nature = getTribeTimelineEntryNature(command);
-        if (nature !== "support") return;
-        const commandTargetCoord = cleanText(command && (command.targetCoord || command.target));
-        const commandTargetTokens = Array.from(buildCoordTokens(commandTargetCoord));
-        const arrivalCandidates = extractEpochMsCandidatesFromCommand(command);
-        const dayCandidates = getCommandArrivalDayMsCandidates(command, arrivalCandidates);
-        const intersectsTarget = hasCoordTokenIntersection(
-            windowTargetCoord,
-            commandTargetCoord,
-        );
-        const inWindowStrict = isCommandArrivalInWindow(
-            command,
-            windowInfo,
-            arrivalCandidates,
-        );
-        const inWindowPlus50ms =
-            Number.isFinite(windowStartMs) && Number.isFinite(windowEndMs)
-                ? isCommandArrivalInWindow(
-                    command,
-                    {
-                        ...windowInfo,
-                        startMs: Math.min(windowStartMs, windowEndMs) - 50,
-                        endMs: Math.max(windowStartMs, windowEndMs) + 50,
-                    },
-                    arrivalCandidates,
-                )
-                : false;
-        const ownerNick = cleanText(
-            command &&
-                (command.ownerNick ||
-                    command.nick ||
-                    command.player ||
-                    command.attackerNick),
-        );
-        const ownerNickNorm = String(ownerNick || "")
-            .trim()
-            .toLowerCase();
-        const sourceTag = cleanText(command && command.source);
-        const isOwn =
-            sourceTag === "own_overview_commands" ||
-            (ownNickNorm && ownerNickNorm && ownNickNorm === ownerNickNorm);
-        mappedSupport.push({
-            id:
-                cleanText(command && command.id) ||
-                cleanText(command && command.sourceCommandId) ||
-                null,
-            source: sourceTag || null,
-            ownerNick: ownerNick || null,
-            isOwn,
-            commandType: cleanText(command && command.commandType) || null,
-            kindText: cleanText(command && command.kindText) || null,
-            targetCoord: commandTargetCoord || null,
-            targetTokens: commandTargetTokens,
-            arrivalText:
-                cleanText(command && command.arrivalText) ||
-                cleanText(command && command.arrivalServerTimeMsText) ||
-                null,
-            arrivalServerTimeMsText:
-                cleanText(command && command.arrivalServerTimeMsText) || null,
-            etaEpochMs: toFiniteEpochMs(command && command.etaEpochMs),
-            arrivalEpochMs: toFiniteEpochMs(
-                command && (command.arrivalEpochMs || command.arrivalAtMs || command.arrivalMs),
-            ),
-            arrivalCandidates,
-            dayCandidates,
-            intersectsTarget,
-            inWindowStrict,
-            inWindowPlus50ms,
-            matchState:
-                intersectsTarget && inWindowStrict
-                    ? "target+window"
-                    : intersectsTarget && inWindowPlus50ms
-                        ? "target+window(+50ms)"
-                        : !intersectsTarget && inWindowStrict
-                            ? "window_only"
-                            : "no_match",
-        });
+      const nature = getTribeTimelineEntryNature(command);
+      if (nature !== "support") return;
+      const commandTargetCoord = cleanText(command && (command.targetCoord || command.target));
+      const commandTargetTokens = Array.from(buildCoordTokens(commandTargetCoord));
+      const arrivalCandidates = extractEpochMsCandidatesFromCommand(command);
+      const dayCandidates = getCommandArrivalDayMsCandidates(command, arrivalCandidates);
+      const intersectsTarget = hasCoordTokenIntersection(
+        windowTargetCoord,
+        commandTargetCoord,
+      );
+      const inWindowStrict = isCommandArrivalInWindow(
+        command,
+        windowInfo,
+        arrivalCandidates,
+      );
+      const inWindowPlus50ms =
+        Number.isFinite(windowStartMs) && Number.isFinite(windowEndMs)
+          ? isCommandArrivalInWindow(
+              command,
+              {
+                ...windowInfo,
+                startMs: Math.min(windowStartMs, windowEndMs) - 50,
+                endMs: Math.max(windowStartMs, windowEndMs) + 50,
+              },
+              arrivalCandidates,
+            )
+          : false;
+      const ownerNick = cleanText(
+        command &&
+          (command.ownerNick ||
+            command.nick ||
+            command.player ||
+            command.attackerNick),
+      );
+      const ownerNickNorm = String(ownerNick || "")
+        .trim()
+        .toLowerCase();
+      const sourceTag = cleanText(command && command.source);
+      const isOwn =
+        sourceTag === "own_overview_commands" ||
+        (ownNickNorm && ownerNickNorm && ownNickNorm === ownerNickNorm);
+      mappedSupport.push({
+        id:
+          cleanText(command && command.id) ||
+          cleanText(command && command.sourceCommandId) ||
+          null,
+        source: sourceTag || null,
+        ownerNick: ownerNick || null,
+        isOwn,
+        commandType: cleanText(command && command.commandType) || null,
+        kindText: cleanText(command && command.kindText) || null,
+        targetCoord: commandTargetCoord || null,
+        targetTokens: commandTargetTokens,
+        arrivalText:
+          cleanText(command && command.arrivalText) ||
+          cleanText(command && command.arrivalServerTimeMsText) ||
+          null,
+        arrivalServerTimeMsText:
+          cleanText(command && command.arrivalServerTimeMsText) || null,
+        etaEpochMs: toFiniteEpochMs(command && command.etaEpochMs),
+        arrivalEpochMs: toFiniteEpochMs(
+          command && (command.arrivalEpochMs || command.arrivalAtMs || command.arrivalMs),
+        ),
+        arrivalCandidates,
+        dayCandidates,
+        intersectsTarget,
+        inWindowStrict,
+        inWindowPlus50ms,
+        matchState:
+          intersectsTarget && inWindowStrict
+            ? "target+window"
+            : intersectsTarget && inWindowPlus50ms
+              ? "target+window(+50ms)"
+              : !intersectsTarget && inWindowStrict
+                ? "window_only"
+                : "no_match",
+      });
     });
     return {
-        window: {
-            action: cleanText(windowInfo && windowInfo.action) || null,
-            incomingId: cleanText(windowInfo && windowInfo.incomingId) || null,
-            targetCoord: windowTargetCoord || null,
-            targetTokens: windowTokens,
-            startMs: windowStartMs,
-            endMs: windowEndMs,
-            timingLabel: cleanText(windowInfo && windowInfo.timingLabel) || null,
-            dayRange: windowDayRange,
-        },
-        counts: {
-            allCandidates: commands.length,
-            supportCandidates: mappedSupport.length,
-            ownSupportCandidates: mappedSupport.filter((row) => row.isOwn).length,
-            allySupportCandidates: mappedSupport.filter((row) => !row.isOwn).length,
-            strictMatches: mappedSupport.filter(
-                (row) => row.intersectsTarget && row.inWindowStrict,
-            ).length,
-            plus50Matches: mappedSupport.filter(
-                (row) => row.intersectsTarget && row.inWindowPlus50ms,
-            ).length,
-            windowOnlyMatches: mappedSupport.filter(
-                (row) => !row.intersectsTarget && row.inWindowStrict,
-            ).length,
-        },
-        allySupportCommands: mappedSupport.filter((row) => !row.isOwn),
-        ownSupportCommands: mappedSupport.filter((row) => row.isOwn),
+      window: {
+        action: cleanText(windowInfo && windowInfo.action) || null,
+        incomingId: cleanText(windowInfo && windowInfo.incomingId) || null,
+        targetCoord: windowTargetCoord || null,
+        targetTokens: windowTokens,
+        startMs: windowStartMs,
+        endMs: windowEndMs,
+        timingLabel: cleanText(windowInfo && windowInfo.timingLabel) || null,
+        dayRange: windowDayRange,
+      },
+      counts: {
+        allCandidates: commands.length,
+        supportCandidates: mappedSupport.length,
+        ownSupportCandidates: mappedSupport.filter((row) => row.isOwn).length,
+        allySupportCandidates: mappedSupport.filter((row) => !row.isOwn).length,
+        strictMatches: mappedSupport.filter(
+          (row) => row.intersectsTarget && row.inWindowStrict,
+        ).length,
+        plus50Matches: mappedSupport.filter(
+          (row) => row.intersectsTarget && row.inWindowPlus50ms,
+        ).length,
+        windowOnlyMatches: mappedSupport.filter(
+          (row) => !row.intersectsTarget && row.inWindowStrict,
+        ).length,
+      },
+      allySupportCommands: mappedSupport.filter((row) => !row.isOwn),
+      ownSupportCommands: mappedSupport.filter((row) => row.isOwn),
     };
-};
+  };
 
-const askSliceConflictProceedDialog = ({ summary } = {}) =>
+  const askSliceConflictProceedDialog = ({ summary } = {}) =>
     new Promise((resolve) => {
-        const info =
-            summary && typeof summary === "object"
-                ? summary
-                : buildAllySliceConflictSummaryFromCache(null);
-        if (!info) {
-            resolve(true);
-            return;
-        }
-        const root = document.body || document.documentElement;
-        if (!root) {
-            resolve(true);
-            return;
-        }
-        const backdrop = document.createElement("div");
-        backdrop.className = "smm-confirm-dialog-backdrop";
-        backdrop.style.position = "fixed";
-        backdrop.style.inset = "0";
-        backdrop.style.display = "flex";
-        backdrop.style.alignItems = "center";
-        backdrop.style.justifyContent = "center";
-        backdrop.style.background = "rgba(15,9,2,.52)";
-        backdrop.style.zIndex = "2147483646";
-        const coordText = cleanText(info.targetCoord) || "?";
-        const timingText = cleanText(info.timingLabel) || "—";
-        const matchedCount = Math.max(1, toInt(info.matchedCount) || 1);
-        const unknownTargetCount = Math.max(
-            0,
-            toInt(info.unknownTargetCount) || 0,
-        );
-        const timeOnlyCount = Math.max(0, toInt(info.timeOnlyCount) || 0);
-        const targetGraceCount = Math.max(0, toInt(info.targetGraceCount) || 0);
-        const unitsHtmlRaw =
-            typeof info.unitsHtml === "string" && info.unitsHtml
-                ? info.unitsHtml
-                : formatPlanUnitsIconsHtml(
-                    normalizeSupportUnitsMap(info.summedUnits, state.speedModel),
-                );
-        const unitsHtml =
-            typeof unitsHtmlRaw === "string" && unitsHtmlRaw
-                ? unitsHtmlRaw
-                : "—";
-        logSliceConflictDebug("modal_open", {
-            targetCoord: coordText,
-            timingLabel: timingText,
-            matchedCount,
-            unknownTargetCount,
-            timeOnlyCount,
-            targetGraceCount,
-            hasUnitsHtml: Boolean(cleanText(unitsHtml) && cleanText(unitsHtml) !== "—"),
-        });
-        backdrop.innerHTML = `
+      const info =
+        summary && typeof summary === "object"
+          ? summary
+          : buildAllySliceConflictSummaryFromCache(null);
+      if (!info) {
+        resolve(true);
+        return;
+      }
+      const root = document.body;
+      const backdrop = document.createElement("div");
+      backdrop.className = "smm-confirm-dialog-backdrop";
+      backdrop.style.position = "fixed";
+      backdrop.style.inset = "0";
+      backdrop.style.display = "flex";
+      backdrop.style.alignItems = "center";
+      backdrop.style.justifyContent = "center";
+      backdrop.style.background = "rgba(15,9,2,.52)";
+      backdrop.style.zIndex = "2147483646";
+      const coordText = cleanText(info.targetCoord) || "?";
+      const timingText = cleanText(info.timingLabel) || "—";
+      const matchedCount = Math.max(1, toInt(info.matchedCount) || 1);
+      const unknownTargetCount = Math.max(
+        0,
+        toInt(info.unknownTargetCount) || 0,
+      );
+      const timeOnlyCount = Math.max(0, toInt(info.timeOnlyCount) || 0);
+      const targetGraceCount = Math.max(0, toInt(info.targetGraceCount) || 0);
+      const unitsHtmlRaw =
+        typeof info.unitsHtml === "string" && info.unitsHtml
+          ? info.unitsHtml
+          : formatPlanUnitsIconsHtml(
+              normalizeSupportUnitsMap(info.summedUnits, state.speedModel),
+            );
+      const unitsHtml =
+        typeof unitsHtmlRaw === "string" && unitsHtmlRaw
+          ? unitsHtmlRaw
+          : "—";
+      logSliceConflictDebug("modal_open", {
+        targetCoord: coordText,
+        timingLabel: timingText,
+        matchedCount,
+        unknownTargetCount,
+        timeOnlyCount,
+        targetGraceCount,
+        hasUnitsHtml: Boolean(cleanText(unitsHtml) && cleanText(unitsHtml) !== "—"),
+      });
+      backdrop.innerHTML = `
 <div class="smm-confirm-dialog-card" role="dialog" aria-modal="true">
   <div class="smm-confirm-dialog-title">Уже идёт срез соплеменников</div>
   <div class="smm-confirm-dialog-text">Цель: ${escapeHtml(coordText)} · окно: ${escapeHtml(
-            timingText,
-        )} · совпадений: ${escapeHtml(String(matchedCount))}</div>
+        timingText,
+      )} · совпадений: ${escapeHtml(String(matchedCount))}</div>
   ${
-            unknownTargetCount > 0
-                ? `<div class="smm-confirm-dialog-text">Часть совпадений без распознанной цели: ${escapeHtml(
-                    String(unknownTargetCount),
-                )}</div>`
-                : ""
-        }
+    unknownTargetCount > 0
+      ? `<div class="smm-confirm-dialog-text">Часть совпадений без распознанной цели: ${escapeHtml(
+          String(unknownTargetCount),
+        )}</div>`
+      : ""
+  }
   ${
-            timeOnlyCount > 0 && unknownTargetCount <= 0
-                ? `<div class="smm-confirm-dialog-text">Совпадение найдено по времени окна (без точной цели): ${escapeHtml(
-                    String(timeOnlyCount),
-                )}</div>`
-                : ""
-        }
+    timeOnlyCount > 0 && unknownTargetCount <= 0
+      ? `<div class="smm-confirm-dialog-text">Совпадение найдено по времени окна (без точной цели): ${escapeHtml(
+          String(timeOnlyCount),
+        )}</div>`
+      : ""
+  }
   ${
-            targetGraceCount > 0
-                ? `<div class="smm-confirm-dialog-text">Совпадение найдено в расширенном окне цели (±50мс): ${escapeHtml(
-                    String(targetGraceCount),
-                )}</div>`
-                : ""
-        }
+    targetGraceCount > 0
+      ? `<div class="smm-confirm-dialog-text">Совпадение найдено в расширенном окне цели (±50мс): ${escapeHtml(
+          String(targetGraceCount),
+        )}</div>`
+      : ""
+  }
   <div class="smm-confirm-dialog-text">Суммарно: ${unitsHtml}</div>
   <div class="smm-confirm-dialog-actions">
     <button type="button" class="smm-btn smm-confirm-cancel-btn">Отменить отправку</button>
     <button type="button" class="smm-btn smm-confirm-yes-btn">Отправить всё равно</button>
   </div>
 </div>`;
-        const card = backdrop.querySelector(".smm-confirm-dialog-card");
-        if (card) {
-            card.style.width = "min(560px,94vw)";
-            card.style.padding = "12px";
-            card.style.border = "1px solid #b89a5a";
-            card.style.borderRadius = "12px";
-            card.style.background =
-                "linear-gradient(165deg,#f7f3e8 0%,#efe6d0 52%,#e8dcc0 100%)";
-            card.style.boxShadow = "0 18px 60px rgba(0,0,0,.3)";
-        }
-        const close = (accepted) => {
-            if (backdrop && backdrop.parentNode)
-                backdrop.parentNode.removeChild(backdrop);
-            logSliceConflictDebug("modal_close", {
-                accepted: Boolean(accepted),
-                targetCoord: coordText,
-                timingLabel: timingText,
-            });
-            resolve(Boolean(accepted));
-        };
-        backdrop.addEventListener("click", (event) => {
-            if (event.target === backdrop) close(false);
+      const card = backdrop.querySelector(".smm-confirm-dialog-card");
+      if (card) {
+        card.style.width = "min(560px,94vw)";
+        card.style.padding = "12px";
+        card.style.border = "1px solid #b89a5a";
+        card.style.borderRadius = "12px";
+        card.style.background =
+          "linear-gradient(165deg,#f7f3e8 0%,#efe6d0 52%,#e8dcc0 100%)";
+        card.style.boxShadow = "0 18px 60px rgba(0,0,0,.3)";
+      }
+      const close = (accepted) => {
+        if (backdrop && backdrop.parentNode)
+          backdrop.parentNode.removeChild(backdrop);
+        logSliceConflictDebug("modal_close", {
+          accepted: Boolean(accepted),
+          targetCoord: coordText,
+          timingLabel: timingText,
         });
-        const yesButton = backdrop.querySelector(".smm-confirm-yes-btn");
-        const cancelButton = backdrop.querySelector(".smm-confirm-cancel-btn");
-        if (yesButton) yesButton.addEventListener("click", () => close(true));
-        if (cancelButton) cancelButton.addEventListener("click", () => close(false));
-        root.appendChild(backdrop);
+        resolve(Boolean(accepted));
+      };
+      backdrop.addEventListener("click", (event) => {
+        if (event.target === backdrop) close(false);
+      });
+      const yesButton = backdrop.querySelector(".smm-confirm-yes-btn");
+      const cancelButton = backdrop.querySelector(".smm-confirm-cancel-btn");
+      if (yesButton) yesButton.addEventListener("click", () => close(true));
+      if (cancelButton) cancelButton.addEventListener("click", () => close(false));
+      root.appendChild(backdrop);
     });
 
-const buildHubIncomingFromQueryRow = (row, thresholdUnitsEq) => {
+  const buildHubIncomingFromQueryRow = (row, thresholdUnitsEq) => {
     if (!row || typeof row !== "object") return null;
     const rowKey = cleanText(row.rowKey);
     if (!rowKey) return null;
@@ -14418,113 +14484,114 @@ const buildHubIncomingFromQueryRow = (row, thresholdUnitsEq) => {
     const targetCoord = cleanText(row.targetCoord) || "?";
     const incomingEtaMs = toFiniteEpochMs(row.incomingEtaMs);
     const safeEtaMs = Number.isFinite(incomingEtaMs)
-        ? Math.round(incomingEtaMs)
-        : null;
+      ? Math.round(incomingEtaMs)
+      : null;
     const arrivalMs =
-        safeEtaMs !== null ? new Date(safeEtaMs).getMilliseconds() : null;
+      safeEtaMs !== null ? new Date(safeEtaMs).getMilliseconds() : null;
     const timerSeconds =
-        safeEtaMs !== null
-            ? Math.max(0, Math.round((safeEtaMs - getServerNowMs()) / 1000))
-            : null;
+      safeEtaMs !== null
+        ? Math.max(0, Math.round((safeEtaMs - getServerNowMs()) / 1000))
+        : null;
     const matchedUnitsEqRaw = Math.max(0, Number(row.matchedUnitsEq) || 0);
     const matchedUnitsEqLocal = estimateMatchedUnitsEqFromLocalCacheForHubQuery(
-        row,
+      row,
     );
     const matchedUnitsEq = Math.max(matchedUnitsEqRaw, matchedUnitsEqLocal);
     if (matchedUnitsEqLocal > matchedUnitsEqRaw) {
-        safe(() => {
-            console.info("[ScriptMM][hub-query][local-fallback]", {
-                rowKey: cleanText(row.rowKey) || null,
-                targetCoord: cleanText(row.targetCoord) || null,
-                raw: matchedUnitsEqRaw,
-                local: matchedUnitsEqLocal,
-                effective: matchedUnitsEq,
-            });
-            return true;
-        }, false);
+      safe(() => {
+        console.info("[ScriptMM][hub-query][local-fallback]", {
+          rowKey: cleanText(row.rowKey) || null,
+          targetCoord: cleanText(row.targetCoord) || null,
+          raw: matchedUnitsEqRaw,
+          local: matchedUnitsEqLocal,
+          effective: matchedUnitsEq,
+        });
+        return true;
+      }, false);
     }
     const plannedUnitsEq = Math.max(0, Number(row.plannedUnitsEq) || 0);
     const threshold = Math.max(0, Number(thresholdUnitsEq) || 0);
     const coveragePercent =
-        threshold > 0 ? (matchedUnitsEq / threshold) * 100 : null;
+      threshold > 0 ? (matchedUnitsEq / threshold) * 100 : null;
     const plannedCoveragePercent =
-        threshold > 0 ? (plannedUnitsEq / threshold) * 100 : null;
+      threshold > 0 ? (plannedUnitsEq / threshold) * 100 : null;
     if (!(threshold > 0)) return null;
     if (matchedUnitsEq >= threshold) return null;
     if (Number.isFinite(coveragePercent) && coveragePercent >= 100) return null;
     const actionKey = normalizePlanAction(cleanText(row.actionKey) || "slice");
     const actionLabel =
-        cleanText(row.actionLabel) || getPlanActionLabelByKey(actionKey);
+      cleanText(row.actionLabel) || getPlanActionLabelByKey(actionKey);
     const sigilPercentRaw = toNumber(row && row.sigilPercent);
     const sigilPercent = Number.isFinite(sigilPercentRaw)
-        ? normalizeSigilPercent(sigilPercentRaw)
-        : 0;
+      ? normalizeSigilPercent(sigilPercentRaw)
+      : 0;
 
     const normalizedTimingLabel = buildNormalizedTimingLabel({
-        timingType: cleanText(row.timingType) || null,
-        timingLabel: cleanText(row.timingLabel) || null,
-        timingStartMs: Number.isFinite(Number(row.timingStartMs))
-            ? Math.round(Number(row.timingStartMs))
-            : null,
-        timingEndMs: Number.isFinite(Number(row.timingEndMs))
-            ? Math.round(Number(row.timingEndMs))
-            : null,
-        timingPointMs: Number.isFinite(Number(row.timingPointMs))
-            ? Math.round(Number(row.timingPointMs))
-            : null,
+      timingType: cleanText(row.timingType) || null,
+      timingLabel: cleanText(row.timingLabel) || null,
+      timingStartMs: Number.isFinite(Number(row.timingStartMs))
+        ? Math.round(Number(row.timingStartMs))
+        : null,
+      timingEndMs: Number.isFinite(Number(row.timingEndMs))
+        ? Math.round(Number(row.timingEndMs))
+        : null,
+      timingPointMs: Number.isFinite(Number(row.timingPointMs))
+        ? Math.round(Number(row.timingPointMs))
+        : null,
     });
 
     return {
-        id: `hubq_${rowKey}`,
-        hubRowKey: rowKey,
-        isHubIncoming: true,
-        displayType: "hub_query",
-        commandType: cleanText(row.actionKey) || "hub_query",
-        actionKey,
-        kindText: actionLabel || "Хаб",
-        player: cleanText(row.nick) || "hub",
-        originCoord: "hub",
-        origin: "hub",
-        targetCoord,
-        target: targetCoord,
-        arrivalText:
-            (safeEtaMs !== null ? formatArrivalTextFromEpochMs(safeEtaMs) : null) ||
-            cleanText(row.incomingEtaServerText) ||
-            cleanText(row.timingLabel) ||
-            "ETA n/a",
-        arrivalMs,
-        arrivalEpochMs: safeEtaMs,
-        etaEpochMs: safeEtaMs,
-        timerSeconds,
-        timerText: Number.isFinite(timerSeconds)
-            ? formatCountdown(timerSeconds)
-            : "n/a",
-        timingType: cleanText(row.timingType) || null,
-        timingLabel: normalizedTimingLabel,
-        timingStartMs: Number.isFinite(Number(row.timingStartMs))
-            ? Math.round(Number(row.timingStartMs))
-            : null,
-        timingEndMs: Number.isFinite(Number(row.timingEndMs))
-            ? Math.round(Number(row.timingEndMs))
-            : null,
-        timingPointMs: Number.isFinite(Number(row.timingPointMs))
-            ? Math.round(Number(row.timingPointMs))
-            : null,
-        sigilPercent,
-        hubMatchedUnitsEq: matchedUnitsEq,
-        hubMatchedUnitsEqRaw: matchedUnitsEqRaw,
-        hubMatchedUnitsEqLocal: matchedUnitsEqLocal,
-        hubThresholdUnitsEq: threshold,
-        hubCoveragePercent: Number.isFinite(coveragePercent)
-            ? coveragePercent
-            : null,
-        hubPlannedUnitsEq: plannedUnitsEq,
-        hubPlannedCoveragePercent: Number.isFinite(plannedCoveragePercent)
-            ? plannedCoveragePercent
-            : null,
+      id: `hubq_${rowKey}`,
+      hubRowKey: rowKey,
+      isHubIncoming: true,
+      displayType: "hub_query",
+      commandType: cleanText(row.actionKey) || "hub_query",
+      actionKey,
+      kindText: actionLabel || "Хаб",
+      player: cleanText(row.nick) || "hub",
+      originCoord: "hub",
+      origin: "hub",
+      targetCoord,
+      target: targetCoord,
+      arrivalText:
+        (safeEtaMs !== null ? formatArrivalTextFromEpochMs(safeEtaMs) : null) ||
+        cleanText(row.incomingEtaServerText) ||
+        cleanText(row.timingLabel) ||
+        "ETA n/a",
+      arrivalMs,
+      arrivalEpochMs: safeEtaMs,
+      etaEpochMs: safeEtaMs,
+      timerSeconds,
+      timerText: Number.isFinite(timerSeconds)
+        ? formatCountdown(timerSeconds)
+        : "n/a",
+      timingType: cleanText(row.timingType) || null,
+      timingLabel: normalizedTimingLabel,
+      timingStartMs: Number.isFinite(Number(row.timingStartMs))
+        ? Math.round(Number(row.timingStartMs))
+        : null,
+      timingEndMs: Number.isFinite(Number(row.timingEndMs))
+        ? Math.round(Number(row.timingEndMs))
+        : null,
+      timingPointMs: Number.isFinite(Number(row.timingPointMs))
+        ? Math.round(Number(row.timingPointMs))
+        : null,
+      sigilPercent,
+      hubMatchedUnitsEq: matchedUnitsEq,
+      hubMatchedUnitsEqRaw: matchedUnitsEqRaw,
+      hubMatchedUnitsEqLocal: matchedUnitsEqLocal,
+      hubThresholdUnitsEq: threshold,
+      hubCoveragePercent: Number.isFinite(coveragePercent)
+        ? coveragePercent
+        : null,
+      hubPlannedUnitsEq: plannedUnitsEq,
+      hubPlannedCoveragePercent: Number.isFinite(plannedCoveragePercent)
+        ? plannedCoveragePercent
+        : null,
     };
-};
-const buildHubMassIncomingFromRow = (row) => {
+  };
+
+  const buildHubMassIncomingFromRow = (row) => {
     if (!row || typeof row !== "object") return null;
     const targetCoord = cleanText(row.targetCoord);
     if (!targetCoord) return null;
@@ -14535,251 +14602,251 @@ const buildHubMassIncomingFromRow = (row) => {
     const plannedFullOffs = Math.max(0, Number(row.plannedFullOffs) || 0);
     const plannedNobles = Math.max(0, Number(row.plannedNobles) || 0);
     const plannedFullOffsPercent =
-          requiredFullOffs > 0 ? (plannedFullOffs / requiredFullOffs) * 100 : 0;
+      requiredFullOffs > 0 ? (plannedFullOffs / requiredFullOffs) * 100 : 0;
     const plannedNoblesPercent =
-          requiredNobles > 0 ? (plannedNobles / requiredNobles) * 100 : 0;
+      requiredNobles > 0 ? (plannedNobles / requiredNobles) * 100 : 0;
     const needsMore =
-          (requiredFullOffs > 0 && inPathFullOffs < requiredFullOffs) ||
-          (requiredNobles > 0 && inPathNobles < requiredNobles);
+      (requiredFullOffs > 0 && inPathFullOffs < requiredFullOffs) ||
+      (requiredNobles > 0 && inPathNobles < requiredNobles);
     if (!needsMore) return null;
 
     const displayArrivalMsRaw = Number(row.displayArrivalMs);
     const baseArrivalMsRaw = Number(row.baseArrivalMs);
     const safeEtaMs = Number.isFinite(displayArrivalMsRaw)
-    ? Math.round(displayArrivalMsRaw)
-    : Number.isFinite(baseArrivalMsRaw)
-    ? Math.round(baseArrivalMsRaw)
-    : null;
+      ? Math.round(displayArrivalMsRaw)
+      : Number.isFinite(baseArrivalMsRaw)
+        ? Math.round(baseArrivalMsRaw)
+        : null;
     if (!Number.isFinite(safeEtaMs)) return null;
     const arrivalMs = new Date(safeEtaMs).getMilliseconds();
     const timerSeconds = Math.max(
-        0,
-        Math.round((safeEtaMs - getServerNowMs()) / 1000),
+      0,
+      Math.round((safeEtaMs - getServerNowMs()) / 1000),
     );
     const rowNumber = Math.max(0, Number(row.rowNumber) || 0);
     const id =
-          rowNumber > 0
-    ? `mass_${rowNumber}_${safeEtaMs}`
+      rowNumber > 0
+        ? `mass_${rowNumber}_${safeEtaMs}`
         : `mass_${String(targetCoord).replace(/[^\d|]/g, "")}_${safeEtaMs}`;
     return {
-        id,
-        isHubMass: true,
-        displayType: "mass_alert",
-        commandType: "mass_alert",
-        kindText: "Выход в масс",
-        player: "hub mass",
-        originCoord: "mass",
-        origin: "mass",
-        targetCoord,
-        target: targetCoord,
-        arrivalText:
+      id,
+      isHubMass: true,
+      displayType: "mass_alert",
+      commandType: "mass_alert",
+      kindText: "Выход в масс",
+      player: "hub mass",
+      originCoord: "mass",
+      origin: "mass",
+      targetCoord,
+      target: targetCoord,
+      arrivalText:
         formatArrivalTextFromEpochMs(safeEtaMs) ||
         cleanText(row.displayArrivalServerText) ||
         "ETA n/a",
-        arrivalMs,
-        arrivalEpochMs: safeEtaMs,
-        etaEpochMs: safeEtaMs,
-        timerSeconds,
-        timerText: formatCountdown(timerSeconds),
-        timingLabel: cleanText(row.shiftText) || null,
-        massRequiredFullOffs: requiredFullOffs,
-        massInPathFullOffs: inPathFullOffs,
-        massRequiredNobles: requiredNobles,
-        massInPathNobles: inPathNobles,
-        massProgressText: `${inPathFullOffs}/${requiredFullOffs} оффов уже в пути и ${inPathNobles}/${requiredNobles} дворов уже в пути`,
-        massPlannedFullOffText: `${plannedFullOffs}/${requiredFullOffs} (${formatHubCoveragePercent(plannedFullOffsPercent)}%)`,
-        massPlannedNoblesText: `${plannedNobles}/${requiredNobles} (${formatHubCoveragePercent(plannedNoblesPercent)}%)`,
+      arrivalMs,
+      arrivalEpochMs: safeEtaMs,
+      etaEpochMs: safeEtaMs,
+      timerSeconds,
+      timerText: formatCountdown(timerSeconds),
+      timingLabel: cleanText(row.shiftText) || null,
+      massRequiredFullOffs: requiredFullOffs,
+      massInPathFullOffs: inPathFullOffs,
+      massRequiredNobles: requiredNobles,
+      massInPathNobles: inPathNobles,
+      massProgressText: `${inPathFullOffs}/${requiredFullOffs} оффов уже в пути и ${inPathNobles}/${requiredNobles} дворов уже в пути`,
+      massPlannedFullOffText: `${plannedFullOffs}/${requiredFullOffs} (${formatHubCoveragePercent(plannedFullOffsPercent)}%)`,
+      massPlannedNoblesText: `${plannedNobles}/${requiredNobles} (${formatHubCoveragePercent(plannedNoblesPercent)}%)`,
     };
-};
+  };
 
-const loadHubQueryIncomingsAsync = async ({
+  const loadHubQueryIncomingsAsync = async ({
     force = false,
     silent = true,
-} = {}) => {
+  } = {}) => {
     const connection = ensureHubConnectionLoaded();
     const hubUrl = cleanText(connection && connection.url);
     if (!hubUrl) {
-        clearHubQueryIncomings({ rerender: true });
-        return [];
+      clearHubQueryIncomings({ rerender: true });
+      return [];
     }
 
     if (state.hubQueryLoading && !force) {
-        return Array.isArray(state.hubQueryIncomings)
-            ? state.hubQueryIncomings
+      return Array.isArray(state.hubQueryIncomings)
+        ? state.hubQueryIncomings
         : [];
     }
 
     state.hubQueryLoading = true;
     state.hubQueryError = null;
     try {
-        const response = await pullHubQueryAlerts({
-            hubUrl,
-            hubId: getHubSyncId(connection),
-            nick: getHubSyncNick(),
-            limit: HUB_QUERY_PULL_MAX_ROWS,
-        });
-        const thresholdUnitsEq = Number(response && response.thresholdUnitsEq);
-        const rows = Array.isArray(response && response.rows)
+      const response = await pullHubQueryAlerts({
+        hubUrl,
+        hubId: getHubSyncId(connection),
+        nick: getHubSyncNick(),
+        limit: HUB_QUERY_PULL_MAX_ROWS,
+      });
+      const thresholdUnitsEq = Number(response && response.thresholdUnitsEq);
+      const rows = Array.isArray(response && response.rows)
         ? response.rows
         : [];
-        const mapped = rows
+      const mapped = rows
         .map((row) => buildHubIncomingFromQueryRow(row, thresholdUnitsEq))
         .filter(Boolean)
         .sort((a, b) => {
-            const av = Number(a && a.etaEpochMs);
-            const bv = Number(b && b.etaEpochMs);
-            if (Number.isFinite(av) && Number.isFinite(bv) && av !== bv)
-                return av - bv;
-            if (Number.isFinite(av) && !Number.isFinite(bv)) return -1;
-            if (!Number.isFinite(av) && Number.isFinite(bv)) return 1;
-            return String((a && a.id) || "").localeCompare(
-                String((b && b.id) || ""),
-            );
+          const av = Number(a && a.etaEpochMs);
+          const bv = Number(b && b.etaEpochMs);
+          if (Number.isFinite(av) && Number.isFinite(bv) && av !== bv)
+            return av - bv;
+          if (Number.isFinite(av) && !Number.isFinite(bv)) return -1;
+          if (!Number.isFinite(av) && Number.isFinite(bv)) return 1;
+          return String((a && a.id) || "").localeCompare(
+            String((b && b.id) || ""),
+          );
         });
 
-        const nextFingerprint = buildHubQueryIncomingsFingerprint(mapped);
-        const changed = nextFingerprint !== state.hubQueryLastFingerprint;
-        state.hubQueryIncomings = changed ? mapped : state.hubQueryIncomings;
-        state.hubQueryLastFingerprint = nextFingerprint;
-        state.hubQueryThreshold =
-            Number.isFinite(thresholdUnitsEq) && thresholdUnitsEq > 0
-            ? Math.round(thresholdUnitsEq)
-        : null;
-        state.hubQueryLastLoadedMs = getServerNowMs();
-        state.hubQueryError = null;
-        if (changed) {
-            requestIncomingsRerender("hub_query_changed");
-        }
-        return Array.isArray(state.hubQueryIncomings)
-            ? state.hubQueryIncomings
+      const nextFingerprint = buildHubQueryIncomingsFingerprint(mapped);
+      const changed = nextFingerprint !== state.hubQueryLastFingerprint;
+      state.hubQueryIncomings = changed ? mapped : state.hubQueryIncomings;
+      state.hubQueryLastFingerprint = nextFingerprint;
+      state.hubQueryThreshold =
+        Number.isFinite(thresholdUnitsEq) && thresholdUnitsEq > 0
+          ? Math.round(thresholdUnitsEq)
+          : null;
+      state.hubQueryLastLoadedMs = getServerNowMs();
+      state.hubQueryError = null;
+      if (changed) {
+        requestIncomingsRerender("hub_query_changed");
+      }
+      return Array.isArray(state.hubQueryIncomings)
+        ? state.hubQueryIncomings
         : mapped;
     } catch (error) {
-        state.hubQueryError = formatErrorText(error);
-        if (!silent) {
-            notifyHubStatus(`HubQuery: ${state.hubQueryError}`, true);
-        }
-        return Array.isArray(state.hubQueryIncomings)
-            ? state.hubQueryIncomings
+      state.hubQueryError = formatErrorText(error);
+      if (!silent) {
+        notifyHubStatus(`HubQuery: ${state.hubQueryError}`, true);
+      }
+      return Array.isArray(state.hubQueryIncomings)
+        ? state.hubQueryIncomings
         : [];
     } finally {
-        state.hubQueryLoading = false;
+      state.hubQueryLoading = false;
     }
-};
+  };
 
-const loadHubMassIncomingsAsync = async ({
+  const loadHubMassIncomingsAsync = async ({
     force = false,
     silent = true,
-} = {}) => {
+  } = {}) => {
     const connection = ensureHubConnectionLoaded();
     const hubUrl = cleanText(connection && connection.url);
     if (!hubUrl) {
-        clearHubMassIncomings({ rerender: true });
-        return [];
+      clearHubMassIncomings({ rerender: true });
+      return [];
     }
 
     if (state.hubMassLoading && !force) {
-        return Array.isArray(state.hubMassIncomings)
-            ? state.hubMassIncomings
+      return Array.isArray(state.hubMassIncomings)
+        ? state.hubMassIncomings
         : [];
     }
 
     state.hubMassLoading = true;
     state.hubMassError = null;
     try {
-        const response = await pullHubMassAlerts({
-            hubUrl,
-            hubId: getHubSyncId(connection),
-            nick: getHubSyncNick(),
-            limit: HUB_MASS_PULL_MAX_ROWS,
-        });
-        const rows = Array.isArray(response && response.rows)
+      const response = await pullHubMassAlerts({
+        hubUrl,
+        hubId: getHubSyncId(connection),
+        nick: getHubSyncNick(),
+        limit: HUB_MASS_PULL_MAX_ROWS,
+      });
+      const rows = Array.isArray(response && response.rows)
         ? response.rows
         : [];
-        const mapped = rows
+      const mapped = rows
         .map((row) => buildHubMassIncomingFromRow(row))
         .filter(Boolean)
         .sort((a, b) => {
-            const av = Number(a && a.etaEpochMs);
-            const bv = Number(b && b.etaEpochMs);
-            if (Number.isFinite(av) && Number.isFinite(bv) && av !== bv)
-                return av - bv;
-            if (Number.isFinite(av) && !Number.isFinite(bv)) return -1;
-            if (!Number.isFinite(av) && Number.isFinite(bv)) return 1;
-            return String((a && a.id) || "").localeCompare(
-                String((b && b.id) || ""),
-            );
+          const av = Number(a && a.etaEpochMs);
+          const bv = Number(b && b.etaEpochMs);
+          if (Number.isFinite(av) && Number.isFinite(bv) && av !== bv)
+            return av - bv;
+          if (Number.isFinite(av) && !Number.isFinite(bv)) return -1;
+          if (!Number.isFinite(av) && Number.isFinite(bv)) return 1;
+          return String((a && a.id) || "").localeCompare(
+            String((b && b.id) || ""),
+          );
         });
-        const nextFingerprint = buildHubMassIncomingsFingerprint(mapped);
-        const changed = nextFingerprint !== state.hubMassLastFingerprint;
-        state.hubMassIncomings = changed ? mapped : state.hubMassIncomings;
-        state.hubMassLastFingerprint = nextFingerprint;
-        state.hubMassLastLoadedMs = getServerNowMs();
-        state.hubMassError = null;
-        if (changed) {
-            requestIncomingsRerender("hub_mass_changed");
-        }
-        return Array.isArray(state.hubMassIncomings)
-            ? state.hubMassIncomings
+      const nextFingerprint = buildHubMassIncomingsFingerprint(mapped);
+      const changed = nextFingerprint !== state.hubMassLastFingerprint;
+      state.hubMassIncomings = changed ? mapped : state.hubMassIncomings;
+      state.hubMassLastFingerprint = nextFingerprint;
+      state.hubMassLastLoadedMs = getServerNowMs();
+      state.hubMassError = null;
+      if (changed) {
+        requestIncomingsRerender("hub_mass_changed");
+      }
+      return Array.isArray(state.hubMassIncomings)
+        ? state.hubMassIncomings
         : mapped;
     } catch (error) {
-        state.hubMassError = formatErrorText(error);
-        if (!silent) {
-            notifyHubStatus(`HubMass: ${state.hubMassError}`, true);
-        }
-        return Array.isArray(state.hubMassIncomings)
-            ? state.hubMassIncomings
+      state.hubMassError = formatErrorText(error);
+      if (!silent) {
+        notifyHubStatus(`HubMass: ${state.hubMassError}`, true);
+      }
+      return Array.isArray(state.hubMassIncomings)
+        ? state.hubMassIncomings
         : [];
     } finally {
-        state.hubMassLoading = false;
+      state.hubMassLoading = false;
     }
-};
+  };
 
-const parseHubUnitsJson = (value) => {
+  const parseHubUnitsJson = (value) => {
     if (!value) return {};
     if (typeof value === "object") return normalizeUnitsMap(value);
     const text = cleanText(value);
     if (!text) return {};
     const parsed = safe(() => JSON.parse(text), null);
     return normalizeUnitsMap(
-        parsed && typeof parsed === "object" ? parsed : {},
+      parsed && typeof parsed === "object" ? parsed : {},
     );
-};
+  };
 
-const buildHubTribeTroopsModel = (rows) => {
+  const buildHubTribeTroopsModel = (rows) => {
     const villages = (Array.isArray(rows) ? rows : [])
-    .map((row) => {
+      .map((row) => {
         const coord = normalizeCoordIdentity(row && row.coord);
         if (!coord) return null;
         const ownerNick = cleanText(row && row.nick) || null;
         const troops = parseHubUnitsJson(row && (row.troops || row.troopsJson));
         const sigilPercentRaw = toNumber(row && row.sigilPercent);
         const sigilPercent = Number.isFinite(sigilPercentRaw)
-        ? normalizeSigilPercent(sigilPercentRaw)
-        : null;
+          ? normalizeSigilPercent(sigilPercentRaw)
+          : null;
         return {
-            villageId: null,
-            villageCoord: coord,
-            villageName: coord,
-            ownerNick,
-            troops,
-            troopsDefense: troops,
-            sigilPercent: Number.isFinite(sigilPercent) ? sigilPercent : null,
+          villageId: null,
+          villageCoord: coord,
+          villageName: coord,
+          ownerNick,
+          troops,
+          troopsDefense: troops,
+          sigilPercent: Number.isFinite(sigilPercent) ? sigilPercent : null,
         };
-    })
-    .filter(Boolean);
+      })
+      .filter(Boolean);
     return {
-        version: 1,
-        fetchedAt: new Date(getServerNowMs()).toISOString(),
-        sourceUrl: null,
-        count: villages.length,
-        villages,
+      version: 1,
+      fetchedAt: new Date(getServerNowMs()).toISOString(),
+      sourceUrl: null,
+      count: villages.length,
+      villages,
     };
-};
+  };
 
-const buildHubTribeIncomingFromRow = (
+  const buildHubTribeIncomingFromRow = (
     row,
     { sigilByOwnerCoord = null, ownerSigilByOwner = null } = {},
-) => {
+  ) => {
     if (!row || typeof row !== "object") return null;
     const etaEpochMs = Number(row.arrivalAtMs);
     const targetCoord = normalizeCoordIdentity(row.targetCoord);
@@ -14787,642 +14854,642 @@ const buildHubTribeIncomingFromRow = (
     const originCoord = normalizeCoordIdentity(row.fromCoord);
     const guessedUnit = cleanText(row.unit) || null;
     const commandType =
-          cleanText(row.commandType) || cleanText(row.sizeHint) || "other";
+      cleanText(row.commandType) || cleanText(row.sizeHint) || "other";
     const sizeClassRaw = cleanText(row.sizeClass);
     const sizeClass =
-          sizeClassRaw && /^(small|medium|large|normal)$/i.test(sizeClassRaw)
-    ? sizeClassRaw.toLowerCase()
-    : commandType.includes("small")
-    ? "small"
-    : commandType.includes("medium")
-    ? "medium"
-    : commandType.includes("large")
-    ? "large"
-    : "normal";
+      sizeClassRaw && /^(small|medium|large|normal)$/i.test(sizeClassRaw)
+        ? sizeClassRaw.toLowerCase()
+        : commandType.includes("small")
+          ? "small"
+          : commandType.includes("medium")
+            ? "medium"
+            : commandType.includes("large")
+              ? "large"
+              : "normal";
     const detectedUnitsRaw =
-          row.detectedUnits && Array.isArray(row.detectedUnits)
-    ? row.detectedUnits
-    : typeof row.detectedUnitsCsv === "string"
-    ? row.detectedUnitsCsv.split(",")
-    : guessedUnit
-    ? [guessedUnit]
-    : [];
+      row.detectedUnits && Array.isArray(row.detectedUnits)
+        ? row.detectedUnits
+        : typeof row.detectedUnitsCsv === "string"
+          ? row.detectedUnitsCsv.split(",")
+          : guessedUnit
+            ? [guessedUnit]
+            : [];
     const detectedUnits = Array.from(
-        new Set(detectedUnitsRaw.map((unit) => cleanText(unit)).filter(Boolean)),
+      new Set(detectedUnitsRaw.map((unit) => cleanText(unit)).filter(Boolean)),
     );
     const timerSeconds = Math.max(
-        0,
-        Math.round((etaEpochMs - getServerNowMs()) / 1000),
+      0,
+      Math.round((etaEpochMs - getServerNowMs()) / 1000),
     );
     const rawIncomingId =
-          cleanText(row.incomingId) ||
-          `evt_${hashString(
-              [
-                  cleanText(row.ownerNick) || "owner",
-                  cleanText(row.attackerNick) || "attacker",
-                  originCoord || "?",
-                  targetCoord,
-                  String(Math.round(etaEpochMs)),
-                  cleanText(row.commandType) || "",
-                  cleanText(row.sizeClass) || "",
-                  cleanText(row.unit) || "",
-                  Number.isFinite(toInt(row.squadSize))
-                  ? String(Math.max(0, toInt(row.squadSize) || 0))
-                  : "",
-              ].join("|"),
-          )}`;
+      cleanText(row.incomingId) ||
+      `evt_${hashString(
+        [
+          cleanText(row.ownerNick) || "owner",
+          cleanText(row.attackerNick) || "attacker",
+          originCoord || "?",
+          targetCoord,
+          String(Math.round(etaEpochMs)),
+          cleanText(row.commandType) || "",
+          cleanText(row.sizeClass) || "",
+          cleanText(row.unit) || "",
+          Number.isFinite(toInt(row.squadSize))
+            ? String(Math.max(0, toInt(row.squadSize) || 0))
+            : "",
+        ].join("|"),
+      )}`;
     const ownerNick = cleanText(row.ownerNick) || null;
     const ownerNorm = String(ownerNick || "")
-    .trim()
-    .toLowerCase();
+      .trim()
+      .toLowerCase();
     const incomingId = `tribe_${hashString(
-        `${ownerNick || "owner"}|${rawIncomingId}|${originCoord || "?"}|${targetCoord}|${etaEpochMs}`,
+      `${ownerNick || "owner"}|${rawIncomingId}|${originCoord || "?"}|${targetCoord}|${etaEpochMs}`,
     )}`;
     const directSigil = toNumber(row && row.sigilPercent);
     const coordKey = normalizeCoordIdentity(targetCoord);
     const sigilFromCoordMap =
-          sigilByOwnerCoord && ownerNorm && coordKey
-    ? toNumber(sigilByOwnerCoord.get(`${ownerNorm}|${coordKey}`))
-    : null;
+      sigilByOwnerCoord && ownerNorm && coordKey
+        ? toNumber(sigilByOwnerCoord.get(`${ownerNorm}|${coordKey}`))
+        : null;
     const sigilFromOwnerMap =
-          ownerSigilByOwner && ownerNorm
-    ? toNumber(ownerSigilByOwner.get(ownerNorm))
-    : null;
+      ownerSigilByOwner && ownerNorm
+        ? toNumber(ownerSigilByOwner.get(ownerNorm))
+        : null;
     const resolvedSigil = [
-        directSigil,
-        sigilFromCoordMap,
-        sigilFromOwnerMap,
+      directSigil,
+      sigilFromCoordMap,
+      sigilFromOwnerMap,
     ].find((value) => Number.isFinite(value));
     const attackerNick = cleanText(row.attackerNick) || "unknown";
     const item = {
-        id: incomingId,
-        isTribeIncoming: true,
-        ownerNick,
-        attackerNick,
-        commandType,
-        displayType: commandType,
-        commandLabel: cleanText(row.squadSizeText) || commandType,
-        kindText: cleanText(row.sizeHint) || null,
-        supportUnitCount: Number.isFinite(toInt(row.squadSize))
+      id: incomingId,
+      isTribeIncoming: true,
+      ownerNick,
+      attackerNick,
+      commandType,
+      displayType: commandType,
+      commandLabel: cleanText(row.squadSizeText) || commandType,
+      kindText: cleanText(row.sizeHint) || null,
+      supportUnitCount: Number.isFinite(toInt(row.squadSize))
         ? Math.max(0, toInt(row.squadSize) || 0)
         : null,
-        hasNoble: guessedUnit === "snob" || detectedUnits.includes("snob"),
-        guessedUnit,
-        guessedUnitIcon: guessedUnit ? getUnitIconFallback(guessedUnit) : null,
-        detectedUnits,
-        unitIconsByKey: {},
-        target: targetCoord,
-        targetCoord,
-        targetVillageId: null,
-        origin: originCoord || "?",
-        originCoord: originCoord || null,
-        originVillageId: null,
-        player: attackerNick,
-        playerId: null,
-        distance: calcDistance(parseCoord(originCoord), parseCoord(targetCoord)),
-        arrivalText:
+      hasNoble: guessedUnit === "snob" || detectedUnits.includes("snob"),
+      guessedUnit,
+      guessedUnitIcon: guessedUnit ? getUnitIconFallback(guessedUnit) : null,
+      detectedUnits,
+      unitIconsByKey: {},
+      target: targetCoord,
+      targetCoord,
+      targetVillageId: null,
+      origin: originCoord || "?",
+      originCoord: originCoord || null,
+      originVillageId: null,
+      player: attackerNick,
+      playerId: null,
+      distance: calcDistance(parseCoord(originCoord), parseCoord(targetCoord)),
+      arrivalText:
         cleanText(row.arrivalServerTimeMsText) ||
         formatArrivalTextFromEpochMs(etaEpochMs),
-        arrivalMs: Math.max(0, toInt(etaEpochMs % 1000) || 0),
-        arrivalEpochMs: Math.round(etaEpochMs),
-        etaEpochMs: Math.round(etaEpochMs),
-        arrivalEpochSource: "hub_tribe",
-        timerText: formatCountdown(timerSeconds),
-        timerSeconds,
-        watchtowerEndtime: null,
-        watchtowerText: null,
-        sourceNick: cleanText(row.ownerNick) || null,
-        sourceIncomingId: rawIncomingId,
-        sizeClass,
-        sourceVersion: cleanText(row.sourceVersion) || null,
-        sigilPercent: Number.isFinite(resolvedSigil)
+      arrivalMs: Math.max(0, toInt(etaEpochMs % 1000) || 0),
+      arrivalEpochMs: Math.round(etaEpochMs),
+      etaEpochMs: Math.round(etaEpochMs),
+      arrivalEpochSource: "hub_tribe",
+      timerText: formatCountdown(timerSeconds),
+      timerSeconds,
+      watchtowerEndtime: null,
+      watchtowerText: null,
+      sourceNick: cleanText(row.ownerNick) || null,
+      sourceIncomingId: rawIncomingId,
+      sizeClass,
+      sourceVersion: cleanText(row.sourceVersion) || null,
+      sigilPercent: Number.isFinite(resolvedSigil)
         ? normalizeSigilPercent(resolvedSigil)
         : 0,
     };
     if (item.hasNoble && !item.nobleIcon) {
-        item.nobleIcon = getUnitIconFallback("snob");
+      item.nobleIcon = getUnitIconFallback("snob");
     }
     return item;
-};
+  };
 
-const parseHubArrivalEpochMsFromRow = (row) => {
+  const parseHubArrivalEpochMsFromRow = (row) => {
     if (!row || typeof row !== "object") return null;
     const directCandidates = [
-        row.arrivalAtMs,
-        row.arrivalEpochMs,
-        row.etaEpochMs,
+      row.arrivalAtMs,
+      row.arrivalEpochMs,
+      row.etaEpochMs,
     ];
     for (let index = 0; index < directCandidates.length; index += 1) {
-        const raw = directCandidates[index];
-        const epochMs = toFiniteEpochMs(raw);
-        if (Number.isFinite(epochMs)) return epochMs;
-        const numeric = toNumber(raw);
-        if (!Number.isFinite(numeric) || numeric <= 0) continue;
-        if (numeric < 100000000000) {
-            const scaled = Math.round(numeric * 1000);
-            if (Number.isFinite(scaled) && scaled > 0) return scaled;
-        }
+      const raw = directCandidates[index];
+      const epochMs = toFiniteEpochMs(raw);
+      if (Number.isFinite(epochMs)) return epochMs;
+      const numeric = toNumber(raw);
+      if (!Number.isFinite(numeric) || numeric <= 0) continue;
+      if (numeric < 100000000000) {
+        const scaled = Math.round(numeric * 1000);
+        if (Number.isFinite(scaled) && scaled > 0) return scaled;
+      }
     }
 
     const textCandidates = [
-        cleanText(row.arrivalServerTimeMsText),
-        cleanText(row.arrivalAt),
-        cleanText(row.arrivalText),
+      cleanText(row.arrivalServerTimeMsText),
+      cleanText(row.arrivalAt),
+      cleanText(row.arrivalText),
     ].filter(Boolean);
 
     for (let index = 0; index < textCandidates.length; index += 1) {
-        const text = textCandidates[index];
-        if (!text) continue;
+      const text = textCandidates[index];
+      if (!text) continue;
 
-        const dateParsedMs = Date.parse(text);
-        if (Number.isFinite(dateParsedMs) && dateParsedMs > 0) {
-            return Math.round(dateParsedMs);
-        }
+      const dateParsedMs = Date.parse(text);
+      if (Number.isFinite(dateParsedMs) && dateParsedMs > 0) {
+        return Math.round(dateParsedMs);
+      }
 
-        const arrivalMs = extractArrivalMsFromText(text);
-        const directParsed = parseCommandsArrivalEpochMs(
-            extractArrivalDateTimeText(text) || text,
-            arrivalMs,
-        );
-        if (Number.isFinite(directParsed)) return Math.round(directParsed);
+      const arrivalMs = extractArrivalMsFromText(text);
+      const directParsed = parseCommandsArrivalEpochMs(
+        extractArrivalDateTimeText(text) || text,
+        arrivalMs,
+      );
+      if (Number.isFinite(directParsed)) return Math.round(directParsed);
 
-        const noMarkerDateMatch = text.match(
-            /(\d{1,2}\.\d{1,2}(?:\.\d{2,4})?)\s+(\d{1,2}:\d{2}:\d{2})/,
-        );
-        if (noMarkerDateMatch) {
-            const withMarker = `${noMarkerDateMatch[1]} в ${noMarkerDateMatch[2]}`;
-            const parsed = parseCommandsArrivalEpochMs(withMarker, arrivalMs);
-            if (Number.isFinite(parsed)) return Math.round(parsed);
-        }
+      const noMarkerDateMatch = text.match(
+        /(\d{1,2}\.\d{1,2}(?:\.\d{2,4})?)\s+(\d{1,2}:\d{2}:\d{2})/,
+      );
+      if (noMarkerDateMatch) {
+        const withMarker = `${noMarkerDateMatch[1]} в ${noMarkerDateMatch[2]}`;
+        const parsed = parseCommandsArrivalEpochMs(withMarker, arrivalMs);
+        if (Number.isFinite(parsed)) return Math.round(parsed);
+      }
 
-        const noMarkerRelativeMatch = text.match(
-            /\b(сегодня|завтра|today|tomorrow)\b\s+(\d{1,2}:\d{2}:\d{2})/i,
-        );
-        if (noMarkerRelativeMatch) {
-            const withMarker = `${noMarkerRelativeMatch[1]} в ${noMarkerRelativeMatch[2]}`;
-            const parsed = parseCommandsArrivalEpochMs(withMarker, arrivalMs);
-            if (Number.isFinite(parsed)) return Math.round(parsed);
-        }
+      const noMarkerRelativeMatch = text.match(
+        /\b(сегодня|завтра|today|tomorrow)\b\s+(\d{1,2}:\d{2}:\d{2})/i,
+      );
+      if (noMarkerRelativeMatch) {
+        const withMarker = `${noMarkerRelativeMatch[1]} в ${noMarkerRelativeMatch[2]}`;
+        const parsed = parseCommandsArrivalEpochMs(withMarker, arrivalMs);
+        if (Number.isFinite(parsed)) return Math.round(parsed);
+      }
     }
     return null;
-};
+  };
 
-const buildHubTribeCommandEntryFromRow = (
+  const buildHubTribeCommandEntryFromRow = (
     row,
     { isPlanned = false } = {},
-) => {
+  ) => {
     if (!row || typeof row !== "object") return null;
     const targetCoord =
-          normalizeCoordIdentity(row.targetCoord) || cleanText(row.targetCoord);
+      normalizeCoordIdentity(row.targetCoord) || cleanText(row.targetCoord);
     const fromCoord =
-          normalizeCoordIdentity(row.fromCoord) || cleanText(row.fromCoord);
+      normalizeCoordIdentity(row.fromCoord) || cleanText(row.fromCoord);
     const arrivalAtMs = parseHubArrivalEpochMsFromRow(row);
     if (!Number.isFinite(arrivalAtMs)) return null;
     const fromCoordSafe = fromCoord || "?";
     const nick = cleanText(row.nick) || "unknown";
     const squadJsonRaw = row.squadJson;
     const squadParsed =
-          typeof squadJsonRaw === "string"
-    ? safe(() => JSON.parse(squadJsonRaw), {})
-    : squadJsonRaw && typeof squadJsonRaw === "object"
-    ? squadJsonRaw
-    : {};
+      typeof squadJsonRaw === "string"
+        ? safe(() => JSON.parse(squadJsonRaw), {})
+        : squadJsonRaw && typeof squadJsonRaw === "object"
+          ? squadJsonRaw
+          : {};
     const squad = normalizeUnitsMap(squadParsed);
     const squadText = cleanText(row.squadText) || formatHubUnits(squad);
     const arrivalServerText = cleanText(row.arrivalServerTimeMsText) || null;
     const timerSeconds = Math.max(
-        0,
-        Math.round((arrivalAtMs - getServerNowMs()) / 1000),
+      0,
+      Math.round((arrivalAtMs - getServerNowMs()) / 1000),
     );
     const typeText = isPlanned ? "запланировано" : "приказ";
     const typeKeyRaw = isPlanned
-    ? cleanText(row.typeKey) || cleanText(row.maneuverType) || "planned"
-    : cleanText(row.commandType) || "command";
+      ? cleanText(row.typeKey) || cleanText(row.maneuverType) || "planned"
+      : cleanText(row.commandType) || "command";
     const stableSourceId =
-          cleanText(row.commandId) ||
-          cleanText(row.planId) ||
-          cleanText(row.incomingId) ||
-          cleanText(row.id) ||
-          null;
+      cleanText(row.commandId) ||
+      cleanText(row.planId) ||
+      cleanText(row.incomingId) ||
+      cleanText(row.id) ||
+      null;
     const cardIdPrefix = isPlanned ? "tribe_plan" : "tribe_cmd";
     const cardIdSeed = [
-        stableSourceId || "",
-        nick,
-        fromCoordSafe,
-        targetCoord,
-        String(Math.round(arrivalAtMs)),
-        typeKeyRaw,
-        squadText,
+      stableSourceId || "",
+      nick,
+      fromCoordSafe,
+      targetCoord,
+      String(Math.round(arrivalAtMs)),
+      typeKeyRaw,
+      squadText,
     ].join("|");
     const cardId = `${cardIdPrefix}_${hashString(cardIdSeed)}`;
     return {
-        id: cardId,
-        rowKey: cleanText(row.rowKey) || null,
-        hideId: stableSourceId || cleanText(row.rowKey) || cardId,
-        sourceCommandId: stableSourceId,
-        isTribeIncoming: true,
-        isTribeAllyCommand: !isPlanned,
-        isTribeAllyPlanned: Boolean(isPlanned),
-        displayType: isPlanned ? "tribe_planned" : "tribe_command",
-        commandType: isPlanned ? "tribe_planned" : "tribe_command",
-        commandLabel: typeText,
-        kindText: cleanText(typeKeyRaw) || typeText,
-        target: targetCoord || "?",
-        targetCoord: targetCoord || null,
-        origin: fromCoordSafe,
-        originCoord: fromCoord || null,
-        player: nick,
-        ownerNick: nick,
-        attackerNick: nick,
-        arrivalText:
+      id: cardId,
+      rowKey: cleanText(row.rowKey) || null,
+      hideId: stableSourceId || cleanText(row.rowKey) || cardId,
+      sourceCommandId: stableSourceId,
+      isTribeIncoming: true,
+      isTribeAllyCommand: !isPlanned,
+      isTribeAllyPlanned: Boolean(isPlanned),
+      displayType: isPlanned ? "tribe_planned" : "tribe_command",
+      commandType: isPlanned ? "tribe_planned" : "tribe_command",
+      commandLabel: typeText,
+      kindText: cleanText(typeKeyRaw) || typeText,
+      target: targetCoord || "?",
+      targetCoord: targetCoord || null,
+      origin: fromCoordSafe,
+      originCoord: fromCoord || null,
+      player: nick,
+      ownerNick: nick,
+      attackerNick: nick,
+      arrivalText:
         arrivalServerText || formatArrivalTextFromEpochMs(arrivalAtMs),
-        arrivalServerTimeMsText: arrivalServerText,
-        arrivalMs: new Date(arrivalAtMs).getMilliseconds(),
-        arrivalEpochMs: Math.round(arrivalAtMs),
-        etaEpochMs: Math.round(arrivalAtMs),
-        arrivalEpochSource: isPlanned ? "hub_tribe_plan" : "hub_tribe_command",
-        timerText: formatCountdown(timerSeconds),
-        timerSeconds,
-        squadText,
-        squadSummaryText: squadText,
-        squadUnits: squad,
-        guessedUnit: null,
-        guessedUnitIcon: null,
-        detectedUnits: [],
-        unitIconsByKey: {},
+      arrivalServerTimeMsText: arrivalServerText,
+      arrivalMs: new Date(arrivalAtMs).getMilliseconds(),
+      arrivalEpochMs: Math.round(arrivalAtMs),
+      etaEpochMs: Math.round(arrivalAtMs),
+      arrivalEpochSource: isPlanned ? "hub_tribe_plan" : "hub_tribe_command",
+      timerText: formatCountdown(timerSeconds),
+      timerSeconds,
+      squadText,
+      squadSummaryText: squadText,
+      squadUnits: squad,
+      guessedUnit: null,
+      guessedUnitIcon: null,
+      detectedUnits: [],
+      unitIconsByKey: {},
     };
-};
+  };
 
-const loadHubTribeIncomingsAsync = async ({
+  const loadHubTribeIncomingsAsync = async ({
     force = false,
     silent = true,
-} = {}) => {
+  } = {}) => {
     const connection = ensureHubConnectionLoaded();
     const hubUrl = cleanText(connection && connection.url);
     if (!hubUrl) {
-        clearHubTribeIncomings({ rerender: true });
-        return [];
+      clearHubTribeIncomings({ rerender: true });
+      return [];
     }
 
     if (state.hubTribeLoading && !force) {
-        return Array.isArray(state.hubTribeIncomings)
-            ? state.hubTribeIncomings
+      return Array.isArray(state.hubTribeIncomings)
+        ? state.hubTribeIncomings
         : [];
     }
 
     state.hubTribeLoading = true;
     state.hubTribeError = null;
     try {
-        const ownNickNorm = String(getHubSyncNick() || "")
+      const ownNickNorm = String(getHubSyncNick() || "")
         .trim()
         .toLowerCase();
-        const response = await pullHubTribeOverview({
-            hubUrl,
-            hubId: getHubSyncId(connection),
-            nick: getHubSyncNick(),
-            limit: HUB_TRIBE_PULL_MAX_ROWS,
-        });
-        const attackRows = Array.isArray(response && response.rows)
+      const response = await pullHubTribeOverview({
+        hubUrl,
+        hubId: getHubSyncId(connection),
+        nick: getHubSyncNick(),
+        limit: HUB_TRIBE_PULL_MAX_ROWS,
+      });
+      const attackRows = Array.isArray(response && response.rows)
         ? response.rows
         : [];
-        const troopRows = Array.isArray(response && response.troops)
+      const troopRows = Array.isArray(response && response.troops)
         ? response.troops
         : [];
-        const commandRows = Array.isArray(response && response.commands)
+      const commandRows = Array.isArray(response && response.commands)
         ? response.commands
         : [];
-        const planRows = Array.isArray(response && response.plans)
+      const planRows = Array.isArray(response && response.plans)
         ? response.plans
         : [];
-        const filteredTroopRows = troopRows.filter((row) => {
-            const ownerNorm = String(cleanText(row && row.nick) || "")
-            .trim()
-            .toLowerCase();
-            return !ownNickNorm || !ownerNorm || ownerNorm !== ownNickNorm;
-        });
-        const filteredCommandRows = commandRows.filter((row) => {
-            const ownerNorm = String(cleanText(row && row.nick) || "")
-            .trim()
-            .toLowerCase();
-            return !ownNickNorm || !ownerNorm || ownerNorm !== ownNickNorm;
-        });
-        const filteredPlanRows = planRows.filter((row) => {
-            const ownerNorm = String(cleanText(row && row.nick) || "")
-            .trim()
-            .toLowerCase();
-            return !ownNickNorm || !ownerNorm || ownerNorm !== ownNickNorm;
-        });
-        const sigilByOwnerCoord = new Map();
-        const ownerSigilByOwner = new Map();
-        filteredTroopRows.forEach((row) => {
-            const ownerNorm = String(cleanText(row && row.nick) || "")
-            .trim()
-            .toLowerCase();
-            const coordNorm = normalizeCoordIdentity(row && row.coord);
-            const sigilRaw = toNumber(row && row.sigilPercent);
-            if (!ownerNorm || !Number.isFinite(sigilRaw)) return;
-            const normalizedSigil = normalizeSigilPercent(sigilRaw);
-            if (coordNorm) {
-                sigilByOwnerCoord.set(`${ownerNorm}|${coordNorm}`, normalizedSigil);
-            }
-            const existing = toNumber(ownerSigilByOwner.get(ownerNorm));
-            if (!Number.isFinite(existing) || normalizedSigil > existing) {
-                ownerSigilByOwner.set(ownerNorm, normalizedSigil);
-            }
-        });
-        const mapped = attackRows
+      const filteredTroopRows = troopRows.filter((row) => {
+        const ownerNorm = String(cleanText(row && row.nick) || "")
+          .trim()
+          .toLowerCase();
+        return !ownNickNorm || !ownerNorm || ownerNorm !== ownNickNorm;
+      });
+      const filteredCommandRows = commandRows.filter((row) => {
+        const ownerNorm = String(cleanText(row && row.nick) || "")
+          .trim()
+          .toLowerCase();
+        return !ownNickNorm || !ownerNorm || ownerNorm !== ownNickNorm;
+      });
+      const filteredPlanRows = planRows.filter((row) => {
+        const ownerNorm = String(cleanText(row && row.nick) || "")
+          .trim()
+          .toLowerCase();
+        return !ownNickNorm || !ownerNorm || ownerNorm !== ownNickNorm;
+      });
+      const sigilByOwnerCoord = new Map();
+      const ownerSigilByOwner = new Map();
+      filteredTroopRows.forEach((row) => {
+        const ownerNorm = String(cleanText(row && row.nick) || "")
+          .trim()
+          .toLowerCase();
+        const coordNorm = normalizeCoordIdentity(row && row.coord);
+        const sigilRaw = toNumber(row && row.sigilPercent);
+        if (!ownerNorm || !Number.isFinite(sigilRaw)) return;
+        const normalizedSigil = normalizeSigilPercent(sigilRaw);
+        if (coordNorm) {
+          sigilByOwnerCoord.set(`${ownerNorm}|${coordNorm}`, normalizedSigil);
+        }
+        const existing = toNumber(ownerSigilByOwner.get(ownerNorm));
+        if (!Number.isFinite(existing) || normalizedSigil > existing) {
+          ownerSigilByOwner.set(ownerNorm, normalizedSigil);
+        }
+      });
+      const mapped = attackRows
         .map((row) =>
-             buildHubTribeIncomingFromRow(row, {
+          buildHubTribeIncomingFromRow(row, {
             sigilByOwnerCoord,
             ownerSigilByOwner,
-        }),
-            )
+          }),
+        )
         .filter(Boolean)
         .reduce((acc, item) => {
-            const key = cleanText(item && item.id);
-            if (!key) return acc;
-            acc.set(String(key), item);
-            return acc;
+          const key = cleanText(item && item.id);
+          if (!key) return acc;
+          acc.set(String(key), item);
+          return acc;
         }, new Map())
         .values();
-        const mappedAllList = Array.from(mapped)
+      const mappedAllList = Array.from(mapped)
         .sort((a, b) => {
-            const av = Number(a && a.etaEpochMs);
-            const bv = Number(b && b.etaEpochMs);
-            if (Number.isFinite(av) && Number.isFinite(bv) && av !== bv)
-                return av - bv;
-            return String(cleanText(a && a.id) || "").localeCompare(
-                String(cleanText(b && b.id) || ""),
-            );
+          const av = Number(a && a.etaEpochMs);
+          const bv = Number(b && b.etaEpochMs);
+          if (Number.isFinite(av) && Number.isFinite(bv) && av !== bv)
+            return av - bv;
+          return String(cleanText(a && a.id) || "").localeCompare(
+            String(cleanText(b && b.id) || ""),
+          );
         });
-        const mappedList = mappedAllList
+      const mappedList = mappedAllList
         .filter((item) => {
-            if (!item) return false;
-            const ownerNorm = String(cleanText(item.ownerNick) || "")
+          if (!item) return false;
+          const ownerNorm = String(cleanText(item.ownerNick) || "")
             .trim()
             .toLowerCase();
-            return !ownNickNorm || !ownerNorm || ownerNorm !== ownNickNorm;
+          return !ownNickNorm || !ownerNorm || ownerNorm !== ownNickNorm;
         })
         .sort((a, b) => {
-            const av = Number(a && a.etaEpochMs);
-            const bv = Number(b && b.etaEpochMs);
-            if (Number.isFinite(av) && Number.isFinite(bv) && av !== bv)
-                return av - bv;
-            return String(cleanText(a && a.id) || "").localeCompare(
-                String(cleanText(b && b.id) || ""),
-            );
+          const av = Number(a && a.etaEpochMs);
+          const bv = Number(b && b.etaEpochMs);
+          if (Number.isFinite(av) && Number.isFinite(bv) && av !== bv)
+            return av - bv;
+          return String(cleanText(a && a.id) || "").localeCompare(
+            String(cleanText(b && b.id) || ""),
+          );
         });
-        const mappedCommandsAll = commandRows
+      const mappedCommandsAll = commandRows
         .map((row) =>
-             buildHubTribeCommandEntryFromRow(row, { isPlanned: false }),
-            )
+          buildHubTribeCommandEntryFromRow(row, { isPlanned: false }),
+        )
         .filter(Boolean)
         .reduce((acc, item) => {
-            const key = cleanText(item && item.id);
-            if (!key) return acc;
-            acc.set(String(key), item);
-            return acc;
+          const key = cleanText(item && item.id);
+          if (!key) return acc;
+          acc.set(String(key), item);
+          return acc;
         }, new Map());
-        const mappedCommandsAllList = Array.from(mappedCommandsAll.values())
+      const mappedCommandsAllList = Array.from(mappedCommandsAll.values())
         .sort((a, b) => {
-            const av = Number(a && a.etaEpochMs);
-            const bv = Number(b && b.etaEpochMs);
-            if (Number.isFinite(av) && Number.isFinite(bv) && av !== bv)
-                return av - bv;
-            return String(cleanText(a && a.id) || "").localeCompare(
-                String(cleanText(b && b.id) || ""),
-            );
+          const av = Number(a && a.etaEpochMs);
+          const bv = Number(b && b.etaEpochMs);
+          if (Number.isFinite(av) && Number.isFinite(bv) && av !== bv)
+            return av - bv;
+          return String(cleanText(a && a.id) || "").localeCompare(
+            String(cleanText(b && b.id) || ""),
+          );
         });
-        const mappedCommands = filteredCommandRows
+      const mappedCommands = filteredCommandRows
         .map((row) =>
-             buildHubTribeCommandEntryFromRow(row, { isPlanned: false }),
-            )
+          buildHubTribeCommandEntryFromRow(row, { isPlanned: false }),
+        )
         .filter(Boolean)
         .reduce((acc, item) => {
-            const key = cleanText(item && item.id);
-            if (!key) return acc;
-            acc.set(String(key), item);
-            return acc;
+          const key = cleanText(item && item.id);
+          if (!key) return acc;
+          acc.set(String(key), item);
+          return acc;
         }, new Map());
-        const mappedCommandsList = Array.from(mappedCommands.values())
+      const mappedCommandsList = Array.from(mappedCommands.values())
         .sort((a, b) => {
-            const av = Number(a && a.etaEpochMs);
-            const bv = Number(b && b.etaEpochMs);
-            if (Number.isFinite(av) && Number.isFinite(bv) && av !== bv)
-                return av - bv;
-            return String(cleanText(a && a.id) || "").localeCompare(
-                String(cleanText(b && b.id) || ""),
-            );
+          const av = Number(a && a.etaEpochMs);
+          const bv = Number(b && b.etaEpochMs);
+          if (Number.isFinite(av) && Number.isFinite(bv) && av !== bv)
+            return av - bv;
+          return String(cleanText(a && a.id) || "").localeCompare(
+            String(cleanText(b && b.id) || ""),
+          );
         });
-        const mappedPlans = filteredPlanRows
+      const mappedPlans = filteredPlanRows
         .map((row) =>
-             buildHubTribeCommandEntryFromRow(row, { isPlanned: true }),
-            )
+          buildHubTribeCommandEntryFromRow(row, { isPlanned: true }),
+        )
         .filter(Boolean)
         .reduce((acc, item) => {
-            const key = cleanText(item && item.id);
-            if (!key) return acc;
-            acc.set(String(key), item);
-            return acc;
+          const key = cleanText(item && item.id);
+          if (!key) return acc;
+          acc.set(String(key), item);
+          return acc;
         }, new Map());
-        const mappedPlansList = Array.from(mappedPlans.values())
+      const mappedPlansList = Array.from(mappedPlans.values())
         .sort((a, b) => {
-            const av = Number(a && a.etaEpochMs);
-            const bv = Number(b && b.etaEpochMs);
-            if (Number.isFinite(av) && Number.isFinite(bv) && av !== bv)
-                return av - bv;
-            return String(cleanText(a && a.id) || "").localeCompare(
-                String(cleanText(b && b.id) || ""),
-            );
+          const av = Number(a && a.etaEpochMs);
+          const bv = Number(b && b.etaEpochMs);
+          if (Number.isFinite(av) && Number.isFinite(bv) && av !== bv)
+            return av - bv;
+          return String(cleanText(a && a.id) || "").localeCompare(
+            String(cleanText(b && b.id) || ""),
+          );
         });
-        safe(() => {
-            console.info("[ScriptMM][hub-tribe-sync]", {
-                rows: attackRows.length,
-                troops: troopRows.length,
-                commands: commandRows.length,
-                plans: planRows.length,
-                mappedIncomings: mappedAllList.length,
-                mappedCommands: mappedCommandsList.length,
-                mappedCommandsCache: mappedCommandsAllList.length,
-                mappedPlans: mappedPlansList.length,
-            });
-            return true;
-        }, false);
-        const nextFingerprint = buildHubTribeIncomingsFingerprint(
-            mappedAllList,
-            filteredTroopRows,
-            mappedCommandsList,
-            mappedPlansList,
-        );
-        const changed = nextFingerprint !== state.hubTribeLastFingerprint;
-        if (changed) {
-            state.hubTribeAllIncomings = mappedAllList;
-            state.hubTribeIncomings = mappedList;
-            state.hubTribeTroopsRows = filteredTroopRows;
-            state.hubTribeCommandsRows = mappedCommandsList;
-            state.hubTribeCommandsCacheRows = mappedCommandsAllList;
-            state.hubTribePlansRows = mappedPlansList;
-        }
-        if (!changed) {
-            state.hubTribeCommandsCacheRows = mappedCommandsAllList;
-        }
-        state.hubTribeLastFingerprint = nextFingerprint;
-        state.hubTribeLastLoadedMs = getServerNowMs();
-        state.hubTribeError = null;
-        if (changed) {
-            requestIncomingsRerender("hub_tribe_changed");
-        }
-        return Array.isArray(state.hubTribeIncomings)
-            ? state.hubTribeIncomings
+      safe(() => {
+        console.info("[ScriptMM][hub-tribe-sync]", {
+          rows: attackRows.length,
+          troops: troopRows.length,
+          commands: commandRows.length,
+          plans: planRows.length,
+          mappedIncomings: mappedAllList.length,
+          mappedCommands: mappedCommandsList.length,
+          mappedCommandsCache: mappedCommandsAllList.length,
+          mappedPlans: mappedPlansList.length,
+        });
+        return true;
+      }, false);
+      const nextFingerprint = buildHubTribeIncomingsFingerprint(
+        mappedAllList,
+        filteredTroopRows,
+        mappedCommandsList,
+        mappedPlansList,
+      );
+      const changed = nextFingerprint !== state.hubTribeLastFingerprint;
+      if (changed) {
+        state.hubTribeAllIncomings = mappedAllList;
+        state.hubTribeIncomings = mappedList;
+        state.hubTribeTroopsRows = filteredTroopRows;
+        state.hubTribeCommandsRows = mappedCommandsList;
+        state.hubTribeCommandsCacheRows = mappedCommandsAllList;
+        state.hubTribePlansRows = mappedPlansList;
+      }
+      if (!changed) {
+        state.hubTribeCommandsCacheRows = mappedCommandsAllList;
+      }
+      state.hubTribeLastFingerprint = nextFingerprint;
+      state.hubTribeLastLoadedMs = getServerNowMs();
+      state.hubTribeError = null;
+      if (changed) {
+        requestIncomingsRerender("hub_tribe_changed");
+      }
+      return Array.isArray(state.hubTribeIncomings)
+        ? state.hubTribeIncomings
         : mappedList;
     } catch (error) {
-        state.hubTribeError = formatErrorText(error);
-        requestIncomingsRerender("hub_tribe_error");
-        if (!silent) {
-            notifyHubStatus(`HubTribe: ${state.hubTribeError}`, true);
-        }
-        return Array.isArray(state.hubTribeIncomings)
-            ? state.hubTribeIncomings
+      state.hubTribeError = formatErrorText(error);
+      requestIncomingsRerender("hub_tribe_error");
+      if (!silent) {
+        notifyHubStatus(`HubTribe: ${state.hubTribeError}`, true);
+      }
+      return Array.isArray(state.hubTribeIncomings)
+        ? state.hubTribeIncomings
         : [];
     } finally {
-        state.hubTribeLoading = false;
+      state.hubTribeLoading = false;
     }
-};
+  };
 
-const loadHubOwnQueriesAsync = async ({
+  const loadHubOwnQueriesAsync = async ({
     force = false,
     silent = true,
-} = {}) => {
+  } = {}) => {
     const connection = ensureHubConnectionLoaded();
     const hubUrl = cleanText(connection && connection.url);
     if (!hubUrl) {
-        clearHubOwnQueries({ rerender: true });
-        return [];
+      clearHubOwnQueries({ rerender: true });
+      return [];
     }
 
     if (state.hubOwnQueriesLoading && !force) {
-        return Array.isArray(state.hubOwnQueries) ? state.hubOwnQueries : [];
+      return Array.isArray(state.hubOwnQueries) ? state.hubOwnQueries : [];
     }
 
     state.hubOwnQueriesLoading = true;
     state.hubOwnQueriesError = null;
     try {
-        const response = await pullHubOwnQueries({
-            hubUrl,
-            hubId: getHubSyncId(connection),
-            nick: getHubSyncNick(),
-            limit: HUB_OWN_QUERY_PULL_MAX_ROWS,
-        });
-        const rows = Array.isArray(response && response.rows)
+      const response = await pullHubOwnQueries({
+        hubUrl,
+        hubId: getHubSyncId(connection),
+        nick: getHubSyncNick(),
+        limit: HUB_OWN_QUERY_PULL_MAX_ROWS,
+      });
+      const rows = Array.isArray(response && response.rows)
         ? response.rows
         : [];
-        const mapped = rows
+      const mapped = rows
         .map((row) => {
-            const timingStartMs = Number.isFinite(
-                Number(row && row.timingStartMs),
-            )
+          const timingStartMs = Number.isFinite(
+            Number(row && row.timingStartMs),
+          )
             ? Math.round(Number(row.timingStartMs))
             : null;
-            const timingEndMs = Number.isFinite(Number(row && row.timingEndMs))
+          const timingEndMs = Number.isFinite(Number(row && row.timingEndMs))
             ? Math.round(Number(row.timingEndMs))
             : null;
-            const timingPointMs = Number.isFinite(
-                Number(row && row.timingPointMs),
-            )
+          const timingPointMs = Number.isFinite(
+            Number(row && row.timingPointMs),
+          )
             ? Math.round(Number(row.timingPointMs))
             : null;
-            return {
-                rowKey: cleanText(row && row.rowKey),
-                incomingId: cleanText(row && row.incomingId) || null,
-                actionKey: normalizePlanAction(
-                    cleanText(row && row.actionKey) || "slice",
-                ),
-                actionLabel: cleanText(row && row.actionLabel) || null,
-                targetCoord: cleanText(row && row.targetCoord) || "?",
-                timingType: cleanText(row && row.timingType) || null,
-                timingLabel: buildNormalizedTimingLabel({
-                    timingType: cleanText(row && row.timingType) || null,
-                    timingLabel: cleanText(row && row.timingLabel) || null,
-                    timingStartMs,
-                    timingEndMs,
-                    timingPointMs,
-                }),
-                timingStartMs,
-                timingEndMs,
-                timingPointMs,
-                incomingEtaMs: Number.isFinite(
-                    toFiniteEpochMs(row && row.incomingEtaMs),
-                )
-                ? Math.round(toFiniteEpochMs(row.incomingEtaMs))
-                : null,
-                incomingEtaServerText:
-                cleanText(row && row.incomingEtaServerText) || null,
-                receivedAtMs: Number.isFinite(Number(row && row.receivedAtMs))
-                ? Math.round(Number(row.receivedAtMs))
-                : null,
-            };
+          return {
+            rowKey: cleanText(row && row.rowKey),
+            incomingId: cleanText(row && row.incomingId) || null,
+            actionKey: normalizePlanAction(
+              cleanText(row && row.actionKey) || "slice",
+            ),
+            actionLabel: cleanText(row && row.actionLabel) || null,
+            targetCoord: cleanText(row && row.targetCoord) || "?",
+            timingType: cleanText(row && row.timingType) || null,
+            timingLabel: buildNormalizedTimingLabel({
+              timingType: cleanText(row && row.timingType) || null,
+              timingLabel: cleanText(row && row.timingLabel) || null,
+              timingStartMs,
+              timingEndMs,
+              timingPointMs,
+            }),
+            timingStartMs,
+            timingEndMs,
+            timingPointMs,
+            incomingEtaMs: Number.isFinite(
+              toFiniteEpochMs(row && row.incomingEtaMs),
+            )
+              ? Math.round(toFiniteEpochMs(row.incomingEtaMs))
+              : null,
+            incomingEtaServerText:
+              cleanText(row && row.incomingEtaServerText) || null,
+            receivedAtMs: Number.isFinite(Number(row && row.receivedAtMs))
+              ? Math.round(Number(row.receivedAtMs))
+              : null,
+          };
         })
         .filter((row) => row.rowKey)
         .sort((a, b) => {
-            const aEta = Number(a && a.incomingEtaMs);
-            const bEta = Number(b && b.incomingEtaMs);
-            if (Number.isFinite(aEta) && Number.isFinite(bEta) && aEta !== bEta)
-                return aEta - bEta;
-            if (Number.isFinite(aEta) && !Number.isFinite(bEta)) return -1;
-            if (!Number.isFinite(aEta) && Number.isFinite(bEta)) return 1;
-            const aRecv = Number(a && a.receivedAtMs);
-            const bRecv = Number(b && b.receivedAtMs);
-            if (
-                Number.isFinite(aRecv) &&
-                Number.isFinite(bRecv) &&
-                aRecv !== bRecv
-            )
-                return aRecv - bRecv;
-            return String((a && a.rowKey) || "").localeCompare(
-                String((b && b.rowKey) || ""),
-            );
+          const aEta = Number(a && a.incomingEtaMs);
+          const bEta = Number(b && b.incomingEtaMs);
+          if (Number.isFinite(aEta) && Number.isFinite(bEta) && aEta !== bEta)
+            return aEta - bEta;
+          if (Number.isFinite(aEta) && !Number.isFinite(bEta)) return -1;
+          if (!Number.isFinite(aEta) && Number.isFinite(bEta)) return 1;
+          const aRecv = Number(a && a.receivedAtMs);
+          const bRecv = Number(b && b.receivedAtMs);
+          if (
+            Number.isFinite(aRecv) &&
+            Number.isFinite(bRecv) &&
+            aRecv !== bRecv
+          )
+            return aRecv - bRecv;
+          return String((a && a.rowKey) || "").localeCompare(
+            String((b && b.rowKey) || ""),
+          );
         });
-        state.hubOwnQueries = mapped;
-        state.hubOwnQueriesLastLoadedMs = getServerNowMs();
-        state.hubOwnQueriesError = null;
-        if (state.ui && state.activeTab === "hub") {
-            if (state.refreshInProgress) {
-                state.pendingHubTabRerender = true;
-            } else {
-                renderHubTab(state.ui);
-            }
+      state.hubOwnQueries = mapped;
+      state.hubOwnQueriesLastLoadedMs = getServerNowMs();
+      state.hubOwnQueriesError = null;
+      if (state.ui && state.activeTab === "hub") {
+        if (state.refreshInProgress) {
+          state.pendingHubTabRerender = true;
+        } else {
+          renderHubTab(state.ui);
         }
-        return mapped;
+      }
+      return mapped;
     } catch (error) {
-        state.hubOwnQueriesError = formatErrorText(error);
-        if (!silent) {
-            notifyHubStatus(`HubQuery(mine): ${state.hubOwnQueriesError}`, true);
-        }
-        return Array.isArray(state.hubOwnQueries) ? state.hubOwnQueries : [];
+      state.hubOwnQueriesError = formatErrorText(error);
+      if (!silent) {
+        notifyHubStatus(`HubQuery(mine): ${state.hubOwnQueriesError}`, true);
+      }
+      return Array.isArray(state.hubOwnQueries) ? state.hubOwnQueries : [];
     } finally {
-        state.hubOwnQueriesLoading = false;
+      state.hubOwnQueriesLoading = false;
     }
-};
+  };
 
-const confirmHubDuplicateSend = ({
+  const confirmHubDuplicateSend = ({
     targetCoord,
     timingLabel,
     duplicateCount = 1,
-} = {}) =>
-new Promise((resolve) => {
-    const coordText = cleanText(targetCoord) || "?";
-    const timingText = cleanText(timingLabel) || "—";
-    const countText = Math.max(1, toInt(duplicateCount) || 1);
-    const message = `В хабе уже есть такой запрос (цель ${coordText}, окно ${timingText})${countText > 1 ? ` · совпадений: ${countText}` : ""}. Отправить повторно?`;
-    if (!state.ui || !state.ui.root) {
+  } = {}) =>
+    new Promise((resolve) => {
+      const coordText = cleanText(targetCoord) || "?";
+      const timingText = cleanText(timingLabel) || "—";
+      const countText = Math.max(1, toInt(duplicateCount) || 1);
+      const message = `В хабе уже есть такой запрос (цель ${coordText}, окно ${timingText})${countText > 1 ? ` · совпадений: ${countText}` : ""}. Отправить повторно?`;
+      if (!state.ui || !state.ui.root) {
         resolve(Boolean(window.confirm(message)));
         return;
-    }
+      }
 
-    const root = state.ui.root;
-    const backdrop = document.createElement("div");
-    backdrop.className = "smm-confirm-dialog-backdrop";
-    backdrop.innerHTML = `
+      const root = state.ui.root;
+      const backdrop = document.createElement("div");
+      backdrop.className = "smm-confirm-dialog-backdrop";
+      backdrop.innerHTML = `
 <div class="smm-confirm-dialog-card" role="dialog" aria-modal="true">
   <div class="smm-confirm-dialog-title">Дубликат запроса в хабе</div>
   <div class="smm-confirm-dialog-text">${escapeHtml(message)}</div>
@@ -15431,64 +15498,64 @@ new Promise((resolve) => {
     <button type="button" class="smm-btn smm-confirm-yes-btn">Да</button>
   </div>
 </div>`;
-        const close = (accepted) => {
-            if (backdrop && backdrop.parentNode)
-                backdrop.parentNode.removeChild(backdrop);
-            resolve(Boolean(accepted));
-        };
-        backdrop.addEventListener("click", (event) => {
-            if (event.target === backdrop) {
-                close(false);
-            }
-        });
-        const yesButton = backdrop.querySelector(".smm-confirm-yes-btn");
-        const cancelButton = backdrop.querySelector(".smm-confirm-cancel-btn");
-        if (yesButton) {
-            yesButton.addEventListener("click", () => close(true));
+      const close = (accepted) => {
+        if (backdrop && backdrop.parentNode)
+          backdrop.parentNode.removeChild(backdrop);
+        resolve(Boolean(accepted));
+      };
+      backdrop.addEventListener("click", (event) => {
+        if (event.target === backdrop) {
+          close(false);
         }
-        if (cancelButton) {
-            cancelButton.addEventListener("click", () => close(false));
-        }
-        root.appendChild(backdrop);
+      });
+      const yesButton = backdrop.querySelector(".smm-confirm-yes-btn");
+      const cancelButton = backdrop.querySelector(".smm-confirm-cancel-btn");
+      if (yesButton) {
+        yesButton.addEventListener("click", () => close(true));
+      }
+      if (cancelButton) {
+        cancelButton.addEventListener("click", () => close(false));
+      }
+      root.appendChild(backdrop);
     });
 
-const askHubQueryActionChoice = ({ preferredAction = null } = {}) =>
-new Promise((resolve) => {
-    const defaultAction = normalizePlanAction(preferredAction || "slice");
-    const finish = (value) =>
-    resolve(cleanText(value) ? normalizePlanAction(value) : null);
-    if (!state.ui || !state.ui.root) {
+  const askHubQueryActionChoice = ({ preferredAction = null } = {}) =>
+    new Promise((resolve) => {
+      const defaultAction = normalizePlanAction(preferredAction || "slice");
+      const finish = (value) =>
+        resolve(cleanText(value) ? normalizePlanAction(value) : null);
+      if (!state.ui || !state.ui.root) {
         const defaultLabel =
-              defaultAction === "intercept" ? "перехват" : "срез";
+          defaultAction === "intercept" ? "перехват" : "срез";
         const raw = window.prompt(
-            "Отправить в хаб как: срез или перехват/атака?",
-            defaultLabel,
+          "Отправить в хаб как: срез или перехват/атака?",
+          defaultLabel,
         );
         const text = String(cleanText(raw) || "").toLowerCase();
         if (!text) {
-            finish(null);
-            return;
+          finish(null);
+          return;
         }
         if (
-            text.includes("перехват") ||
-            text.includes("intercept") ||
-            text.includes("атака")
+          text.includes("перехват") ||
+          text.includes("intercept") ||
+          text.includes("атака")
         ) {
-            finish("intercept");
-            return;
+          finish("intercept");
+          return;
         }
         if (text.includes("срез") || text.includes("slice")) {
-            finish("slice");
-            return;
+          finish("slice");
+          return;
         }
         finish(defaultAction);
         return;
-    }
+      }
 
-    const root = state.ui.root;
-    const backdrop = document.createElement("div");
-    backdrop.className = "smm-confirm-dialog-backdrop";
-    backdrop.innerHTML = `
+      const root = state.ui.root;
+      const backdrop = document.createElement("div");
+      backdrop.className = "smm-confirm-dialog-backdrop";
+      backdrop.innerHTML = `
 <div class="smm-confirm-dialog-card" role="dialog" aria-modal="true">
   <div class="smm-confirm-dialog-title">Отправка в хаб</div>
   <div class="smm-confirm-dialog-text">Выбери тип манёвра для запроса:</div>
@@ -15498,60 +15565,60 @@ new Promise((resolve) => {
     <button type="button" class="smm-btn smm-confirm-intercept-btn">Перехват/атака</button>
   </div>
 </div>`;
-        const close = (value) => {
-            if (backdrop && backdrop.parentNode)
-                backdrop.parentNode.removeChild(backdrop);
-            finish(value);
-        };
-        backdrop.addEventListener("click", (event) => {
-            if (event.target === backdrop) {
-                close(null);
-            }
-        });
-        const cancelButton = backdrop.querySelector(".smm-confirm-cancel-btn");
-        const sliceButton = backdrop.querySelector(".smm-confirm-slice-btn");
-        const interceptButton = backdrop.querySelector(
-            ".smm-confirm-intercept-btn",
-        );
-        if (cancelButton) {
-            cancelButton.addEventListener("click", () => close(null));
+      const close = (value) => {
+        if (backdrop && backdrop.parentNode)
+          backdrop.parentNode.removeChild(backdrop);
+        finish(value);
+      };
+      backdrop.addEventListener("click", (event) => {
+        if (event.target === backdrop) {
+          close(null);
         }
-        if (sliceButton) {
-            if (defaultAction === "slice") sliceButton.classList.add("active");
-            sliceButton.addEventListener("click", () => close("slice"));
-        }
-        if (interceptButton) {
-            if (defaultAction === "intercept")
-                interceptButton.classList.add("active");
-            interceptButton.addEventListener("click", () => close("intercept"));
-        }
-        root.appendChild(backdrop);
+      });
+      const cancelButton = backdrop.querySelector(".smm-confirm-cancel-btn");
+      const sliceButton = backdrop.querySelector(".smm-confirm-slice-btn");
+      const interceptButton = backdrop.querySelector(
+        ".smm-confirm-intercept-btn",
+      );
+      if (cancelButton) {
+        cancelButton.addEventListener("click", () => close(null));
+      }
+      if (sliceButton) {
+        if (defaultAction === "slice") sliceButton.classList.add("active");
+        sliceButton.addEventListener("click", () => close("slice"));
+      }
+      if (interceptButton) {
+        if (defaultAction === "intercept")
+          interceptButton.classList.add("active");
+        interceptButton.addEventListener("click", () => close("intercept"));
+      }
+      root.appendChild(backdrop);
     });
 
-const askFavoriteCommentDialog = ({
+  const askFavoriteCommentDialog = ({
     title = "Добавить в избранное",
     initialValue = "",
-} = {}) =>
-new Promise((resolve) => {
-    const finish = (payload) => {
+  } = {}) =>
+    new Promise((resolve) => {
+      const finish = (payload) => {
         const result =
-              payload && typeof payload === "object"
-        ? {
-            canceled: Boolean(payload.canceled),
-            comment:
-            payload.comment == null ? null : cleanText(payload.comment) || null,
-        }
-        : { canceled: true, comment: null };
+          payload && typeof payload === "object"
+            ? {
+                canceled: Boolean(payload.canceled),
+                comment:
+                  payload.comment == null ? null : cleanText(payload.comment) || null,
+              }
+            : { canceled: true, comment: null };
         resolve(result);
-    };
+      };
 
-    const root =
-          (state.ui && state.ui.root) ||
-          document.querySelector("#scriptmm-overlay-root") ||
-          document.body;
-    const backdrop = document.createElement("div");
-    backdrop.className = "smm-confirm-dialog-backdrop";
-    if (!(state.ui && state.ui.root)) {
+      const root =
+        (state.ui && state.ui.root) ||
+        document.querySelector("#scriptmm-overlay-root") ||
+        document.body;
+      const backdrop = document.createElement("div");
+      backdrop.className = "smm-confirm-dialog-backdrop";
+      if (!(state.ui && state.ui.root)) {
         backdrop.style.position = "fixed";
         backdrop.style.inset = "0";
         backdrop.style.display = "flex";
@@ -15559,8 +15626,8 @@ new Promise((resolve) => {
         backdrop.style.justifyContent = "center";
         backdrop.style.background = "rgba(15,9,2,.52)";
         backdrop.style.zIndex = "2147483600";
-    }
-    backdrop.innerHTML = `
+      }
+      backdrop.innerHTML = `
 <div class="smm-confirm-dialog-card" role="dialog" aria-modal="true">
   <div class="smm-confirm-dialog-title">${escapeHtml(cleanText(title) || "Добавить в избранное")}</div>
   <label class="smm-hub-dialog-label" for="smm-favorite-comment-input">Комментарий (необязательно)</label>
@@ -15570,232 +15637,232 @@ new Promise((resolve) => {
     <button type="button" class="smm-btn smm-confirm-save-btn">Сохранить</button>
   </div>
 </div>`;
-        if (!(state.ui && state.ui.root)) {
-            const card = backdrop.querySelector(".smm-confirm-dialog-card");
-            if (card) {
-                card.style.width = "min(460px,92vw)";
-                card.style.padding = "12px";
-                card.style.border = "1px solid #b89a5a";
-                card.style.borderRadius = "12px";
-                card.style.background =
-                    "linear-gradient(165deg,#f7f3e8 0%,#efe6d0 52%,#e8dcc0 100%)";
-                card.style.boxShadow = "0 18px 60px rgba(0,0,0,.3)";
-            }
+      if (!(state.ui && state.ui.root)) {
+        const card = backdrop.querySelector(".smm-confirm-dialog-card");
+        if (card) {
+          card.style.width = "min(460px,92vw)";
+          card.style.padding = "12px";
+          card.style.border = "1px solid #b89a5a";
+          card.style.borderRadius = "12px";
+          card.style.background =
+            "linear-gradient(165deg,#f7f3e8 0%,#efe6d0 52%,#e8dcc0 100%)";
+          card.style.boxShadow = "0 18px 60px rgba(0,0,0,.3)";
         }
+      }
 
-        const close = (payload) => {
-            if (backdrop && backdrop.parentNode) {
-                backdrop.parentNode.removeChild(backdrop);
-            }
-            finish(payload);
-        };
-
-        backdrop.addEventListener("click", (event) => {
-            if (event.target === backdrop) {
-                close({ canceled: true, comment: null });
-            }
-        });
-
-        const input = backdrop.querySelector("#smm-favorite-comment-input");
-        const cancelButton = backdrop.querySelector(".smm-confirm-cancel-btn");
-        const saveButton = backdrop.querySelector(".smm-confirm-save-btn");
-
-        if (cancelButton) {
-            cancelButton.addEventListener("click", () =>
-                                          close({ canceled: true, comment: null }),
-                                         );
+      const close = (payload) => {
+        if (backdrop && backdrop.parentNode) {
+          backdrop.parentNode.removeChild(backdrop);
         }
-        if (saveButton) {
-            saveButton.addEventListener("click", () =>
-                                        close({
-                canceled: false,
-                comment: cleanText(input && input.value) || null,
-            }),
-                                       );
+        finish(payload);
+      };
+
+      backdrop.addEventListener("click", (event) => {
+        if (event.target === backdrop) {
+          close({ canceled: true, comment: null });
         }
-        if (input) {
-            input.addEventListener("keydown", (event) => {
-                if (event.key === "Escape") {
-                    event.preventDefault();
-                    close({ canceled: true, comment: null });
-                } else if (event.key === "Enter") {
-                    event.preventDefault();
-                    close({
-                        canceled: false,
-                        comment: cleanText(input.value) || null,
-                    });
-                }
+      });
+
+      const input = backdrop.querySelector("#smm-favorite-comment-input");
+      const cancelButton = backdrop.querySelector(".smm-confirm-cancel-btn");
+      const saveButton = backdrop.querySelector(".smm-confirm-save-btn");
+
+      if (cancelButton) {
+        cancelButton.addEventListener("click", () =>
+          close({ canceled: true, comment: null }),
+        );
+      }
+      if (saveButton) {
+        saveButton.addEventListener("click", () =>
+          close({
+            canceled: false,
+            comment: cleanText(input && input.value) || null,
+          }),
+        );
+      }
+      if (input) {
+        input.addEventListener("keydown", (event) => {
+          if (event.key === "Escape") {
+            event.preventDefault();
+            close({ canceled: true, comment: null });
+          } else if (event.key === "Enter") {
+            event.preventDefault();
+            close({
+              canceled: false,
+              comment: cleanText(input.value) || null,
             });
-        }
+          }
+        });
+      }
 
-        root.appendChild(backdrop);
-        if (input) {
-            setTimeout(() => {
-                try {
-                    input.focus();
-                    input.setSelectionRange(input.value.length, input.value.length);
-                } catch (error) {
-                    void error;
-                }
-            }, 0);
-        }
+      root.appendChild(backdrop);
+      if (input) {
+        setTimeout(() => {
+          try {
+            input.focus();
+            input.setSelectionRange(input.value.length, input.value.length);
+          } catch (error) {
+            void error;
+          }
+        }, 0);
+      }
     });
 
-const sendIncomingTimingToHubQuery = async ({
+  const sendIncomingTimingToHubQuery = async ({
     incomingId,
     preferredAction = null,
     source = "ui_button",
-} = {}) => {
+  } = {}) => {
     const incomingKey = cleanText(incomingId);
     if (!incomingKey) return false;
 
     const connection = ensureHubConnectionLoaded();
     const hubUrl = cleanText(connection && connection.url);
     if (!hubUrl) {
-        notifyHubStatus("Хаб не подключён. Подключи хаб и повтори.", true);
-        return false;
+      notifyHubStatus("Хаб не подключён. Подключи хаб и повтори.", true);
+      return false;
     }
 
     const incoming = getIncomingById(incomingKey);
     if (!incoming) {
-        notifyHubStatus(`Не найден входящий приказ #${incomingKey}.`, true);
-        return false;
+      notifyHubStatus(`Не найден входящий приказ #${incomingKey}.`, true);
+      return false;
     }
 
     const targetCoord = cleanText(incoming.targetCoord || incoming.target);
     const incomingEtaMs = toFiniteEpochMs(
-        incoming && (incoming.etaEpochMs || incoming.arrivalEpochMs),
+      incoming && (incoming.etaEpochMs || incoming.arrivalEpochMs),
     );
     if (!targetCoord || !Number.isFinite(incomingEtaMs)) {
-        notifyHubStatus(
-            "Не удалось вычислить цель/время для отправки в хаб.",
-            true,
-        );
-        return false;
+      notifyHubStatus(
+        "Не удалось вычислить цель/время для отправки в хаб.",
+        true,
+      );
+      return false;
     }
 
     const preferred = normalizePlanAction(
-        preferredAction || getPlanAction(incomingKey) || "slice",
+      preferredAction || getPlanAction(incomingKey) || "slice",
     );
     const chosenAction = await askHubQueryActionChoice({
-        preferredAction: preferred,
+      preferredAction: preferred,
     });
     if (!chosenAction) {
-        if (state.ui) setStatus(state.ui, "Отправка в хаб отменена.");
-        return false;
+      if (state.ui) setStatus(state.ui, "Отправка в хаб отменена.");
+      return false;
     }
     const actionKey = normalizePlanAction(chosenAction || preferred);
     const sigilPercent = actionUsesSigil(actionKey)
-    ? resolveSigilPercentForAction(actionKey, incoming)
-    : null;
+      ? resolveSigilPercentForAction(actionKey, incoming)
+      : null;
     const timing = buildTimingPayload({
-        action: actionKey,
-        incomingId: incomingKey,
-        targetCoord,
-        incomingEtaMs,
+      action: actionKey,
+      incomingId: incomingKey,
+      targetCoord,
+      incomingEtaMs,
     });
     const payload = {
-        action: "push_query",
-        hub: getHubSyncId(connection),
-        nick: getHubSyncNick(),
-        sender: "game",
-        sourceVersion: VERSION,
-        source,
-        sourceUrl: location.href,
-        incomingId: incomingKey,
-        actionKey,
-        actionLabel: getPlanActionLabelByKey(actionKey),
-        targetCoord,
-        timingType: cleanText(timing.timingType) || "none",
-        timingLabel: cleanText(timing.timingLabel) || "—",
-        timingStartMs: Number.isFinite(Number(timing.timingStartMs))
+      action: "push_query",
+      hub: getHubSyncId(connection),
+      nick: getHubSyncNick(),
+      sender: "game",
+      sourceVersion: VERSION,
+      source,
+      sourceUrl: location.href,
+      incomingId: incomingKey,
+      actionKey,
+      actionLabel: getPlanActionLabelByKey(actionKey),
+      targetCoord,
+      timingType: cleanText(timing.timingType) || "none",
+      timingLabel: cleanText(timing.timingLabel) || "—",
+      timingStartMs: Number.isFinite(Number(timing.timingStartMs))
         ? Math.round(Number(timing.timingStartMs))
         : null,
-        timingEndMs: Number.isFinite(Number(timing.timingEndMs))
+      timingEndMs: Number.isFinite(Number(timing.timingEndMs))
         ? Math.round(Number(timing.timingEndMs))
         : null,
-        timingPointMs: Number.isFinite(Number(timing.timingPointMs))
+      timingPointMs: Number.isFinite(Number(timing.timingPointMs))
         ? Math.round(Number(timing.timingPointMs))
         : null,
-        incomingEtaMs: Math.round(incomingEtaMs),
-        sigilPercent: Number.isFinite(Number(sigilPercent))
+      incomingEtaMs: Math.round(incomingEtaMs),
+      sigilPercent: Number.isFinite(Number(sigilPercent))
         ? normalizeSigilPercent(Number(sigilPercent))
         : null,
     };
 
     try {
-        try {
-            const duplicateCheck = await checkHubQueryDuplicate({
-                hubUrl,
-                hubId: getHubSyncId(connection),
-                nick: getHubSyncNick(),
-                targetCoord: payload.targetCoord,
-                timingStartMs: payload.timingStartMs,
-                timingEndMs: payload.timingEndMs,
-                timingPointMs: payload.timingPointMs,
-                incomingEtaMs: payload.incomingEtaMs,
-            });
-            const hasDuplicate = Boolean(
-                duplicateCheck && duplicateCheck.duplicate,
-            );
-            if (hasDuplicate) {
-                const duplicateCount =
-                      Number(duplicateCheck && duplicateCheck.count) || 1;
-                const confirmed = await confirmHubDuplicateSend({
-                    targetCoord: payload.targetCoord,
-                    timingLabel: payload.timingLabel,
-                    duplicateCount,
-                });
-                if (!confirmed) {
-                    setStatus(state.ui, "Отправка в хаб отменена.");
-                    return false;
-                }
-            }
-        } catch (duplicateCheckError) {
-            const warningText = `Проверка дубля недоступна (${formatErrorText(duplicateCheckError)}), отправка без проверки`;
-            setStatus(state.ui, warningText);
-        }
-
-        const response = await postHubQueryPayload(hubUrl, payload);
-        const inserted =
-              Number(response && response.query && response.query.inserted) || 0;
-        const marker = inserted > 0 ? "добавлено" : "уже было";
-        if (state.ui) {
-            setStatus(
-                state.ui,
-                `ХабQuery: ${marker} · ${targetCoord} · ${payload.timingLabel}`,
-            );
-        }
-        notifyHubStatus("Успешная отправка", {
-            success: true,
-            timeoutMs: 2000,
-            skipStatus: true,
+      try {
+        const duplicateCheck = await checkHubQueryDuplicate({
+          hubUrl,
+          hubId: getHubSyncId(connection),
+          nick: getHubSyncNick(),
+          targetCoord: payload.targetCoord,
+          timingStartMs: payload.timingStartMs,
+          timingEndMs: payload.timingEndMs,
+          timingPointMs: payload.timingPointMs,
+          incomingEtaMs: payload.incomingEtaMs,
         });
-        void loadHubOwnQueriesAsync({ force: true, silent: true });
-        return true;
-    } catch (error) {
-        notifyHubStatus(
-            `ХабQuery: ошибка отправки (${formatErrorText(error)})`,
-            true,
+        const hasDuplicate = Boolean(
+          duplicateCheck && duplicateCheck.duplicate,
         );
-        return false;
-    }
-};
+        if (hasDuplicate) {
+          const duplicateCount =
+            Number(duplicateCheck && duplicateCheck.count) || 1;
+          const confirmed = await confirmHubDuplicateSend({
+            targetCoord: payload.targetCoord,
+            timingLabel: payload.timingLabel,
+            duplicateCount,
+          });
+          if (!confirmed) {
+            setStatus(state.ui, "Отправка в хаб отменена.");
+            return false;
+          }
+        }
+      } catch (duplicateCheckError) {
+        const warningText = `Проверка дубля недоступна (${formatErrorText(duplicateCheckError)}), отправка без проверки`;
+        setStatus(state.ui, warningText);
+      }
 
-const refreshHubCommandsIfNeeded = async (force = false) => {
+      const response = await postHubQueryPayload(hubUrl, payload);
+      const inserted =
+        Number(response && response.query && response.query.inserted) || 0;
+      const marker = inserted > 0 ? "добавлено" : "уже было";
+      if (state.ui) {
+        setStatus(
+          state.ui,
+          `ХабQuery: ${marker} · ${targetCoord} · ${payload.timingLabel}`,
+        );
+      }
+      notifyHubStatus("Успешная отправка", {
+        success: true,
+        timeoutMs: 2000,
+        skipStatus: true,
+      });
+      void loadHubOwnQueriesAsync({ force: true, silent: true });
+      return true;
+    } catch (error) {
+      notifyHubStatus(
+        `ХабQuery: ошибка отправки (${formatErrorText(error)})`,
+        true,
+      );
+      return false;
+    }
+  };
+
+  const refreshHubCommandsIfNeeded = async (force = false) => {
     const nowMs = getServerNowMs();
     const hasDump = Boolean(
-        state.overviewCommandsDump &&
+      state.overviewCommandsDump &&
         Array.isArray(state.overviewCommandsDump.items),
     );
     if (
-        !force &&
-        hasDump &&
-        Number.isFinite(state.hubLastCommandsFetchMs) &&
-        nowMs - state.hubLastCommandsFetchMs <
+      !force &&
+      hasDump &&
+      Number.isFinite(state.hubLastCommandsFetchMs) &&
+      nowMs - state.hubLastCommandsFetchMs <
         HUB_COMMANDS_REFRESH_MIN_INTERVAL_MS
     ) {
-        return null;
+      return null;
     }
     state.hubLastCommandsFetchMs = nowMs;
     let freshDump = await fetchOverviewCommandsDump({ groupIdRaw: "0" });
@@ -15803,94 +15870,94 @@ const refreshHubCommandsIfNeeded = async (force = false) => {
     state.overviewCommandsDump = freshDump;
     saveJson(STORAGE_KEYS.overviewCommands, freshDump);
     return freshDump;
-};
+  };
 
-const runHubSyncCycle = async ({ forceCommandsRefresh = false } = {}) => {
+  const runHubSyncCycle = async ({ forceCommandsRefresh = false } = {}) => {
     const connection = normalizeHubConnection(state.hubConnection);
     const hubUrl = cleanText(connection && connection.url);
     if (!hubUrl) return null;
     if (state.hubSyncInFlight) return null;
     state.hubSyncInFlight = true;
     try {
-        let refreshWarning = null;
-        try {
-            await refreshHubCommandsIfNeeded(forceCommandsRefresh);
-        } catch (refreshError) {
-            refreshWarning = `overview_commands: ${formatErrorText(refreshError)}`;
-        }
+      let refreshWarning = null;
+      try {
+        await refreshHubCommandsIfNeeded(forceCommandsRefresh);
+      } catch (refreshError) {
+        refreshWarning = `overview_commands: ${formatErrorText(refreshError)}`;
+      }
 
-        const payload = buildHubSyncPayload(connection);
-        const response = await postHubSyncPayload(hubUrl, payload);
-        state.hubLastSyncAtMs = getServerNowMs();
-        state.hubLastSyncStats = {
-            plan: response.plan || null,
-            commands: response.commands || null,
-            tribeAttacks: response.tribeAttacks || null,
-            tribeTroops: response.tribeTroops || null,
-        };
-        state.hubTribeSyncError =
-            cleanText(response && response.tribeExchangeError) || null;
-        state.hubTribeLastSyncAtMs = getServerNowMs();
-        state.hubLastSyncError =
-            refreshWarning ||
-            cleanText(response && response.tribeExchangeError) ||
-            null;
-        if (state.ui && state.activeTab === "hub") {
-            if (state.refreshInProgress) {
-                state.pendingHubTabRerender = true;
-            } else {
-                renderHubTab(state.ui);
-            }
-        }
-        return response;
-    } catch (error) {
-        state.hubLastSyncError = formatErrorText(error);
-        if (state.ui && state.activeTab === "hub") {
-            if (state.refreshInProgress) {
-                state.pendingHubTabRerender = true;
-            } else {
-                renderHubTab(state.ui);
-            }
-        }
-        return null;
-    } finally {
-        state.hubSyncInFlight = false;
-        void loadHubQueryIncomingsAsync({ silent: true });
-        void loadHubOwnQueriesAsync({ silent: true });
-        void loadHubMassIncomingsAsync({ silent: true });
-        if (getUiSetting("exchangeTribeAttacks")) {
-            void loadHubTribeIncomingsAsync({ silent: true });
+      const payload = buildHubSyncPayload(connection);
+      const response = await postHubSyncPayload(hubUrl, payload);
+      state.hubLastSyncAtMs = getServerNowMs();
+      state.hubLastSyncStats = {
+        plan: response.plan || null,
+        commands: response.commands || null,
+        tribeAttacks: response.tribeAttacks || null,
+        tribeTroops: response.tribeTroops || null,
+      };
+      state.hubTribeSyncError =
+        cleanText(response && response.tribeExchangeError) || null;
+      state.hubTribeLastSyncAtMs = getServerNowMs();
+      state.hubLastSyncError =
+        refreshWarning ||
+        cleanText(response && response.tribeExchangeError) ||
+        null;
+      if (state.ui && state.activeTab === "hub") {
+        if (state.refreshInProgress) {
+          state.pendingHubTabRerender = true;
         } else {
-            clearHubTribeIncomings({ rerender: true });
+          renderHubTab(state.ui);
         }
-        if (getUiSetting("loadPlanFromHub")) {
-            void loadHubPlanFromHubAsync({ silent: true });
+      }
+      return response;
+    } catch (error) {
+      state.hubLastSyncError = formatErrorText(error);
+      if (state.ui && state.activeTab === "hub") {
+        if (state.refreshInProgress) {
+          state.pendingHubTabRerender = true;
+        } else {
+          renderHubTab(state.ui);
         }
+      }
+      return null;
+    } finally {
+      state.hubSyncInFlight = false;
+      void loadHubQueryIncomingsAsync({ silent: true });
+      void loadHubOwnQueriesAsync({ silent: true });
+      void loadHubMassIncomingsAsync({ silent: true });
+      if (getUiSetting("exchangeTribeAttacks")) {
+        void loadHubTribeIncomingsAsync({ silent: true });
+      } else {
+        clearHubTribeIncomings({ rerender: true });
+      }
+      if (getUiSetting("loadPlanFromHub")) {
+        void loadHubPlanFromHubAsync({ silent: true });
+      }
     }
-};
+  };
 
-const stopHubSyncLoop = () => {
+  const stopHubSyncLoop = () => {
     if (state.hubSyncTimerId) {
-        clearInterval(state.hubSyncTimerId);
-        state.hubSyncTimerId = null;
+      clearInterval(state.hubSyncTimerId);
+      state.hubSyncTimerId = null;
     }
     state.hubSyncInFlight = false;
-};
+  };
 
-const startHubSyncLoop = () => {
+  const startHubSyncLoop = () => {
     const connection = normalizeHubConnection(state.hubConnection);
     const hubUrl = cleanText(connection && connection.url);
     if (!hubUrl) {
-        stopHubSyncLoop();
-        clearHubQueryIncomings({ rerender: true });
-        clearHubOwnQueries({ rerender: true });
-        clearHubMassIncomings({ rerender: true });
-        clearHubTribeIncomings({ rerender: true });
-        state.hubPlanLoading = false;
-        state.hubPlanError = null;
-        state.hubPlanLastLoadedMs = null;
-        state.hubPlanLastFingerprint = null;
-        return;
+      stopHubSyncLoop();
+      clearHubQueryIncomings({ rerender: true });
+      clearHubOwnQueries({ rerender: true });
+      clearHubMassIncomings({ rerender: true });
+      clearHubTribeIncomings({ rerender: true });
+      state.hubPlanLoading = false;
+      state.hubPlanError = null;
+      state.hubPlanLastLoadedMs = null;
+      state.hubPlanLastFingerprint = null;
+      return;
     }
     stopHubSyncLoop();
     runHubSyncCycle({ forceCommandsRefresh: true });
@@ -15898,82 +15965,82 @@ const startHubSyncLoop = () => {
     void loadHubOwnQueriesAsync({ force: true, silent: true });
     void loadHubMassIncomingsAsync({ force: true, silent: true });
     if (getUiSetting("exchangeTribeAttacks")) {
-        void loadHubTribeIncomingsAsync({ force: true, silent: true });
+      void loadHubTribeIncomingsAsync({ force: true, silent: true });
     } else {
-        clearHubTribeIncomings({ rerender: true });
+      clearHubTribeIncomings({ rerender: true });
     }
     if (getUiSetting("loadPlanFromHub")) {
-        void loadHubPlanFromHubAsync({ force: true, silent: true });
+      void loadHubPlanFromHubAsync({ force: true, silent: true });
     }
     const intervalMs = getHubSyncIntervalMs();
     state.hubSyncTimerId = setInterval(() => {
-        runHubSyncCycle();
+      runHubSyncCycle();
     }, intervalMs);
-};
+  };
 
-const renderHubTab = (ui) => {
+  const renderHubTab = (ui) => {
     if (!ui) return;
     stopCountdownTicker();
     ui.list.innerHTML = "";
     const ownQueries = Array.isArray(state.hubOwnQueries)
-    ? state.hubOwnQueries
-    : [];
+      ? state.hubOwnQueries
+      : [];
     const hubConnection = normalizeHubConnection(state.hubConnection);
     const connectedUrl = cleanText(hubConnection && hubConnection.url);
     const connectedAt = cleanText(hubConnection && hubConnection.connectedAt);
     const syncAtText = Number.isFinite(state.hubLastSyncAtMs)
-    ? formatDateTime(state.hubLastSyncAtMs)
-    : null;
+      ? formatDateTime(state.hubLastSyncAtMs)
+      : null;
     const syncSummary =
-          state.hubLastSyncStats &&
-          state.hubLastSyncStats.plan &&
-          state.hubLastSyncStats.commands
-    ? ` · синк: план +${state.hubLastSyncStats.plan.inserted || 0}, приказы +${
+      state.hubLastSyncStats &&
+      state.hubLastSyncStats.plan &&
+      state.hubLastSyncStats.commands
+        ? ` · синк: план +${state.hubLastSyncStats.plan.inserted || 0}, приказы +${
             state.hubLastSyncStats.commands.inserted || 0
-    }`
+          }`
         : "";
     const syncError = cleanText(state.hubLastSyncError);
     const connectedMeta = connectedUrl
-    ? `Подключено: ${connectedUrl}${
+      ? `Подключено: ${connectedUrl}${
           connectedAt ? ` · ${formatDateTime(connectedAt)}` : ""
-    }${syncAtText ? ` · sync ${syncAtText}` : ""}${syncSummary}${syncError ? ` · ошибка: ${syncError}` : ""}`
+        }${syncAtText ? ` · sync ${syncAtText}` : ""}${syncSummary}${syncError ? ` · ошибка: ${syncError}` : ""}`
       : "Хаб не подключен";
     const toolbarHtml = `
 <div class="smm-hub-toolbar">
   <button type="button" class="smm-btn smm-hub-connect-btn">Подключиться к хабу</button>
   ${
     connectedUrl
-    ? '<button type="button" class="smm-btn smm-hub-leave-btn">Удалиться из хаба</button>'
-    : ""
-    }
+      ? '<button type="button" class="smm-btn smm-hub-leave-btn">Удалиться из хаба</button>'
+      : ""
+  }
   <span class="smm-plan-village">${escapeHtml(connectedMeta)}</span>
 </div>`;
 
     if (!connectedUrl) {
-        ui.list.innerHTML = `${toolbarHtml}<div class="smm-empty">Хаб не подключен. Подключи адрес GAS, чтобы видеть и удалять свои запросы.</div>`;
-        return;
+      ui.list.innerHTML = `${toolbarHtml}<div class="smm-empty">Хаб не подключен. Подключи адрес GAS, чтобы видеть и удалять свои запросы.</div>`;
+      return;
     }
 
     const errorText = cleanText(state.hubOwnQueriesError);
     const syncSuffix = state.hubOwnQueriesLoading
-    ? " · загрузка..."
-    : Number.isFinite(state.hubOwnQueriesLastLoadedMs)
-    ? ` · обновлено ${escapeHtml(formatDateTime(state.hubOwnQueriesLastLoadedMs))}`
+      ? " · загрузка..."
+      : Number.isFinite(state.hubOwnQueriesLastLoadedMs)
+        ? ` · обновлено ${escapeHtml(formatDateTime(state.hubOwnQueriesLastLoadedMs))}`
         : "";
     const rowsHtml = ownQueries
-    .map((entry) => {
+      .map((entry) => {
         const actionLabel =
-              cleanText(entry && entry.actionLabel) ||
-              getPlanActionLabelByKey(entry && entry.actionKey) ||
-              "Срез";
+          cleanText(entry && entry.actionLabel) ||
+          getPlanActionLabelByKey(entry && entry.actionKey) ||
+          "Срез";
         const targetCoord = cleanText(entry && entry.targetCoord) || "?";
         const timingLabel = cleanText(entry && entry.timingLabel) || "—";
         const etaText =
-              (Number.isFinite(Number(entry && entry.incomingEtaMs))
-               ? formatDateTimeShortWithMs(Number(entry.incomingEtaMs))
-               : null) ||
-              cleanText(entry && entry.incomingEtaServerText) ||
-              "—";
+          (Number.isFinite(Number(entry && entry.incomingEtaMs))
+            ? formatDateTimeShortWithMs(Number(entry.incomingEtaMs))
+            : null) ||
+          cleanText(entry && entry.incomingEtaServerText) ||
+          "—";
         const rowKey = cleanText(entry && entry.rowKey) || "";
         return `
 <div class="smm-plan-row smm-hub-query-row">
@@ -15988,9 +16055,9 @@ const renderHubTab = (ui) => {
   </div>
 </div>`;
       })
-    .join("");
+      .join("");
 
-      ui.list.innerHTML = `${toolbarHtml}
+    ui.list.innerHTML = `${toolbarHtml}
 <section class="smm-plan-panel">
   <div class="smm-plan-head">
     <span>Мои запросы в хабе</span>
@@ -15998,229 +16065,69 @@ const renderHubTab = (ui) => {
   </div>
   ${
     errorText
-        ? `<div class="smm-plan-empty">Ошибка загрузки: ${escapeHtml(errorText)}</div>`
+      ? `<div class="smm-plan-empty">Ошибка загрузки: ${escapeHtml(errorText)}</div>`
       : ownQueries.length
         ? `<div class="smm-plan-body">${rowsHtml}</div>`
         : `<div class="smm-plan-empty">${
             state.hubOwnQueriesLoading
-        ? "Загрузка запросов..."
-    : "Пока нет твоих запросов в хабе."
-  }</div>`
+              ? "Загрузка запросов..."
+              : "Пока нет твоих запросов в хабе."
+          }</div>`
   }
 </section>`;
   };
 
-const closeNearestSlicesDialog = ({ flushDeferredRerender = true } = {}) => {
+  const closeNearestSlicesDialog = ({ flushDeferredRerender = true } = {}) => {
     if (!state.ui || !state.ui.list) return false;
     const dialog = state.ui.list.querySelector(".smm-nearest-dialog-backdrop");
     if (!dialog) return false;
     dialog.remove();
     if (flushDeferredRerender) {
-        if (state.pendingActiveTabRerender && state.ui) {
-            state.pendingActiveTabRerender = false;
-            renderActiveTab(state.ui);
-        }
-        flushPendingIncomingsRerender({ force: true });
+      if (state.pendingActiveTabRerender && state.ui) {
+        state.pendingActiveTabRerender = false;
+        renderActiveTab(state.ui);
+      }
+      flushPendingIncomingsRerender({ force: true });
     }
     return true;
-};
-const buildNearestSlicesGroupSelectHtml = (source = "incomings") =>
-buildVillageGroupSelectHtml(getSelectedVillageGroupId(), {
-    className: "smm-calc-group-select smm-nearest-group-select",
-    withLabel: false,
-}).replace(
-    /<select\b/,
-    `<select data-nearest-source="${escapeHtml(source)}"`,
-);
-const renderNearestSlicesDialogContent = (
+  };
+  const buildNearestSlicesGroupSelectHtml = (source = "incomings") =>
+    buildVillageGroupSelectHtml(getSelectedVillageGroupId(), {
+      className: "smm-calc-group-select smm-nearest-group-select",
+      withLabel: false,
+    }).replace(
+      /<select\b/,
+      `<select data-nearest-source="${escapeHtml(source)}"`,
+    );
+  const renderNearestSlicesDialogContent = (
     payload,
     { source = "incomings" } = {},
-) => {
+  ) => {
     const data =
-          payload && typeof payload === "object" ? payload : { rows: [] };
+      payload && typeof payload === "object" ? payload : { rows: [] };
     const rows = Array.isArray(data.rows) ? data.rows : [];
     const lookaheadMinutes = Math.max(
-        1,
-        toInt(data && data.lookaheadMinutes) || getNearestSliceWindowMinutes(),
+      1,
+      toInt(data && data.lookaheadMinutes) || getNearestSliceWindowMinutes(),
     );
     const displayUnits = getSliceTableDisplayUnits();
     const sourceLabel =
-          source === "tribe"
-    ? "Племя"
-    : source === "favorites"
-    ? "РР·Р±СЂР°РЅРЅРѕРµ"
-    : "Входящие";
+      source === "tribe"
+        ? "Племя"
+        : source === "favorites"
+          ? "РР·Р±СЂР°РЅРЅРѕРµ"
+          : "Входящие";
     const groupSelectHtml = buildNearestSlicesGroupSelectHtml(source);
     const hasCommentColumn = rows.some((entry) =>
-                                       Boolean(
+      Boolean(
         cleanText(
-            (entry && entry.favoriteComment) ||
+          (entry && entry.favoriteComment) ||
             (entry && entry.incoming && entry.incoming.favoriteComment),
         ),
-    ),
-                                      );
+      ),
+    );
 
     if (!rows.length) {
-        return `
-<div class="smm-nearest-dialog-head">
-  <div class="smm-nearest-dialog-title">Ближайшие срезы · ${escapeHtml(sourceLabel)}</div>
-  <div class="smm-nearest-dialog-head-right">
-    ${groupSelectHtml}
-    <button type="button" class="smm-hub-dialog-close smm-nearest-close-btn">×</button>
-  </div>
-</div>
-<div class="smm-nearest-dialog-meta">Дворян в выборке: ${escapeHtml(
-          String(Number(data.eligibleIncomingCount) || 0),
-      )} · окно: ${escapeHtml(String(lookaheadMinutes))} мин</div>
-<div class="smm-plan-empty">Нет ближайших срезов на ближайшие ${escapeHtml(
-          String(lookaheadMinutes),
-      )} мин.</div>`;
-    }
-
-      const unitHeader = displayUnits
-      .map((unit) => {
-          const icon = getUnitIconFallback(unit);
-          const disabled = isUnitDisabledForCalc(unit);
-          return `<th title="${escapeHtml(getUnitLabel(unit))}"><button type="button" class="smm-unit-toggle${
-          disabled ? " is-disabled" : ""
-      }" data-unit-toggle="1" data-unit="${escapeHtml(unit)}" title="${escapeHtml(
-              `${getUnitLabel(unit)} · ${disabled ? "выключен" : "включен"}`,
-          )}">${
-          icon
-              ? `<img class="smm-unit-icon" src="${escapeHtml(icon)}" alt="${escapeHtml(unit)}">`
-            : escapeHtml(getUnitLabel(unit))
-      }</button></th>`;
-      })
-    .join("");
-
-      const bodyRows = rows
-      .map((entry, rowIndex) => {
-          const incoming = entry && entry.incoming ? entry.incoming : {};
-          const row = entry && entry.row ? entry.row : {};
-          const meta = entry && entry.meta ? entry.meta : {};
-          const incomingId = cleanText(incoming.id) || `nearest_${rowIndex}`;
-          const villageText =
-                cleanText(row.villageCoord || row.villageName) || "?";
-          const targetCoord =
-                cleanText(incoming.targetCoord || incoming.target) || "?";
-          const originCoord =
-                cleanText(incoming.originCoord || incoming.origin) || "?";
-          const routeText = `${originCoord} → ${targetCoord}`;
-          const incomingEtaMs = toFiniteEpochMs(
-              incoming && (incoming.etaEpochMs || incoming.arrivalEpochMs),
-          );
-          const defaultSigilFromEntry = Number(entry && entry.defaultSigilPercent);
-          const fallbackIncomingSigil = getIncomingSigilPercent(incoming);
-          const defaultSigilPercent = Number.isFinite(defaultSigilFromEntry)
-          ? normalizeSigilPercent(defaultSigilFromEntry)
-          : Number.isFinite(fallbackIncomingSigil)
-          ? normalizeSigilPercent(fallbackIncomingSigil)
-          : 0;
-          const contextBits = [];
-          const contextLabel = cleanText(meta.contextLabel);
-          if (contextLabel) contextBits.push(contextLabel);
-          const nobleOrderLabel = formatNobleOrderLabel(meta && meta.nobleOrder);
-          if (nobleOrderLabel && !contextBits.includes(nobleOrderLabel))
-              contextBits.push(nobleOrderLabel);
-          const contextText = contextBits.length
-          ? contextBits.join(" · ")
-          : "двор";
-          const favoriteComment =
-                cleanText(entry && entry.favoriteComment) ||
-                cleanText(incoming && incoming.favoriteComment) ||
-                "—";
-          const unitCells = displayUnits
-          .map((unit) => {
-              const unitState =
-                    row.units && row.units[unit] ? row.units[unit] : null;
-              if (!unitState) {
-                  return `<td class="smm-slice-cell is-empty">—</td>`;
-              }
-              const max = Math.max(0, unitState.count || 0);
-              if (max <= 0) {
-                  return `<td class="smm-slice-cell is-empty">—</td>`;
-              }
-              const canArrive = Boolean(unitState.canArrive);
-              const value = canArrive ? max : 0;
-              const depMs =
-                    canArrive && Number.isFinite(unitState.departureMs)
-              ? unitState.departureMs
-              : "";
-              const baseTravelSeconds =
-                    Number.isFinite(unitState.travelBaseSeconds) &&
-                    unitState.travelBaseSeconds > 0
-              ? Number(unitState.travelBaseSeconds.toFixed(3))
-              : "";
-              return `<td class="smm-slice-cell${canArrive ? "" : " is-blocked"}">
-  <input class="smm-slice-input" type="number" min="${canArrive ? "1" : "0"}" step="1" max="${escapeHtml(
-                  max,
-              )}" value="${escapeHtml(value)}" data-unit="${escapeHtml(unit)}" data-max="${escapeHtml(
-                  max,
-              )}" data-base-travel="${escapeHtml(baseTravelSeconds)}" data-departure-ms="${escapeHtml(
-                  depMs,
-              )}"${canArrive ? "" : " disabled"}>
-  <span class="smm-slice-avail">макс ${escapeHtml(max)}</span>
-</td>`;
-          })
-          .join("");
-          const departureMs = Number(
-              Number.isFinite(Number(row.sortDepartureMs))
-              ? row.sortDepartureMs
-              : row.bestDepartureMs,
-          );
-          const countdownText = Number.isFinite(departureMs)
-          ? formatCountdown((departureMs - getServerNowMs()) / 1000)
-          : "—";
-          return `<tr class="smm-slice-row" data-row-key="${escapeHtml(
-              `nearest_${incomingId}_${row.rowKey || rowIndex}`,
-          )}" data-incoming-id="${escapeHtml(incomingId)}" data-village-id="${escapeHtml(
-              row.villageId || "",
-          )}" data-village-coord="${escapeHtml(villageText)}" data-target-coord="${escapeHtml(
-              targetCoord,
-          )}" data-eta-ms="${escapeHtml(Number.isFinite(incomingEtaMs) ? incomingEtaMs : "")}" data-best-departure-ms="${escapeHtml(
-              departureMs || "",
-          )}" data-selected-departure-ms="${escapeHtml(departureMs || "")}" data-action="slice" data-default-sigil="${escapeHtml(
-              defaultSigilPercent,
-          )}">
-  <td class="smm-nearest-context">${escapeHtml(contextText)}</td>
-  <td class="smm-nearest-route">${escapeHtml(routeText)}</td>
-  ${
-    hasCommentColumn
-            ? `<td class="smm-nearest-comment">${escapeHtml(favoriteComment)}</td>`
-      : ""
-      }
-  <td class="smm-slice-village">
-    <span class="smm-village-coord">${escapeHtml(villageText)}</span>
-    <span class="smm-row-scale-wrap">
-      <input class="smm-row-scale" type="range" min="1" max="100" step="1" value="100">
-      <span class="smm-row-scale-label">100%</span>
-    </span>
-  </td>
-  ${unitCells}
-  <td class="smm-sigil-cell"><input class="smm-sigil-input" type="number" min="0" max="100" step="0.1" value="${escapeHtml(
-            defaultSigilPercent,
-        )}"></td>
-  <td class="smm-slice-depart" data-role="depart">${escapeHtml(
-            Number.isFinite(departureMs) ? formatTimeOnly(departureMs) : "—",
-        )}</td>
-  <td class="smm-slice-timer"><span class="smm-plan-countdown" data-role="countdown"${
-    Number.isFinite(departureMs)
-            ? ` data-departure-ms="${escapeHtml(departureMs)}"`
-      : ""
-      }>${escapeHtml(countdownText)}</span></td>
-  <td class="smm-slice-action">
-    <div class="smm-slice-action-wrap">
-      <button type="button" class="smm-go-btn" title="Перейти" data-copy-time="${escapeHtml(
-            cleanText(entry.timingCenter) || "",
-        )}">Перейти</button>
-      <button type="button" class="smm-go-btn smm-schedule-btn" title="Запланировать">Запланировать</button>
-      <button type="button" class="smm-go-btn smm-hub-btn" title="В хаб">В хаб</button>
-    </div>
-  </td>
-</tr>`;
-      })
-    .join("");
-
       return `
 <div class="smm-nearest-dialog-head">
   <div class="smm-nearest-dialog-title">Ближайшие срезы · ${escapeHtml(sourceLabel)}</div>
@@ -16231,8 +16138,168 @@ const renderNearestSlicesDialogContent = (
 </div>
 <div class="smm-nearest-dialog-meta">Дворян в выборке: ${escapeHtml(
         String(Number(data.eligibleIncomingCount) || 0),
-    )} · вариантов среза в ближайшие ${escapeHtml(
+      )} · окно: ${escapeHtml(String(lookaheadMinutes))} мин</div>
+<div class="smm-plan-empty">Нет ближайших срезов на ближайшие ${escapeHtml(
         String(lookaheadMinutes),
+      )} мин.</div>`;
+    }
+
+    const unitHeader = displayUnits
+      .map((unit) => {
+        const icon = getUnitIconFallback(unit);
+        const disabled = isUnitDisabledForCalc(unit);
+        return `<th title="${escapeHtml(getUnitLabel(unit))}"><button type="button" class="smm-unit-toggle${
+          disabled ? " is-disabled" : ""
+        }" data-unit-toggle="1" data-unit="${escapeHtml(unit)}" title="${escapeHtml(
+          `${getUnitLabel(unit)} · ${disabled ? "выключен" : "включен"}`,
+        )}">${
+          icon
+            ? `<img class="smm-unit-icon" src="${escapeHtml(icon)}" alt="${escapeHtml(unit)}">`
+            : escapeHtml(getUnitLabel(unit))
+        }</button></th>`;
+      })
+      .join("");
+
+    const bodyRows = rows
+      .map((entry, rowIndex) => {
+        const incoming = entry && entry.incoming ? entry.incoming : {};
+        const row = entry && entry.row ? entry.row : {};
+        const meta = entry && entry.meta ? entry.meta : {};
+        const incomingId = cleanText(incoming.id) || `nearest_${rowIndex}`;
+        const villageText =
+          cleanText(row.villageCoord || row.villageName) || "?";
+        const targetCoord =
+          cleanText(incoming.targetCoord || incoming.target) || "?";
+        const originCoord =
+          cleanText(incoming.originCoord || incoming.origin) || "?";
+        const routeText = `${originCoord} → ${targetCoord}`;
+        const incomingEtaMs = toFiniteEpochMs(
+          incoming && (incoming.etaEpochMs || incoming.arrivalEpochMs),
+        );
+        const defaultSigilFromEntry = Number(entry && entry.defaultSigilPercent);
+        const fallbackIncomingSigil = getIncomingSigilPercent(incoming);
+        const defaultSigilPercent = Number.isFinite(defaultSigilFromEntry)
+          ? normalizeSigilPercent(defaultSigilFromEntry)
+          : Number.isFinite(fallbackIncomingSigil)
+            ? normalizeSigilPercent(fallbackIncomingSigil)
+            : 0;
+        const contextBits = [];
+        const contextLabel = cleanText(meta.contextLabel);
+        if (contextLabel) contextBits.push(contextLabel);
+        const nobleOrderLabel = formatNobleOrderLabel(meta && meta.nobleOrder);
+        if (nobleOrderLabel && !contextBits.includes(nobleOrderLabel))
+          contextBits.push(nobleOrderLabel);
+        const contextText = contextBits.length
+          ? contextBits.join(" · ")
+          : "двор";
+        const favoriteComment =
+          cleanText(entry && entry.favoriteComment) ||
+          cleanText(incoming && incoming.favoriteComment) ||
+          "—";
+        const unitCells = displayUnits
+          .map((unit) => {
+            const unitState =
+              row.units && row.units[unit] ? row.units[unit] : null;
+            if (!unitState) {
+              return `<td class="smm-slice-cell is-empty">—</td>`;
+            }
+            const max = Math.max(0, unitState.count || 0);
+            if (max <= 0) {
+              return `<td class="smm-slice-cell is-empty">—</td>`;
+            }
+            const canArrive = Boolean(unitState.canArrive);
+            const value = canArrive ? max : 0;
+            const depMs =
+              canArrive && Number.isFinite(unitState.departureMs)
+                ? unitState.departureMs
+                : "";
+            const baseTravelSeconds =
+              Number.isFinite(unitState.travelBaseSeconds) &&
+              unitState.travelBaseSeconds > 0
+                ? Number(unitState.travelBaseSeconds.toFixed(3))
+                : "";
+            return `<td class="smm-slice-cell${canArrive ? "" : " is-blocked"}">
+  <input class="smm-slice-input" type="number" min="${canArrive ? "1" : "0"}" step="1" max="${escapeHtml(
+    max,
+  )}" value="${escapeHtml(value)}" data-unit="${escapeHtml(unit)}" data-max="${escapeHtml(
+    max,
+  )}" data-base-travel="${escapeHtml(baseTravelSeconds)}" data-departure-ms="${escapeHtml(
+    depMs,
+  )}"${canArrive ? "" : " disabled"}>
+  <span class="smm-slice-avail">макс ${escapeHtml(max)}</span>
+</td>`;
+          })
+          .join("");
+        const departureMs = Number(
+          Number.isFinite(Number(row.sortDepartureMs))
+            ? row.sortDepartureMs
+            : row.bestDepartureMs,
+        );
+        const countdownText = Number.isFinite(departureMs)
+          ? formatCountdown((departureMs - getServerNowMs()) / 1000)
+          : "—";
+        return `<tr class="smm-slice-row" data-row-key="${escapeHtml(
+          `nearest_${incomingId}_${row.rowKey || rowIndex}`,
+        )}" data-incoming-id="${escapeHtml(incomingId)}" data-village-id="${escapeHtml(
+          row.villageId || "",
+        )}" data-village-coord="${escapeHtml(villageText)}" data-target-coord="${escapeHtml(
+          targetCoord,
+        )}" data-eta-ms="${escapeHtml(Number.isFinite(incomingEtaMs) ? incomingEtaMs : "")}" data-best-departure-ms="${escapeHtml(
+          departureMs || "",
+        )}" data-selected-departure-ms="${escapeHtml(departureMs || "")}" data-action="slice" data-default-sigil="${escapeHtml(
+          defaultSigilPercent,
+        )}">
+  <td class="smm-nearest-context">${escapeHtml(contextText)}</td>
+  <td class="smm-nearest-route">${escapeHtml(routeText)}</td>
+  ${
+    hasCommentColumn
+      ? `<td class="smm-nearest-comment">${escapeHtml(favoriteComment)}</td>`
+      : ""
+  }
+  <td class="smm-slice-village">
+    <span class="smm-village-coord">${escapeHtml(villageText)}</span>
+    <span class="smm-row-scale-wrap">
+      <input class="smm-row-scale" type="range" min="1" max="100" step="1" value="100">
+      <span class="smm-row-scale-label">100%</span>
+    </span>
+  </td>
+  ${unitCells}
+  <td class="smm-sigil-cell"><input class="smm-sigil-input" type="number" min="0" max="100" step="0.1" value="${escapeHtml(
+    defaultSigilPercent,
+  )}"></td>
+  <td class="smm-slice-depart" data-role="depart">${escapeHtml(
+    Number.isFinite(departureMs) ? formatTimeOnly(departureMs) : "—",
+  )}</td>
+  <td class="smm-slice-timer"><span class="smm-plan-countdown" data-role="countdown"${
+    Number.isFinite(departureMs)
+      ? ` data-departure-ms="${escapeHtml(departureMs)}"`
+      : ""
+  }>${escapeHtml(countdownText)}</span></td>
+  <td class="smm-slice-action">
+    <div class="smm-slice-action-wrap">
+      <button type="button" class="smm-go-btn" title="Перейти" data-copy-time="${escapeHtml(
+        cleanText(entry.timingCenter) || "",
+      )}">Перейти</button>
+      <button type="button" class="smm-go-btn smm-schedule-btn" title="Запланировать">Запланировать</button>
+      <button type="button" class="smm-go-btn smm-hub-btn" title="В хаб">В хаб</button>
+    </div>
+  </td>
+</tr>`;
+      })
+      .join("");
+
+    return `
+<div class="smm-nearest-dialog-head">
+  <div class="smm-nearest-dialog-title">Ближайшие срезы · ${escapeHtml(sourceLabel)}</div>
+  <div class="smm-nearest-dialog-head-right">
+    ${groupSelectHtml}
+    <button type="button" class="smm-hub-dialog-close smm-nearest-close-btn">×</button>
+  </div>
+</div>
+<div class="smm-nearest-dialog-meta">Дворян в выборке: ${escapeHtml(
+      String(Number(data.eligibleIncomingCount) || 0),
+    )} · вариантов среза в ближайшие ${escapeHtml(
+      String(lookaheadMinutes),
     )} мин: ${escapeHtml(String(rows.length))}</div>
 <div class="smm-slice-scroll">
   <table class="smm-slice-table">
@@ -16253,83 +16320,83 @@ const renderNearestSlicesDialogContent = (
   </table>
 </div>`;
   };
-const openNearestSlicesDialog = async ({ source = "incomings" } = {}) => {
+  const openNearestSlicesDialog = async ({ source = "incomings" } = {}) => {
     if (!state.ui || !state.ui.list) return false;
     const sourceValue = cleanText(source);
     const sourceKey =
-          sourceValue === "tribe"
-    ? "tribe"
-    : sourceValue === "favorites"
-    ? "favorites"
-    : "incomings";
+      sourceValue === "tribe"
+        ? "tribe"
+        : sourceValue === "favorites"
+          ? "favorites"
+          : "incomings";
     closeNearestSlicesDialog({ flushDeferredRerender: false });
     setStatus(state.ui, "Ближайшие срезы: считаю варианты...");
     const renderDialogWithPayload = (payload, statusText = null) => {
-        if (!state.ui || !state.ui.list) return false;
-        const backdrop = document.createElement("div");
-        backdrop.className = "smm-nearest-dialog-backdrop";
-        backdrop.setAttribute("data-nearest-source", sourceKey);
-        backdrop.innerHTML = `<section class="smm-nearest-dialog-card">${renderNearestSlicesDialogContent(
-            payload,
-            { source: sourceKey },
-        )}</section>`;
-        state.ui.list.appendChild(backdrop);
-        initSliceRows(backdrop);
-        syncAllVillageGroupSelects(backdrop);
-        scheduleApplySliceScrollLimits(backdrop);
-        updateCountdownNodes();
-        startCountdownTicker();
-        if (cleanText(statusText)) {
-            setStatus(state.ui, statusText);
-        }
-        return true;
+      if (!state.ui || !state.ui.list) return false;
+      const backdrop = document.createElement("div");
+      backdrop.className = "smm-nearest-dialog-backdrop";
+      backdrop.setAttribute("data-nearest-source", sourceKey);
+      backdrop.innerHTML = `<section class="smm-nearest-dialog-card">${renderNearestSlicesDialogContent(
+        payload,
+        { source: sourceKey },
+      )}</section>`;
+      state.ui.list.appendChild(backdrop);
+      initSliceRows(backdrop);
+      syncAllVillageGroupSelects(backdrop);
+      scheduleApplySliceScrollLimits(backdrop);
+      updateCountdownNodes();
+      startCountdownTicker();
+      if (cleanText(statusText)) {
+        setStatus(state.ui, statusText);
+      }
+      return true;
     };
 
     const runtimeReadyFromCache = await ensureMessageRuntimeDataLoaded({
-        cacheOnly: true,
+      cacheOnly: true,
     });
     if (runtimeReadyFromCache) {
-        const payload = buildNearestSliceRowsData({ source: sourceKey });
-        const lookaheadMinutes = Math.max(
-            1,
-            toInt(payload && payload.lookaheadMinutes) || getNearestSliceWindowMinutes(),
-        );
-        renderDialogWithPayload(
-            payload,
-            `Ближайшие срезы: ${payload.rows.length} вариантов в ближайшие ${lookaheadMinutes} мин.`,
-        );
-        return true;
+      const payload = buildNearestSliceRowsData({ source: sourceKey });
+      const lookaheadMinutes = Math.max(
+        1,
+        toInt(payload && payload.lookaheadMinutes) || getNearestSliceWindowMinutes(),
+      );
+      renderDialogWithPayload(
+        payload,
+        `Ближайшие срезы: ${payload.rows.length} вариантов в ближайшие ${lookaheadMinutes} мин.`,
+      );
+      return true;
     }
 
     // Окно открываем сразу даже без сетевых данных, чтобы интерфейс не блокировался.
     const fallbackPayload = {
-        lookaheadMinutes: getNearestSliceWindowMinutes(),
-        eligibleIncomingCount: 0,
-        rows: [],
+      lookaheadMinutes: getNearestSliceWindowMinutes(),
+      eligibleIncomingCount: 0,
+      rows: [],
     };
     renderDialogWithPayload(
-        fallbackPayload,
-        "Ближайшие срезы: кэш пуст, подгружаю данные в фоне...",
+      fallbackPayload,
+      "Ближайшие срезы: кэш пуст, подгружаю данные в фоне...",
     );
 
     void ensureMessageRuntimeDataLoaded({ cacheOnly: false })
-        .then((runtimeReady) => {
+      .then((runtimeReady) => {
         if (!runtimeReady || !state.ui || !state.ui.list) return;
         const dialog = state.ui.list.querySelector(
-            '.smm-nearest-dialog-backdrop[data-nearest-source="' +
+          '.smm-nearest-dialog-backdrop[data-nearest-source="' +
             String(sourceKey).replace(/"/g, '\\"') +
             '"]',
         );
         if (!dialog) return;
         const payload = buildNearestSliceRowsData({ source: sourceKey });
         const lookaheadMinutes = Math.max(
-            1,
-            toInt(payload && payload.lookaheadMinutes) || getNearestSliceWindowMinutes(),
+          1,
+          toInt(payload && payload.lookaheadMinutes) || getNearestSliceWindowMinutes(),
         );
         const card = dialog.querySelector(".smm-nearest-dialog-card");
         if (!card) return;
         card.innerHTML = renderNearestSlicesDialogContent(payload, {
-            source: sourceKey,
+          source: sourceKey,
         });
         initSliceRows(dialog);
         syncAllVillageGroupSelects(dialog);
@@ -16337,21 +16404,21 @@ const openNearestSlicesDialog = async ({ source = "incomings" } = {}) => {
         updateCountdownNodes();
         startCountdownTicker();
         setStatus(
-            state.ui,
-            `Ближайшие срезы: ${payload.rows.length} вариантов в ближайшие ${lookaheadMinutes} мин.`,
+          state.ui,
+          `Ближайшие срезы: ${payload.rows.length} вариантов в ближайшие ${lookaheadMinutes} мин.`,
         );
-    })
-        .catch((error) => {
+      })
+      .catch((error) => {
         const text = cleanText(error && error.message) || "unknown";
         setStatus(
-            state.ui,
-            `Ближайшие срезы: ошибка фоновой загрузки (${text}).`,
+          state.ui,
+          `Ближайшие срезы: ошибка фоновой загрузки (${text}).`,
         );
-    });
+      });
     return true;
-};
+  };
 
-const renderTribeTab = (ui) => {
+  const renderTribeTab = (ui) => {
     if (!ui) return;
     stopCountdownTicker();
     state.pendingIncomingsRerender = false;
@@ -16360,123 +16427,123 @@ const renderTribeTab = (ui) => {
     const connectedUrl = cleanText(hubConnection && hubConnection.url);
     const exchangeEnabled = Boolean(getUiSetting("exchangeTribeAttacks"));
     const exchangeError = cleanText(
-        state.hubTribeError || state.hubTribeSyncError,
+      state.hubTribeError || state.hubTribeSyncError,
     );
     if (!connectedUrl || !exchangeEnabled || exchangeError) {
-        ui.list.innerHTML = `<div class="smm-empty">хаб не подключен</div>`;
-        return;
+      ui.list.innerHTML = `<div class="smm-empty">хаб не подключен</div>`;
+      return;
     }
 
     const tribeAttackItemsRaw = Array.isArray(state.hubTribeIncomings)
-    ? state.hubTribeIncomings
-    : [];
+      ? state.hubTribeIncomings
+      : [];
     const tribeCommandItems = Array.isArray(state.hubTribeCommandsRows)
-    ? state.hubTribeCommandsRows
-    : [];
+      ? state.hubTribeCommandsRows
+      : [];
     const tribePlanItems = Array.isArray(state.hubTribePlansRows)
-    ? state.hubTribePlansRows
-    : [];
+      ? state.hubTribePlansRows
+      : [];
     const attackedNickOptionsMap = new Map();
     tribeAttackItemsRaw.forEach((item) => {
-        const ownerNick = cleanText(item && item.ownerNick);
-        if (!ownerNick) return;
-        const ownerKey = normalizeNickKey(ownerNick);
-        if (!ownerKey) return;
-        if (!attackedNickOptionsMap.has(ownerKey)) {
-            attackedNickOptionsMap.set(ownerKey, ownerNick);
-        }
+      const ownerNick = cleanText(item && item.ownerNick);
+      if (!ownerNick) return;
+      const ownerKey = normalizeNickKey(ownerNick);
+      if (!ownerKey) return;
+      if (!attackedNickOptionsMap.has(ownerKey)) {
+        attackedNickOptionsMap.set(ownerKey, ownerNick);
+      }
     });
     const attackedNickOptions = Array.from(attackedNickOptionsMap.entries())
-    .sort((left, right) =>
-          String(left[1] || "").localeCompare(String(right[1] || ""), "ru"),
-         )
-    .map(([key, label]) => ({ key, label }));
+      .sort((left, right) =>
+        String(left[1] || "").localeCompare(String(right[1] || ""), "ru"),
+      )
+      .map(([key, label]) => ({ key, label }));
     let ownerNickFilterKey =
-        normalizeNickKey(state.tribeOwnerNickFilter) || "all";
+      normalizeNickKey(state.tribeOwnerNickFilter) || "all";
     if (
-        ownerNickFilterKey !== "all" &&
-        !attackedNickOptionsMap.has(ownerNickFilterKey)
+      ownerNickFilterKey !== "all" &&
+      !attackedNickOptionsMap.has(ownerNickFilterKey)
     ) {
-        ownerNickFilterKey = "all";
-        state.tribeOwnerNickFilter = "all";
+      ownerNickFilterKey = "all";
+      state.tribeOwnerNickFilter = "all";
     }
     const hasTypeFilter =
-          Boolean(state.tribeFilterNoble) ||
-          Boolean(state.tribeFilterLarge) ||
-          Boolean(state.tribeFilterMedium);
+      Boolean(state.tribeFilterNoble) ||
+      Boolean(state.tribeFilterLarge) ||
+      Boolean(state.tribeFilterMedium);
     const tribeAttackItems = tribeAttackItemsRaw.filter((item) => {
-        if (!item) return false;
-        if (ownerNickFilterKey !== "all") {
-            const ownerNick = cleanText(item && item.ownerNick) || "";
-            if (normalizeNickKey(ownerNick) !== ownerNickFilterKey) return false;
-        }
-        if (!hasTypeFilter) return true;
-        const knownSizeClass = getIncomingKnownSizeClass(item);
-        const includeByNoble =
-              Boolean(state.tribeFilterNoble) && isNobleIncomingThreat(item);
-        const includeByLarge =
-              Boolean(state.tribeFilterLarge) && knownSizeClass === "large";
-        const includeByMedium =
-              Boolean(state.tribeFilterMedium) && knownSizeClass === "medium";
-        return includeByNoble || includeByLarge || includeByMedium;
+      if (!item) return false;
+      if (ownerNickFilterKey !== "all") {
+        const ownerNick = cleanText(item && item.ownerNick) || "";
+        if (normalizeNickKey(ownerNick) !== ownerNickFilterKey) return false;
+      }
+      if (!hasTypeFilter) return true;
+      const knownSizeClass = getIncomingKnownSizeClass(item);
+      const includeByNoble =
+        Boolean(state.tribeFilterNoble) && isNobleIncomingThreat(item);
+      const includeByLarge =
+        Boolean(state.tribeFilterLarge) && knownSizeClass === "large";
+      const includeByMedium =
+        Boolean(state.tribeFilterMedium) && knownSizeClass === "medium";
+      return includeByNoble || includeByLarge || includeByMedium;
     });
     const tribeItems = buildFilteredTribeTimelineItems({
-        attacks: tribeAttackItems,
-        commands: tribeCommandItems,
-        plans: tribePlanItems,
+      attacks: tribeAttackItems,
+      commands: tribeCommandItems,
+      plans: tribePlanItems,
     });
     const troopsRows = Array.isArray(state.hubTribeTroopsRows)
-    ? state.hubTribeTroopsRows
-    : [];
+      ? state.hubTribeTroopsRows
+      : [];
     const troopsModel = buildHubTribeTroopsModel(troopsRows);
     const searchQuery = cleanText(state.tribeSearchQuery) || "";
     const ownerOptionsHtml =
-          `<option value="all"${
+      `<option value="all"${
         ownerNickFilterKey === "all" ? " selected" : ""
-    }>все</option>` +
-          attackedNickOptions
-    .map(
-        (item) =>
-        `<option value="${escapeHtml(item.key)}"${
+      }>все</option>` +
+      attackedNickOptions
+        .map(
+          (item) =>
+            `<option value="${escapeHtml(item.key)}"${
               ownerNickFilterKey === item.key ? " selected" : ""
             }>${escapeHtml(item.label)}</option>`,
         )
-    .join("");
-      renderIncomings(
-          ui,
-          {
-              version: 1,
-              fetchedAt: new Date(getServerNowMs()).toISOString(),
-              sourceUrl: connectedUrl,
-              count: tribeItems.length,
-              items: tribeItems,
-          },
-          {
-              includeHubAndMass: false,
-              defenseIncomings: { items: tribeAttackItems },
-              defenseSupportIncomings: { items: [] },
-              defenseOverviewCommands: { items: [] },
-              defenseTroopsModel: troopsModel,
-              coordFilter: searchQuery,
-              showNearestSlicesButton: false,
-              emptyMessage: state.hubTribeLoading
-              ? "Племенные входящие подгружаются..."
-              : "Племенные входящие не найдены.",
-          },
-      );
-      const updatedText = Number.isFinite(state.hubTribeLastLoadedMs)
+        .join("");
+    renderIncomings(
+      ui,
+      {
+        version: 1,
+        fetchedAt: new Date(getServerNowMs()).toISOString(),
+        sourceUrl: connectedUrl,
+        count: tribeItems.length,
+        items: tribeItems,
+      },
+      {
+        includeHubAndMass: false,
+        defenseIncomings: { items: tribeAttackItems },
+        defenseSupportIncomings: { items: [] },
+        defenseOverviewCommands: { items: [] },
+        defenseTroopsModel: troopsModel,
+        coordFilter: searchQuery,
+        showNearestSlicesButton: false,
+        emptyMessage: state.hubTribeLoading
+          ? "Племенные входящие подгружаются..."
+          : "Племенные входящие не найдены.",
+      },
+    );
+    const updatedText = Number.isFinite(state.hubTribeLastLoadedMs)
       ? `обновлено ${formatDateTime(state.hubTribeLastLoadedMs)}`
       : state.hubTribeLoading
-      ? "загрузка..."
-      : "ожидание данных";
-      const tribeLoadingHint = state.hubTribeLoading
+        ? "загрузка..."
+        : "ожидание данных";
+    const tribeLoadingHint = state.hubTribeLoading
       ? `<span class="smm-tribe-loading-hint">Фильтры заработают после загрузки данных, надо подождать 5-50сек.</span>`
       : "";
-      const summary = document.createElement("div");
-      summary.className = "smm-hub-toolbar";
-      summary.innerHTML = `<span class="smm-plan-village">Племенные события: ${escapeHtml(
-          String(tribeItems.length),
-      )} · ${escapeHtml(updatedText)}</span>
+    const summary = document.createElement("div");
+    summary.className = "smm-hub-toolbar";
+    summary.innerHTML = `<span class="smm-plan-village">Племенные события: ${escapeHtml(
+      String(tribeItems.length),
+    )} · ${escapeHtml(updatedText)}</span>
     <button type="button" class="smm-plan-btn smm-nearest-open-btn" data-nearest-source="tribe">Ближайшие срезы</button>
     <div class="smm-tribe-filters-wrap">
       <label class="smm-tribe-search-wrap">
@@ -16485,77 +16552,77 @@ const renderTribeTab = (ui) => {
       </label>
       <label class="smm-tribe-toggle"><input type="checkbox" class="smm-tribe-filter-toggle" data-filter="noble"${
         state.tribeFilterNoble ? " checked" : ""
-  }>Дворяне</label>
+      }>Дворяне</label>
       <label class="smm-tribe-toggle"><input type="checkbox" class="smm-tribe-filter-toggle" data-filter="large"${
         state.tribeFilterLarge ? " checked" : ""
-  }>Большие</label>
+      }>Большие</label>
       <label class="smm-tribe-toggle"><input type="checkbox" class="smm-tribe-filter-toggle" data-filter="medium"${
         state.tribeFilterMedium ? " checked" : ""
-  }>Средние</label>
+      }>Средние</label>
       <label class="smm-tribe-owner-wrap"><span class="smm-tribe-search-label">Ник:</span><select class="smm-tribe-owner-select">${ownerOptionsHtml}</select></label>
       ${tribeLoadingHint}
     </div>`;
-      ui.list.prepend(summary);
+    ui.list.prepend(summary);
   };
 
-const renderFavoritesTab = (ui) => {
+  const renderFavoritesTab = (ui) => {
     if (!ui) return;
     stopCountdownTicker();
     state.pendingIncomingsRerender = false;
     state.pendingIncomingsRerenderReason = null;
     const before = Array.isArray(state.favoritesEntries)
-    ? state.favoritesEntries.length
-    : 0;
+      ? state.favoritesEntries.length
+      : 0;
     const normalized = purgeStaleFavoriteEntries(
-        state.favoritesEntries,
-        getServerNowMs(),
+      state.favoritesEntries,
+      getServerNowMs(),
     );
     state.favoritesEntries = normalized;
     if (normalized.length !== before) {
-        saveFavoriteEntries();
+      saveFavoriteEntries();
     }
     const favoriteItems = getFavoriteIncomingItems();
     renderIncomings(
-        ui,
-        {
-            version: 1,
-            fetchedAt: new Date(getServerNowMs()).toISOString(),
-            sourceUrl: location.href,
-            count: favoriteItems.length,
-            items: favoriteItems,
-        },
-        {
-            includeHubAndMass: false,
-            nearestSlicesSource: "favorites",
-            showNearestSlicesButton: true,
-            applyHiddenFilters: false,
-            allowIncomingHide: false,
-            allowVillageGroupHide: false,
-            emptyMessage: "РР·Р±СЂР°РЅРЅРѕРµ РїСѓСЃС‚Рѕ.",
-        },
+      ui,
+      {
+        version: 1,
+        fetchedAt: new Date(getServerNowMs()).toISOString(),
+        sourceUrl: location.href,
+        count: favoriteItems.length,
+        items: favoriteItems,
+      },
+      {
+        includeHubAndMass: false,
+        nearestSlicesSource: "favorites",
+        showNearestSlicesButton: true,
+        applyHiddenFilters: false,
+        allowIncomingHide: false,
+        allowVillageGroupHide: false,
+        emptyMessage: "Избранное пусто.",
+      },
     );
     const summary = document.createElement("div");
     summary.className = "smm-hub-toolbar";
-    summary.innerHTML = `<span class="smm-plan-village">РР·Р±СЂР°РЅРЅС‹С… Р°С‚Р°Рє: ${escapeHtml(
-        String(favoriteItems.length),
+   summary.innerHTML = `<span class="smm-plan-village">Избранных атак: ${escapeHtml(
+      String(favoriteItems.length),
     )}</span>`;
     ui.list.prepend(summary);
-};
+  };
 
-const renderArchiveTab = (ui) => {
+  const renderArchiveTab = (ui) => {
     if (!ui) return;
     stopCountdownTicker();
     const archived = (
-        Array.isArray(state.archivedManeuvers) ? state.archivedManeuvers : []
+      Array.isArray(state.archivedManeuvers) ? state.archivedManeuvers : []
     )
-    .map((item) => normalizeArchivedManeuver(item))
-    .filter(Boolean)
-    .sort(
+      .map((item) => normalizeArchivedManeuver(item))
+      .filter(Boolean)
+      .sort(
         (a, b) => (Number(b.resolvedAtMs) || 0) - (Number(a.resolvedAtMs) || 0),
-    );
+      );
 
     if (!archived.length) {
-        ui.list.innerHTML = `
+      ui.list.innerHTML = `
 <section class="smm-plan-panel">
   <div class="smm-plan-head">
     <span>Статистика</span>
@@ -16563,34 +16630,34 @@ const renderArchiveTab = (ui) => {
   </div>
   <div class="smm-plan-empty">Статистика пока пуста.</div>
 </section>`;
-        return;
+      return;
     }
 
-      const rowsHtml = archived
+    const rowsHtml = archived
       .map((entry) => {
-          const plannedUnitsHtml = formatPlanUnitsIconsHtml(entry.units);
-          const matchedUnitsHtml = formatPlanUnitsIconsHtml(entry.matchedUnits);
-          const typeLabel = getManeuverTypeLabel(entry.action);
-          const statusLabel = getManeuverStatusLabel(entry.status);
-          const departureText = Number.isFinite(Number(entry.departureMs))
+        const plannedUnitsHtml = formatPlanUnitsIconsHtml(entry.units);
+        const matchedUnitsHtml = formatPlanUnitsIconsHtml(entry.matchedUnits);
+        const typeLabel = getManeuverTypeLabel(entry.action);
+        const statusLabel = getManeuverStatusLabel(entry.status);
+        const departureText = Number.isFinite(Number(entry.departureMs))
           ? formatDateTimeShort(entry.departureMs)
           : "—";
-          const matchedArrivalMs = toFiniteEpochMs(entry.matchedArrivalMs);
-          const arrivalText = Number.isFinite(matchedArrivalMs)
+        const matchedArrivalMs = toFiniteEpochMs(entry.matchedArrivalMs);
+        const arrivalText = Number.isFinite(matchedArrivalMs)
           ? formatDateTimeShort(matchedArrivalMs)
           : entry.matchedArrivalText || "—";
-          const commandTypeLabel =
-                entry.matchedCommandTypeLabel ||
-                (entry.matchedCommandType
-                 ? getOwnCommandTypeLabel(entry.matchedCommandType)
-                 : "—");
-          const fromValue =
-                entry.fromVillageCoord ||
-                entry.matchedFromCoord ||
-                entry.fromVillageId ||
-                "?";
-          const toValue = entry.targetCoord || entry.matchedToCoord || "?";
-          return `<tr class="smm-plan-cmd-row">
+        const commandTypeLabel =
+          entry.matchedCommandTypeLabel ||
+          (entry.matchedCommandType
+            ? getOwnCommandTypeLabel(entry.matchedCommandType)
+            : "—");
+        const fromValue =
+          entry.fromVillageCoord ||
+          entry.matchedFromCoord ||
+          entry.fromVillageId ||
+          "?";
+        const toValue = entry.targetCoord || entry.matchedToCoord || "?";
+        return `<tr class="smm-plan-cmd-row">
   <td>${escapeHtml(typeLabel)}</td>
   <td>${escapeHtml(statusLabel)}</td>
   <td>${plannedUnitsHtml}</td>
@@ -16602,28 +16669,25 @@ const renderArchiveTab = (ui) => {
   <td>${escapeHtml(commandTypeLabel)}</td>
 </tr>`;
       })
-    .join("");
-      const totalCount = archived.length;
-      const successCount = archived.filter(
-          (entry) => normalizeManeuverStatus(entry.status) === MANEUVER_STATUS.success,
-      ).length;
-      const missedCount = archived.filter(
-          (entry) => normalizeManeuverStatus(entry.status) === MANEUVER_STATUS.missed,
-      ).length;
-      const timingMissCount = archived.filter(
-          (entry) =>
-          normalizeManeuverStatus(entry.status) === MANEUVER_STATUS.timingMiss,
-      ).length;
-      const archiveSummaryText = `${missedCount}/${totalCount} пропущено, ${successCount}/${totalCount} успешно, ${timingMissCount}/${totalCount} не попал в тайминг.`;
+      .join("");
+    const totalCount = archived.length;
+    const successCount = archived.filter(
+      (entry) => normalizeManeuverStatus(entry.status) === MANEUVER_STATUS.success,
+    ).length;
+    const missedCount = archived.filter(
+      (entry) => normalizeManeuverStatus(entry.status) === MANEUVER_STATUS.missed,
+    ).length;
+    const timingMissCount = archived.filter(
+      (entry) =>
+        normalizeManeuverStatus(entry.status) === MANEUVER_STATUS.timingMiss,
+    ).length;
+    const archiveSummaryText = `${missedCount}/${totalCount} пропущено, ${successCount}/${totalCount} успешно, ${timingMissCount}/${totalCount} не попал в тайминг.`;
 
-      ui.list.innerHTML = `
+    ui.list.innerHTML = `
 <section class="smm-plan-panel smm-slice-panel">
   <div class="smm-plan-head">
     <span>Статистика</span>
-    <div style="display:flex;align-items:center;gap:8px;">
-      <span>${escapeHtml(archived.length)} записей (макс ${escapeHtml(ARCHIVE_MAX_ITEMS)})</span>
-      <button type="button" class="smm-btn" data-action="clear-archive">Очистить</button>
-    </div>
+    <span>${escapeHtml(archived.length)} записей (макс ${escapeHtml(ARCHIVE_MAX_ITEMS)})</span>
   </div>
   <div class="smm-meta">${escapeHtml(archiveSummaryText)}</div>
   <div class="smm-slice-scroll">
@@ -16645,800 +16709,801 @@ const renderArchiveTab = (ui) => {
     </table>
   </div>
 </section>`;
+  };
 
-      const renderActiveTab = (ui) => {
-          if (!ui) return;
-          renderTopTabs(ui);
-          if (state.activeTab === "plan") {
-              renderPlanTab(ui);
-          } else if (state.activeTab === "hub") {
-              renderHubTab(ui);
-          } else if (state.activeTab === "tribe") {
-              renderTribeTab(ui);
-          } else if (state.activeTab === "favorites") {
-              renderFavoritesTab(ui);
-          } else if (state.activeTab === "archive") {
-              renderArchiveTab(ui);
-          } else {
-              renderIncomings(ui, state.incomings);
-          }
-          scheduleApplySliceScrollLimits(ui.root || document);
+  const renderActiveTab = (ui) => {
+    if (!ui) return;
+    renderTopTabs(ui);
+    if (state.activeTab === "plan") {
+      renderPlanTab(ui);
+    } else if (state.activeTab === "hub") {
+      renderHubTab(ui);
+    } else if (state.activeTab === "tribe") {
+      renderTribeTab(ui);
+    } else if (state.activeTab === "favorites") {
+      renderFavoritesTab(ui);
+    } else if (state.activeTab === "archive") {
+      renderArchiveTab(ui);
+    } else {
+      renderIncomings(ui, state.incomings);
+    }
+    scheduleApplySliceScrollLimits(ui.root || document);
+  };
+
+  const renderIncomings = (ui, incomings, options = {}) => {
+    if (!ui) return;
+    state.pendingIncomingsRerender = false;
+    state.pendingIncomingsRerenderReason = null;
+
+    const renderOptions =
+      options && typeof options === "object" && !Array.isArray(options)
+        ? options
+        : {};
+    const includeHubAndMass = renderOptions.includeHubAndMass !== false;
+    const showNearestSlicesButton =
+      renderOptions.showNearestSlicesButton !== false;
+    const applyHiddenFilters = renderOptions.applyHiddenFilters !== false;
+    const allowIncomingHide =
+      renderOptions.allowIncomingHide !== false && applyHiddenFilters;
+    const allowVillageGroupHide =
+      renderOptions.allowVillageGroupHide !== false && applyHiddenFilters;
+    const nearestSlicesSource =
+      cleanText(renderOptions.nearestSlicesSource) ||
+      (state.activeTab === "tribe" ? "tribe" : "incomings");
+
+    ui.list.innerHTML = "";
+    if (showNearestSlicesButton) {
+      const nearestToolbar = document.createElement("div");
+      nearestToolbar.className = "smm-nearest-toolbar";
+      nearestToolbar.innerHTML = `<button type="button" class="smm-plan-btn smm-nearest-open-btn" data-nearest-source="${escapeHtml(
+        nearestSlicesSource,
+      )}">Ближайшие срезы</button>`;
+      ui.list.appendChild(nearestToolbar);
+    }
+    const ownItems =
+      incomings && Array.isArray(incomings.items) ? incomings.items : [];
+    const settings = normalizeUiSettings(state.uiSettings);
+    const hubItemsRaw =
+      includeHubAndMass && Array.isArray(state.hubQueryIncomings)
+        ? state.hubQueryIncomings
+        : [];
+    const massItemsRaw =
+      includeHubAndMass && Array.isArray(state.hubMassIncomings)
+        ? state.hubMassIncomings
+        : [];
+    const buildCoordEtaKey = (item) => {
+      if (!item || typeof item !== "object") return null;
+      const coord = normalizeCoordIdentity(item.targetCoord || item.target);
+      const etaMs = toFiniteEpochMs(item.etaEpochMs || item.arrivalEpochMs);
+      if (!coord || !Number.isFinite(etaMs)) return null;
+      return `${coord}|${Math.round(etaMs)}`;
+    };
+    const ownCoordEtaKeys = new Set();
+    ownItems.forEach((item) => {
+      const key = buildCoordEtaKey(item);
+      if (!key) return;
+      ownCoordEtaKeys.add(key);
+    });
+    const hideHubDuplicates = Boolean(settings.hideHubDuplicatesByCoordTime);
+    const hubItems = hubItemsRaw.filter((item) => {
+      if (settings.hideHubSliceIncomings) return false;
+      if (!hideHubDuplicates) return true;
+      const key = buildCoordEtaKey(item);
+      return !(key && ownCoordEtaKeys.has(key));
+    });
+    const massItems = massItemsRaw.filter((item) => {
+      if (settings.hideHubMassIncomings) return false;
+      if (!hideHubDuplicates) return true;
+      const key = buildCoordEtaKey(item);
+      return !(key && ownCoordEtaKeys.has(key));
+    });
+    const coordFilterRaw = cleanText(renderOptions.coordFilter);
+    const coordFilter = coordFilterRaw
+      ? String(coordFilterRaw).replace(/\s+/g, "")
+      : null;
+    const allItems = ownItems.concat(hubItems).concat(massItems);
+    const items = allItems.filter((item) => {
+      if (!item || typeof item !== "object") return false;
+      const isTribeReadOnlyEntry = Boolean(
+        item.isTribeAllyCommand || item.isTribeAllyPlanned,
+      );
+      // Скрытие применяем только к входящим атакам (где есть кнопка "Скрыть"),
+      // а сопл. приказы/запланированные в "Племя" всегда показываем.
+      if (
+        applyHiddenFilters &&
+        !isTribeReadOnlyEntry &&
+        isIncomingHidden(item)
+      ) {
+        return false;
+      }
+      if (!coordFilter) return true;
+      const targetText = String(
+        cleanText(item.targetCoord || item.target || item.targetVillageId) ||
+          "",
+      )
+        .toLowerCase()
+        .replace(/\s+/g, "");
+      return targetText.includes(coordFilter.toLowerCase());
+    });
+    const hubSpamCandidatesByOrigin = new Map();
+    const hubSpamSourceItems = Array.isArray(state.hubTribeAllIncomings)
+      ? state.hubTribeAllIncomings
+      : Array.isArray(state.hubTribeIncomings)
+        ? state.hubTribeIncomings
+        : [];
+    hubSpamSourceItems.forEach((hubItem) => {
+      if (!hubItem) return;
+      const originKey = normalizeCoordKey(
+        hubItem.originCoord || hubItem.origin || "",
+      );
+      if (!originKey) return;
+      const sizeClass = getIncomingKnownSizeClass(hubItem);
+      if (sizeClass !== "large" && sizeClass !== "medium") return;
+      const commandType = String(
+        cleanText(hubItem.commandType || hubItem.displayType || "") || "",
+      ).toLowerCase();
+      if (
+        commandType &&
+        !/(?:attack|noble|snob|двор|атака|перехват)/i.test(commandType)
+      ) {
+        return;
+      }
+      if (!hubSpamCandidatesByOrigin.has(originKey)) {
+        hubSpamCandidatesByOrigin.set(originKey, []);
+      }
+      hubSpamCandidatesByOrigin.get(originKey).push({
+        etaMs: toFiniteEpochMs(hubItem.etaEpochMs || hubItem.arrivalEpochMs),
+        targetKey: normalizeCoordKey(hubItem.targetCoord || hubItem.target),
+      });
+    });
+    const isProbableSpamIncoming = (incoming) => {
+      if (!incoming) return false;
+      if (
+        incoming.isHubIncoming ||
+        incoming.isHubMass ||
+        incoming.isTribeIncoming ||
+        incoming.isTribeAllyCommand ||
+        incoming.isTribeAllyPlanned
+      ) {
+        return false;
+      }
+      const knownSize = getIncomingKnownSizeClass(incoming);
+      if (knownSize === "small" || knownSize === "medium" || knownSize === "large") {
+        return false;
+      }
+      const typeText = String(
+        cleanText(
+          incoming.commandType || incoming.displayType || incoming.commandLabel,
+        ) || "",
+      ).toLowerCase();
+      if (
+        typeText &&
+        !/(?:attack|noble|snob|двор|атака|перехват)/i.test(typeText)
+      ) {
+        return false;
+      }
+      const originKey = normalizeCoordKey(
+        incoming.originCoord || incoming.origin || "",
+      );
+      if (!originKey) return false;
+      const candidates = hubSpamCandidatesByOrigin.get(originKey) || [];
+      if (!candidates.length) return false;
+      const currentEta = toFiniteEpochMs(
+        incoming.etaEpochMs || incoming.arrivalEpochMs,
+      );
+      const currentTarget = normalizeCoordKey(
+        incoming.targetCoord || incoming.target || "",
+      );
+      return candidates.some((candidate) => {
+        if (!candidate) return false;
+        const sameTarget =
+          cleanText(candidate.targetKey) &&
+          cleanText(currentTarget) &&
+          candidate.targetKey === currentTarget;
+        const candidateEta = Number(candidate.etaMs);
+        const sameEta =
+          Number.isFinite(candidateEta) &&
+          Number.isFinite(currentEta) &&
+          Math.abs(candidateEta - currentEta) <= 1000;
+        return !(sameTarget && sameEta);
+      });
+    };
+    if (applyHiddenFilters && cleanText(state.openIncomingId)) {
+      const openedItem = allItems.find(
+        (item) =>
+          String(cleanText(item && item.id) || "") ===
+          String(state.openIncomingId),
+      );
+      if (openedItem && isIncomingHidden(openedItem)) {
+        state.openIncomingId = null;
+      }
+    }
+    const defenseTroopsModel =
+      renderOptions.defenseTroopsModel ||
+      (state.troopsDefense &&
+      Array.isArray(state.troopsDefense.villages) &&
+      state.troopsDefense.villages.length
+        ? state.troopsDefense
+        : state.troops);
+    const defenseAssessment = buildIncomingDefenseAssessmentMap({
+      incomings: renderOptions.defenseIncomings || state.incomings,
+      troops: defenseTroopsModel,
+      supportIncomings:
+        renderOptions.defenseSupportIncomings !== undefined
+          ? renderOptions.defenseSupportIncomings
+          : state.supportIncomings,
+      overviewCommands:
+        renderOptions.defenseOverviewCommands !== undefined
+          ? renderOptions.defenseOverviewCommands
+          : state.overviewCommandsDump,
+    });
+    const formatIntRu = (value) => {
+      const n = Number(value);
+      if (!Number.isFinite(n)) return "0";
+      return Math.round(n).toLocaleString("ru-RU");
+    };
+    const getTribeOperationTypeLabel = (item) => {
+      const source = String(
+        [
+          cleanText(item && item.commandType) || "",
+          cleanText(item && item.kindText) || "",
+          cleanText(item && item.commandLabel) || "",
+        ].join(" "),
+      ).toLowerCase();
+      if (/(?:return|возврат|обратно)/i.test(source)) return "возврат";
+      if (/(?:support|подкреп|поддерж|def|задеф|slice|срез)/i.test(source))
+        return "подкреп";
+      if (/(?:attack|атака|перехват|intercept)/i.test(source)) return "атака";
+      return "приказ";
+    };
+    const renderSquadUnitsChips = (unitsRaw) => {
+      const units = normalizeUnitsMap(unitsRaw);
+      const keys = getSortedUnitKeys(units);
+      if (!keys.length) return "";
+      return keys
+        .map((unit) => {
+          const count = Math.max(0, toInt(units[unit]) || 0);
+          if (!count) return "";
+          const iconSrc = getUnitIconFallback(unit);
+          const iconHtml = iconSrc
+            ? `<img class="smm-unit-icon" src="${escapeHtml(iconSrc)}" alt="${escapeHtml(unit)}">`
+            : "";
+          return `<span class="smm-unit-chip">${iconHtml}${escapeHtml(String(count))}</span>`;
+        })
+        .filter(Boolean)
+        .join("");
+    };
+    const renderCoordLinkHtml = (coordRaw, villageIdRaw) => {
+      const coordText = cleanText(coordRaw) || "?";
+      const href = buildVillageInfoUrlByCoordOrId(coordText, villageIdRaw);
+      if (!href) return escapeHtml(coordText);
+      return `<a class="smm-route-link" href="${escapeHtml(
+        href,
+      )}" target="_blank" rel="noopener noreferrer">${escapeHtml(coordText)}</a>`;
+    };
+    const extractVillageNameFromTarget = (value) => {
+      const text = cleanText(value);
+      if (!text) return null;
+      const stripped = text
+        .replace(/\(\s*\d{1,3}\|\d{1,3}\s*\)\s*K\d{1,3}\b/gi, "")
+        .replace(/\(\s*\d{1,3}\|\d{1,3}\s*\)/g, "")
+        .replace(/\bK\d{1,3}\b/gi, "")
+        .replace(/\s{2,}/g, " ")
+        .trim();
+      if (!stripped) return null;
+      const parsed = parseCoord(stripped);
+      if (parsed && parsed.key === normalizeCoordKey(stripped)) return null;
+      return stripped;
+    };
+    const pickVillageLabel = (currentRaw, nextRaw, coordKeyRaw) => {
+      const current = cleanText(currentRaw);
+      const next = cleanText(nextRaw);
+      if (!next) return current;
+      if (!current) return next;
+      const coordKey = cleanText(coordKeyRaw);
+      const currentName = extractVillageNameFromTarget(current);
+      const nextName = extractVillageNameFromTarget(next);
+      if (!currentName && nextName) return next;
+      if (currentName && !nextName) return current;
+      if (coordKey) {
+        const currentCoordOnly =
+          normalizeCoordKey(current) === coordKey && !currentName;
+        const nextCoordOnly = normalizeCoordKey(next) === coordKey && !nextName;
+        if (currentCoordOnly && !nextCoordOnly) return next;
+        if (nextCoordOnly && !currentCoordOnly) return current;
+      }
+      return current.length >= next.length ? current : next;
+    };
+    const villageLabelByCoord = new Map();
+    const rememberVillageLabel = (coordRaw, labelRaw) => {
+      const coordKey = normalizeCoordKey(coordRaw || labelRaw);
+      const label = cleanText(labelRaw) || cleanText(coordRaw);
+      if (!coordKey || !label) return;
+      const current = villageLabelByCoord.get(coordKey) || null;
+      villageLabelByCoord.set(
+        coordKey,
+        pickVillageLabel(current, label, coordKey),
+      );
+    };
+    const rememberVillageLabelsFromTroops = (troopsDump) => {
+      const villages =
+        troopsDump && Array.isArray(troopsDump.villages)
+          ? troopsDump.villages
+          : [];
+      villages.forEach((village) =>
+        rememberVillageLabel(
+          village && (village.villageCoord || village.villageName),
+          village && (village.villageName || village.villageCoord),
+        ),
+      );
+    };
+    items.forEach((item) =>
+      rememberVillageLabel(
+        item && (item.targetCoord || item.target),
+        item && item.target,
+      ),
+    );
+    rememberVillageLabelsFromTroops(state.troops);
+    rememberVillageLabelsFromTroops(state.troopsDefense);
+    const resolveGroupHeader = (group) => {
+      const coordKey = cleanText(group && group.coordKey) || null;
+      const labelFromCoord = coordKey
+        ? cleanText(villageLabelByCoord.get(coordKey))
+        : null;
+      const bestLabel = pickVillageLabel(
+        labelFromCoord,
+        group && group.label,
+        coordKey || "",
+      );
+      const name =
+        extractVillageNameFromTarget(bestLabel) ||
+        extractVillageNameFromTarget(labelFromCoord) ||
+        cleanText(bestLabel) ||
+        coordKey ||
+        "Цель";
+      const parsedFromLabel = parseCoord(bestLabel);
+      const coord = coordKey || (parsedFromLabel ? parsedFromLabel.key : null);
+      return {
+        title: cleanText(name) || coord || "Цель",
+        coord: coord && coord !== cleanText(name) ? coord : null,
       };
-
-      const renderIncomings = (ui, incomings, options = {}) => {
-          if (!ui) return;
-          state.pendingIncomingsRerender = false;
-          state.pendingIncomingsRerenderReason = null;
-
-          const renderOptions =
-                options && typeof options === "object" && !Array.isArray(options)
-          ? options
-          : {};
-          const includeHubAndMass = renderOptions.includeHubAndMass !== false;
-          const showNearestSlicesButton =
-                renderOptions.showNearestSlicesButton !== false;
-          const applyHiddenFilters = renderOptions.applyHiddenFilters !== false;
-          const allowIncomingHide =
-                renderOptions.allowIncomingHide !== false && applyHiddenFilters;
-          const allowVillageGroupHide =
-                renderOptions.allowVillageGroupHide !== false && applyHiddenFilters;
-          const nearestSlicesSource =
-                cleanText(renderOptions.nearestSlicesSource) ||
-                (state.activeTab === "tribe" ? "tribe" : "incomings");
-
-          ui.list.innerHTML = "";
-          if (showNearestSlicesButton) {
-              const nearestToolbar = document.createElement("div");
-              nearestToolbar.className = "smm-nearest-toolbar";
-              nearestToolbar.innerHTML = `<button type="button" class="smm-plan-btn smm-nearest-open-btn" data-nearest-source="${escapeHtml(
-                  nearestSlicesSource,
-              )}">Ближайшие срезы</button>`;
-              ui.list.appendChild(nearestToolbar);
-          }
-          const ownItems =
-                incomings && Array.isArray(incomings.items) ? incomings.items : [];
-          const settings = normalizeUiSettings(state.uiSettings);
-          const hubItemsRaw =
-                includeHubAndMass && Array.isArray(state.hubQueryIncomings)
-          ? state.hubQueryIncomings
-          : [];
-          const massItemsRaw =
-                includeHubAndMass && Array.isArray(state.hubMassIncomings)
-          ? state.hubMassIncomings
-          : [];
-          const buildCoordEtaKey = (item) => {
-              if (!item || typeof item !== "object") return null;
-              const coord = normalizeCoordIdentity(item.targetCoord || item.target);
-              const etaMs = toFiniteEpochMs(item.etaEpochMs || item.arrivalEpochMs);
-              if (!coord || !Number.isFinite(etaMs)) return null;
-              return `${coord}|${Math.round(etaMs)}`;
-          };
-          const ownCoordEtaKeys = new Set();
-          ownItems.forEach((item) => {
-              const key = buildCoordEtaKey(item);
-              if (!key) return;
-              ownCoordEtaKeys.add(key);
-          });
-          const hideHubDuplicates = Boolean(settings.hideHubDuplicatesByCoordTime);
-          const hubItems = hubItemsRaw.filter((item) => {
-              if (settings.hideHubSliceIncomings) return false;
-              if (!hideHubDuplicates) return true;
-              const key = buildCoordEtaKey(item);
-              return !(key && ownCoordEtaKeys.has(key));
-          });
-          const massItems = massItemsRaw.filter((item) => {
-              if (settings.hideHubMassIncomings) return false;
-              if (!hideHubDuplicates) return true;
-              const key = buildCoordEtaKey(item);
-              return !(key && ownCoordEtaKeys.has(key));
-          });
-          const coordFilterRaw = cleanText(renderOptions.coordFilter);
-          const coordFilter = coordFilterRaw
-          ? String(coordFilterRaw).replace(/\s+/g, "")
-          : null;
-          const allItems = ownItems.concat(hubItems).concat(massItems);
-          const items = allItems.filter((item) => {
-              if (!item || typeof item !== "object") return false;
-              const isTribeReadOnlyEntry = Boolean(
-                  item.isTribeAllyCommand || item.isTribeAllyPlanned,
-              );
-              // Скрытие применяем только к входящим атакам (где есть кнопка "Скрыть"),
-              // а сопл. приказы/запланированные в "Племя" всегда показываем.
-              if (
-                  applyHiddenFilters &&
-                  !isTribeReadOnlyEntry &&
-                  isIncomingHidden(item)
-              ) {
-                  return false;
-              }
-              if (!coordFilter) return true;
-              const targetText = String(
-                  cleanText(item.targetCoord || item.target || item.targetVillageId) ||
-                  "",
-              )
-              .toLowerCase()
-              .replace(/\s+/g, "");
-              return targetText.includes(coordFilter.toLowerCase());
-          });
-          const hubSpamCandidatesByOrigin = new Map();
-          const hubSpamSourceItems = Array.isArray(state.hubTribeAllIncomings)
-          ? state.hubTribeAllIncomings
-          : Array.isArray(state.hubTribeIncomings)
-          ? state.hubTribeIncomings
-          : [];
-          hubSpamSourceItems.forEach((hubItem) => {
-              if (!hubItem) return;
-              const originKey = normalizeCoordKey(
-                  hubItem.originCoord || hubItem.origin || "",
-              );
-              if (!originKey) return;
-              const sizeClass = getIncomingKnownSizeClass(hubItem);
-              if (sizeClass !== "large" && sizeClass !== "medium") return;
-              const commandType = String(
-                  cleanText(hubItem.commandType || hubItem.displayType || "") || "",
-              ).toLowerCase();
-              if (
-                  commandType &&
-                  !/(?:attack|noble|snob|двор|атака|перехват)/i.test(commandType)
-              ) {
-                  return;
-              }
-              if (!hubSpamCandidatesByOrigin.has(originKey)) {
-                  hubSpamCandidatesByOrigin.set(originKey, []);
-              }
-              hubSpamCandidatesByOrigin.get(originKey).push({
-                  etaMs: toFiniteEpochMs(hubItem.etaEpochMs || hubItem.arrivalEpochMs),
-                  targetKey: normalizeCoordKey(hubItem.targetCoord || hubItem.target),
-              });
-          });
-          const isProbableSpamIncoming = (incoming) => {
-              if (!incoming) return false;
-              if (
-                  incoming.isHubIncoming ||
-                  incoming.isHubMass ||
-                  incoming.isTribeIncoming ||
-                  incoming.isTribeAllyCommand ||
-                  incoming.isTribeAllyPlanned
-              ) {
-                  return false;
-              }
-              const knownSize = getIncomingKnownSizeClass(incoming);
-              if (knownSize === "small" || knownSize === "medium" || knownSize === "large") {
-                  return false;
-              }
-              const typeText = String(
-                  cleanText(
-                      incoming.commandType || incoming.displayType || incoming.commandLabel,
-                  ) || "",
-              ).toLowerCase();
-              if (
-                  typeText &&
-                  !/(?:attack|noble|snob|двор|атака|перехват)/i.test(typeText)
-              ) {
-                  return false;
-              }
-              const originKey = normalizeCoordKey(
-                  incoming.originCoord || incoming.origin || "",
-              );
-              if (!originKey) return false;
-              const candidates = hubSpamCandidatesByOrigin.get(originKey) || [];
-              if (!candidates.length) return false;
-              const currentEta = toFiniteEpochMs(
-                  incoming.etaEpochMs || incoming.arrivalEpochMs,
-              );
-              const currentTarget = normalizeCoordKey(
-                  incoming.targetCoord || incoming.target || "",
-              );
-              return candidates.some((candidate) => {
-                  if (!candidate) return false;
-                  const sameTarget =
-                        cleanText(candidate.targetKey) &&
-                        cleanText(currentTarget) &&
-                        candidate.targetKey === currentTarget;
-                  const candidateEta = Number(candidate.etaMs);
-                  const sameEta =
-                        Number.isFinite(candidateEta) &&
-                        Number.isFinite(currentEta) &&
-                        Math.abs(candidateEta - currentEta) <= 1000;
-                  return !(sameTarget && sameEta);
-              });
-          };
-          if (applyHiddenFilters && cleanText(state.openIncomingId)) {
-              const openedItem = allItems.find(
-                  (item) =>
-                  String(cleanText(item && item.id) || "") ===
-                  String(state.openIncomingId),
-              );
-              if (openedItem && isIncomingHidden(openedItem)) {
-                  state.openIncomingId = null;
-              }
-          }
-          const defenseTroopsModel =
-                renderOptions.defenseTroopsModel ||
-                (state.troopsDefense &&
-                 Array.isArray(state.troopsDefense.villages) &&
-                 state.troopsDefense.villages.length
-                 ? state.troopsDefense
-                 : state.troops);
-          const defenseAssessment = buildIncomingDefenseAssessmentMap({
-              incomings: renderOptions.defenseIncomings || state.incomings,
-              troops: defenseTroopsModel,
-              supportIncomings:
-              renderOptions.defenseSupportIncomings !== undefined
-              ? renderOptions.defenseSupportIncomings
-              : state.supportIncomings,
-              overviewCommands:
-              renderOptions.defenseOverviewCommands !== undefined
-              ? renderOptions.defenseOverviewCommands
-              : state.overviewCommandsDump,
-          });
-          const formatIntRu = (value) => {
-              const n = Number(value);
-              if (!Number.isFinite(n)) return "0";
-              return Math.round(n).toLocaleString("ru-RU");
-          };
-          const getTribeOperationTypeLabel = (item) => {
-              const source = String(
-                  [
-                      cleanText(item && item.commandType) || "",
-                      cleanText(item && item.kindText) || "",
-                      cleanText(item && item.commandLabel) || "",
-                  ].join(" "),
-              ).toLowerCase();
-              if (/(?:return|возврат|обратно)/i.test(source)) return "возврат";
-              if (/(?:support|подкреп|поддерж|def|задеф|slice|срез)/i.test(source))
-                  return "подкреп";
-              if (/(?:attack|атака|перехват|intercept)/i.test(source)) return "атака";
-              return "приказ";
-          };
-          const renderSquadUnitsChips = (unitsRaw) => {
-              const units = normalizeUnitsMap(unitsRaw);
-              const keys = getSortedUnitKeys(units);
-              if (!keys.length) return "";
-              return keys
-                  .map((unit) => {
-                  const count = Math.max(0, toInt(units[unit]) || 0);
-                  if (!count) return "";
-                  const iconSrc = getUnitIconFallback(unit);
-                  const iconHtml = iconSrc
-                  ? `<img class="smm-unit-icon" src="${escapeHtml(iconSrc)}" alt="${escapeHtml(unit)}">`
-            : "";
-                  return `<span class="smm-unit-chip">${iconHtml}${escapeHtml(String(count))}</span>`;
-              })
-                  .filter(Boolean)
-                  .join("");
-          };
-          const renderCoordLinkHtml = (coordRaw, villageIdRaw) => {
-              const coordText = cleanText(coordRaw) || "?";
-              const href = buildVillageInfoUrlByCoordOrId(coordText, villageIdRaw);
-              if (!href) return escapeHtml(coordText);
-              return `<a class="smm-route-link" href="${escapeHtml(
-                  href,
-              )}" target="_blank" rel="noopener noreferrer">${escapeHtml(coordText)}</a>`;
-          };
-          const extractVillageNameFromTarget = (value) => {
-              const text = cleanText(value);
-              if (!text) return null;
-              const stripped = text
-              .replace(/\(\s*\d{1,3}\|\d{1,3}\s*\)\s*K\d{1,3}\b/gi, "")
-              .replace(/\(\s*\d{1,3}\|\d{1,3}\s*\)/g, "")
-              .replace(/\bK\d{1,3}\b/gi, "")
-              .replace(/\s{2,}/g, " ")
-              .trim();
-              if (!stripped) return null;
-              const parsed = parseCoord(stripped);
-              if (parsed && parsed.key === normalizeCoordKey(stripped)) return null;
-              return stripped;
-          };
-          const pickVillageLabel = (currentRaw, nextRaw, coordKeyRaw) => {
-              const current = cleanText(currentRaw);
-              const next = cleanText(nextRaw);
-              if (!next) return current;
-              if (!current) return next;
-              const coordKey = cleanText(coordKeyRaw);
-              const currentName = extractVillageNameFromTarget(current);
-              const nextName = extractVillageNameFromTarget(next);
-              if (!currentName && nextName) return next;
-              if (currentName && !nextName) return current;
-              if (coordKey) {
-                  const currentCoordOnly =
-                        normalizeCoordKey(current) === coordKey && !currentName;
-                  const nextCoordOnly = normalizeCoordKey(next) === coordKey && !nextName;
-                  if (currentCoordOnly && !nextCoordOnly) return next;
-                  if (nextCoordOnly && !currentCoordOnly) return current;
-              }
-              return current.length >= next.length ? current : next;
-          };
-          const villageLabelByCoord = new Map();
-          const rememberVillageLabel = (coordRaw, labelRaw) => {
-              const coordKey = normalizeCoordKey(coordRaw || labelRaw);
-              const label = cleanText(labelRaw) || cleanText(coordRaw);
-              if (!coordKey || !label) return;
-              const current = villageLabelByCoord.get(coordKey) || null;
-              villageLabelByCoord.set(
-                  coordKey,
-                  pickVillageLabel(current, label, coordKey),
-              );
-          };
-          const rememberVillageLabelsFromTroops = (troopsDump) => {
-              const villages =
-                    troopsDump && Array.isArray(troopsDump.villages)
-              ? troopsDump.villages
-              : [];
-              villages.forEach((village) =>
-                               rememberVillageLabel(
-                  village && (village.villageCoord || village.villageName),
-                  village && (village.villageName || village.villageCoord),
-              ),
-                              );
-          };
-          items.forEach((item) =>
-                        rememberVillageLabel(
-              item && (item.targetCoord || item.target),
-              item && item.target,
-          ),
-                       );
-          rememberVillageLabelsFromTroops(state.troops);
-          rememberVillageLabelsFromTroops(state.troopsDefense);
-          const resolveGroupHeader = (group) => {
-              const coordKey = cleanText(group && group.coordKey) || null;
-              const labelFromCoord = coordKey
-              ? cleanText(villageLabelByCoord.get(coordKey))
-              : null;
-              const bestLabel = pickVillageLabel(
-                  labelFromCoord,
-                  group && group.label,
-                  coordKey || "",
-              );
-              const name =
-                    extractVillageNameFromTarget(bestLabel) ||
-                    extractVillageNameFromTarget(labelFromCoord) ||
-                    cleanText(bestLabel) ||
-                    coordKey ||
-                    "Цель";
-              const parsedFromLabel = parseCoord(bestLabel);
-              const coord = coordKey || (parsedFromLabel ? parsedFromLabel.key : null);
-              return {
-                  title: cleanText(name) || coord || "Цель",
-                  coord: coord && coord !== cleanText(name) ? coord : null,
-              };
-          };
-          const getIncomingEtaForSort = (item) =>
-          toFiniteEpochMs(
-              item && (item.arrivalEpochMs || item.etaEpochMs || item.arrivalMs),
-          );
-          const groupedItemsMap = new Map();
-          const groupedItems = [];
-          items.forEach((item, itemIndex) => {
-              const coordKey = normalizeCoordKey(
-                  item && (item.targetCoord || item.target),
-              );
-              const villageIdKey = cleanText(item && item.targetVillageId);
-              const fallbackKey = cleanText(item && item.id) || String(itemIndex);
-              const groupKey = coordKey
-              ? `coord:${coordKey}`
+    };
+    const getIncomingEtaForSort = (item) =>
+      toFiniteEpochMs(
+        item && (item.arrivalEpochMs || item.etaEpochMs || item.arrivalMs),
+      );
+    const groupedItemsMap = new Map();
+    const groupedItems = [];
+    items.forEach((item, itemIndex) => {
+      const coordKey = normalizeCoordKey(
+        item && (item.targetCoord || item.target),
+      );
+      const villageIdKey = cleanText(item && item.targetVillageId);
+      const fallbackKey = cleanText(item && item.id) || String(itemIndex);
+      const groupKey = coordKey
+        ? `coord:${coordKey}`
         : villageIdKey
-              ? `village:${villageIdKey}`
+          ? `village:${villageIdKey}`
           : `incoming:${fallbackKey}`;
-              let group = groupedItemsMap.get(groupKey);
-              if (!group) {
-                  group = {
-                      key: groupKey,
-                      coordKey: coordKey || null,
-                      villageId: villageIdKey || null,
-                      label: null,
-                      items: [],
-                  };
-                  groupedItemsMap.set(groupKey, group);
-                  groupedItems.push(group);
-              }
-              if (!group.coordKey && coordKey) group.coordKey = coordKey;
-              group.label = pickVillageLabel(
-                  group.label,
-                  cleanText(item && item.target) || cleanText(item && item.targetCoord),
-                  group.coordKey || coordKey || "",
-              );
-              group.items.push(item);
-          });
-          groupedItems.forEach((group) => {
-              group.items.sort((left, right) => {
-                  const leftEta = getIncomingEtaForSort(left);
-                  const rightEta = getIncomingEtaForSort(right);
-                  if (
-                      Number.isFinite(leftEta) &&
-                      Number.isFinite(rightEta) &&
-                      leftEta !== rightEta
-                  ) {
-                      return leftEta - rightEta;
-                  }
-                  const leftTimer = Number.isFinite(Number(left && left.timerSeconds))
-                  ? Number(left.timerSeconds)
-                  : Number.MAX_SAFE_INTEGER;
-                  const rightTimer = Number.isFinite(Number(right && right.timerSeconds))
-                  ? Number(right.timerSeconds)
-                  : Number.MAX_SAFE_INTEGER;
-                  if (leftTimer !== rightTimer) return leftTimer - rightTimer;
-                  return String(cleanText(left && left.id) || "").localeCompare(
-                      String(cleanText(right && right.id) || ""),
-                  );
-              });
-          });
-          const visibleGroupedItems = applyHiddenFilters
-          ? groupedItems.filter(
-              (group) => !isVillageGroupHiddenByKey(buildVillageGroupHideKey(group)),
-          )
-          : groupedItems;
-          let hasOpenPanel = false;
+      let group = groupedItemsMap.get(groupKey);
+      if (!group) {
+        group = {
+          key: groupKey,
+          coordKey: coordKey || null,
+          villageId: villageIdKey || null,
+          label: null,
+          items: [],
+        };
+        groupedItemsMap.set(groupKey, group);
+        groupedItems.push(group);
+      }
+      if (!group.coordKey && coordKey) group.coordKey = coordKey;
+      group.label = pickVillageLabel(
+        group.label,
+        cleanText(item && item.target) || cleanText(item && item.targetCoord),
+        group.coordKey || coordKey || "",
+      );
+      group.items.push(item);
+    });
+    groupedItems.forEach((group) => {
+      group.items.sort((left, right) => {
+        const leftEta = getIncomingEtaForSort(left);
+        const rightEta = getIncomingEtaForSort(right);
+        if (
+          Number.isFinite(leftEta) &&
+          Number.isFinite(rightEta) &&
+          leftEta !== rightEta
+        ) {
+          return leftEta - rightEta;
+        }
+        const leftTimer = Number.isFinite(Number(left && left.timerSeconds))
+          ? Number(left.timerSeconds)
+          : Number.MAX_SAFE_INTEGER;
+        const rightTimer = Number.isFinite(Number(right && right.timerSeconds))
+          ? Number(right.timerSeconds)
+          : Number.MAX_SAFE_INTEGER;
+        if (leftTimer !== rightTimer) return leftTimer - rightTimer;
+        return String(cleanText(left && left.id) || "").localeCompare(
+          String(cleanText(right && right.id) || ""),
+        );
+      });
+    });
+    const visibleGroupedItems = applyHiddenFilters
+      ? groupedItems.filter(
+          (group) => !isVillageGroupHiddenByKey(buildVillageGroupHideKey(group)),
+        )
+      : groupedItems;
+    let hasOpenPanel = false;
 
-          if (!items.length) {
-              stopCountdownTicker();
-              const empty = document.createElement("div");
-              empty.className = "smm-empty";
-              const customEmpty = cleanText(renderOptions.emptyMessage);
-              empty.textContent = customEmpty
-                  ? customEmpty
-              : state.hubQueryLoading || state.hubMassLoading
-                  ? "Входящие атаки не найдены. Данные хаба подгружаются..."
-              : "Входящие атаки не найдены или не удалось распарсить страницу.";
-              ui.list.appendChild(empty);
-              return;
-          }
-          if (!visibleGroupedItems.length) {
-              stopCountdownTicker();
-              const empty = document.createElement("div");
-              empty.className = "smm-empty";
-              empty.textContent =
-                  "Р’СЃРµ РєР°СЂС‚РѕС‡РєРё РґРµСЂРµРІРµРЅСЊ СЃРєСЂС‹С‚С‹. РСЃРїРѕР»СЊР·СѓР№ В«РџРѕРєР°Р·Р°С‚СЊ РІСЃРµ СЃРєСЂС‹С‚С‹Рµ Р°С‚Р°РєРёВ» РІ РЅР°СЃС‚СЂРѕР№РєР°С….";
-              ui.list.appendChild(empty);
-              return;
-          }
+    if (!items.length) {
+      stopCountdownTicker();
+      const empty = document.createElement("div");
+      empty.className = "smm-empty";
+      const customEmpty = cleanText(renderOptions.emptyMessage);
+      empty.textContent = customEmpty
+        ? customEmpty
+        : state.hubQueryLoading || state.hubMassLoading
+          ? "Входящие атаки не найдены. Данные хаба подгружаются..."
+          : "Входящие атаки не найдены или не удалось распарсить страницу.";
+      ui.list.appendChild(empty);
+      return;
+    }
+    if (!visibleGroupedItems.length) {
+      stopCountdownTicker();
+      const empty = document.createElement("div");
+      empty.className = "smm-empty";
+      empty.textContent =
+        "Р’СЃРµ РєР°СЂС‚РѕС‡РєРё РґРµСЂРµРІРµРЅСЊ СЃРєСЂС‹С‚С‹. РСЃРїРѕР»СЊР·СѓР№ В«РџРѕРєР°Р·Р°С‚СЊ РІСЃРµ СЃРєСЂС‹С‚С‹Рµ Р°С‚Р°РєРёВ» РІ РЅР°СЃС‚СЂРѕР№РєР°С….";
+      ui.list.appendChild(empty);
+      return;
+    }
 
-          const incomingGrid = document.createElement("div");
-          incomingGrid.className = "smm-incomings-grid";
-          ui.list.appendChild(incomingGrid);
+    const incomingGrid = document.createElement("div");
+    incomingGrid.className = "smm-incomings-grid";
+    ui.list.appendChild(incomingGrid);
 
-          visibleGroupedItems.forEach((group) => {
-              const groupHeader = resolveGroupHeader(group);
-              const groupHideKey = buildVillageGroupHideKey(group);
-              const hideVillageButtonHtml = allowVillageGroupHide && groupHideKey
-              ? `<button type="button" class="smm-plan-btn smm-hide-village-btn" data-hide-village-key="${escapeHtml(
-                  groupHideKey,
-              )}">Скрыть деревню</button>`
+    visibleGroupedItems.forEach((group) => {
+      const groupHeader = resolveGroupHeader(group);
+      const groupHideKey = buildVillageGroupHideKey(group);
+      const hideVillageButtonHtml = allowVillageGroupHide && groupHideKey
+        ? `<button type="button" class="smm-plan-btn smm-hide-village-btn" data-hide-village-key="${escapeHtml(
+            groupHideKey,
+          )}">Скрыть деревню</button>`
         : "";
-              const groupCard = document.createElement("section");
-              groupCard.className = "smm-village-group";
-              groupCard.innerHTML = `<header class="smm-village-group-head"><span class="smm-village-group-title">${escapeHtml(
-                  groupHeader.title || "Цель",
-              )}</span><span class="smm-village-group-head-right">${
+      const groupCard = document.createElement("section");
+      groupCard.className = "smm-village-group";
+      groupCard.innerHTML = `<header class="smm-village-group-head"><span class="smm-village-group-title">${escapeHtml(
+        groupHeader.title || "Цель",
+      )}</span><span class="smm-village-group-head-right">${
         groupHeader.coord
-                  ? `<span class="smm-village-group-coord">${escapeHtml(groupHeader.coord)}</span>`
+          ? `<span class="smm-village-group-coord">${escapeHtml(groupHeader.coord)}</span>`
           : ""
-          }${hideVillageButtonHtml}</span></header>`;
-              const groupList = document.createElement("div");
-              groupList.className = "smm-village-group-list";
-              groupCard.appendChild(groupList);
-              incomingGrid.appendChild(groupCard);
+      }${hideVillageButtonHtml}</span></header>`;
+      const groupList = document.createElement("div");
+      groupList.className = "smm-village-group-list";
+      groupCard.appendChild(groupList);
+      incomingGrid.appendChild(groupCard);
 
-              group.items.forEach((item) => {
-                  const card = document.createElement("article");
-                  const isHubIncoming = Boolean(item && item.isHubIncoming);
-                  const isMassIncoming = Boolean(item && item.isHubMass);
-                  const isTribeIncoming = Boolean(item && item.isTribeIncoming);
-                  const isTribeAllyCommand = Boolean(item && item.isTribeAllyCommand);
-                  const isTribeAllyPlanned = Boolean(item && item.isTribeAllyPlanned);
-                  const isTribeReadOnlyEntry = isTribeAllyCommand || isTribeAllyPlanned;
-                  const rawTypeKey = getIncomingTypeKey(item);
-                  const commandTypeKey = cleanText(item && item.commandType);
-                  const incomingSizeClass = getIncomingSizeClass(item);
-                  const typeLabelBySizeClass =
-                        incomingSizeClass === "small"
-                  ? "attack_small"
-                  : incomingSizeClass === "medium"
-                  ? "attack_medium"
-                  : incomingSizeClass === "large"
-                  ? "attack_large"
-                  : null;
-                  const sizeTypeKey =
-                        commandTypeKey === "attack_small" ||
-                        commandTypeKey === "attack_medium" ||
-                        commandTypeKey === "attack_large"
-                  ? commandTypeKey
-                  : typeLabelBySizeClass;
-                  const typeKey =
-                        !isHubIncoming && !isMassIncoming
-                  ? sizeTypeKey || rawTypeKey
-                  : rawTypeKey;
-                  const cardClasses = [`smm-item`, `smm-${typeKey || "other"}`];
-                  if (rawTypeKey && rawTypeKey !== typeKey) {
-                      cardClasses.push(`smm-${rawTypeKey}`);
-                  }
-                  if (isHubIncoming) cardClasses.push("smm-hub-card");
-                  if (isMassIncoming) cardClasses.push("smm-mass-card");
-                  if (isTribeIncoming) cardClasses.push("smm-tribe-card");
-                  if (isTribeAllyCommand) cardClasses.push("smm-tribe-command-card");
-                  if (isTribeAllyPlanned) cardClasses.push("smm-tribe-planned-card");
-                  if (item.hasNoble) cardClasses.push("smm-noble", "smm-noble-threat");
-                  const defenseInfo =
-                        isHubIncoming || isMassIncoming
-                  ? null
-                  : defenseAssessment.get(String(item.id || ""));
-                  if (defenseInfo && defenseInfo.status === "ok")
-                      cardClasses.push("smm-def-ok");
-                  if (defenseInfo && defenseInfo.status === "low")
-                      cardClasses.push("smm-def-low");
-                  card.className = cardClasses.join(" ");
-                  if (defenseInfo) {
-                      card.title = `Деф-оценка ${defenseInfo.status === "ok" ? "OK" : "LOW"}: ${defenseInfo.availableEquivalent}/${defenseInfo.requiredEquivalent} (в деревне ${defenseInfo.baseEquivalent} + входящие ${defenseInfo.supportEquivalent} + приказы ${defenseInfo.commandEquivalent || 0}) · цель ${item.targetCoord || item.target || "?"} · vid ${item.targetVillageId || "?"}`;
-                  }
+      group.items.forEach((item) => {
+        const card = document.createElement("article");
+        const isHubIncoming = Boolean(item && item.isHubIncoming);
+        const isMassIncoming = Boolean(item && item.isHubMass);
+        const isTribeIncoming = Boolean(item && item.isTribeIncoming);
+        const isTribeAllyCommand = Boolean(item && item.isTribeAllyCommand);
+        const isTribeAllyPlanned = Boolean(item && item.isTribeAllyPlanned);
+        const isTribeReadOnlyEntry = isTribeAllyCommand || isTribeAllyPlanned;
+        const rawTypeKey = getIncomingTypeKey(item);
+        const commandTypeKey = cleanText(item && item.commandType);
+        const incomingSizeClass = getIncomingSizeClass(item);
+        const typeLabelBySizeClass =
+          incomingSizeClass === "small"
+            ? "attack_small"
+            : incomingSizeClass === "medium"
+              ? "attack_medium"
+              : incomingSizeClass === "large"
+                ? "attack_large"
+                : null;
+        const sizeTypeKey =
+          commandTypeKey === "attack_small" ||
+          commandTypeKey === "attack_medium" ||
+          commandTypeKey === "attack_large"
+            ? commandTypeKey
+            : typeLabelBySizeClass;
+        const typeKey =
+          !isHubIncoming && !isMassIncoming
+            ? sizeTypeKey || rawTypeKey
+            : rawTypeKey;
+        const cardClasses = [`smm-item`, `smm-${typeKey || "other"}`];
+        if (rawTypeKey && rawTypeKey !== typeKey) {
+          cardClasses.push(`smm-${rawTypeKey}`);
+        }
+        if (isHubIncoming) cardClasses.push("smm-hub-card");
+        if (isMassIncoming) cardClasses.push("smm-mass-card");
+        if (isTribeIncoming) cardClasses.push("smm-tribe-card");
+        if (isTribeAllyCommand) cardClasses.push("smm-tribe-command-card");
+        if (isTribeAllyPlanned) cardClasses.push("smm-tribe-planned-card");
+        if (item.hasNoble) cardClasses.push("smm-noble", "smm-noble-threat");
+        const defenseInfo =
+          isHubIncoming || isMassIncoming
+            ? null
+            : defenseAssessment.get(String(item.id || ""));
+        if (defenseInfo && defenseInfo.status === "ok")
+          cardClasses.push("smm-def-ok");
+        if (defenseInfo && defenseInfo.status === "low")
+          cardClasses.push("smm-def-low");
+        card.className = cardClasses.join(" ");
+        if (defenseInfo) {
+          card.title = `Деф-оценка ${defenseInfo.status === "ok" ? "OK" : "LOW"}: ${defenseInfo.availableEquivalent}/${defenseInfo.requiredEquivalent} (в деревне ${defenseInfo.baseEquivalent} + входящие ${defenseInfo.supportEquivalent} + приказы ${defenseInfo.commandEquivalent || 0}) · цель ${item.targetCoord || item.target || "?"} · vid ${item.targetVillageId || "?"}`;
+        }
 
-                  const attackerNick =
-                        cleanText(item && (item.attackerNick || item.player)) || null;
-                  const ownerNick = cleanText(item && item.ownerNick) || null;
-                  const player = isTribeIncoming
-                  ? ownerNick && attackerNick && ownerNick !== attackerNick
-                  ? `${ownerNick}<-${attackerNick}`
+        const attackerNick =
+          cleanText(item && (item.attackerNick || item.player)) || null;
+        const ownerNick = cleanText(item && item.ownerNick) || null;
+        const player = isTribeIncoming
+          ? ownerNick && attackerNick && ownerNick !== attackerNick
+            ? `${ownerNick}<-${attackerNick}`
             : ownerNick || attackerNick || "Unknown player"
-                  : item.player || "Unknown player";
-                  const routeHtml = `${renderCoordLinkHtml(
-                      item.originCoord || item.origin || "?",
-                      item.originVillageId,
-                  )} → ${renderCoordLinkHtml(item.targetCoord || item.target || "?", item.targetVillageId)}`;
-                  const etaDisplay = buildEtaDisplayData(
-                      item.arrivalText,
-                      item.arrivalMs,
-                  );
-                  const timer = item.timerText || "n/a";
-                  const guessed = item.guessedUnit
-                  ? ` · юнит расчёта: ${getUnitLabel(item.guessedUnit)}`
+          : item.player || "Unknown player";
+        const routeHtml = `${renderCoordLinkHtml(
+          item.originCoord || item.origin || "?",
+          item.originVillageId,
+        )} → ${renderCoordLinkHtml(item.targetCoord || item.target || "?", item.targetVillageId)}`;
+        const etaDisplay = buildEtaDisplayData(
+          item.arrivalText,
+          item.arrivalMs,
+        );
+        const timer = item.timerText || "n/a";
+        const guessed = item.guessedUnit
+          ? ` · юнит расчёта: ${getUnitLabel(item.guessedUnit)}`
           : "";
-                  const tribeSquadText =
-                        cleanText(item && (item.squadSummaryText || item.squadText)) || null;
-                  const tribeOperationTypeLabel = getTribeOperationTypeLabel(item);
-                  const tribeSquadUnitsHtml = isTribeReadOnlyEntry
-                  ? renderSquadUnitsChips(item && item.squadUnits)
-                  : "";
-                  const send = item.guessedSendEpochMs
-                  ? ` · отправка: ${formatDateTime(item.guessedSendEpochMs)}`
+        const tribeSquadText =
+          cleanText(item && (item.squadSummaryText || item.squadText)) || null;
+        const tribeOperationTypeLabel = getTribeOperationTypeLabel(item);
+        const tribeSquadUnitsHtml = isTribeReadOnlyEntry
+          ? renderSquadUnitsChips(item && item.squadUnits)
           : "";
-                  const isLargeThreat = getIncomingThreatType(item) === "attack_large";
-                  const baseCardUnits = Number(defenseInfo && defenseInfo.baseCardUnits);
-                  const commandCardUnits = Number(
-                      defenseInfo && defenseInfo.commandCardUnits,
-                  );
-                  const defenseCardUnitsText =
-                        !isHubIncoming &&
-                        !isMassIncoming &&
-                        isLargeThreat &&
-                        (Number.isFinite(baseCardUnits) || Number.isFinite(commandCardUnits))
-                  ? ` · в деревне: ${formatIntRu(baseCardUnits || 0)} + в пути(приказы): ${formatIntRu(
-                      commandCardUnits || 0,
-                  )} = ${formatIntRu((baseCardUnits || 0) + (commandCardUnits || 0))} (${DEFENSE_CARD_UNITS_HINT})`
+        const send = item.guessedSendEpochMs
+          ? ` · отправка: ${formatDateTime(item.guessedSendEpochMs)}`
+          : "";
+        const isLargeThreat = getIncomingThreatType(item) === "attack_large";
+        const baseCardUnits = Number(defenseInfo && defenseInfo.baseCardUnits);
+        const commandCardUnits = Number(
+          defenseInfo && defenseInfo.commandCardUnits,
+        );
+        const defenseCardUnitsText =
+          !isHubIncoming &&
+          !isMassIncoming &&
+          isLargeThreat &&
+          (Number.isFinite(baseCardUnits) || Number.isFinite(commandCardUnits))
+            ? ` · в деревне: ${formatIntRu(baseCardUnits || 0)} + в пути(приказы): ${formatIntRu(
+                commandCardUnits || 0,
+              )} = ${formatIntRu((baseCardUnits || 0) + (commandCardUnits || 0))} (${DEFENSE_CARD_UNITS_HINT})`
             : "";
-          const hubMatchedUnitsEq = Math.max(
-              0,
-              Number(item && item.hubMatchedUnitsEq) || 0,
-          );
-          const hubThresholdUnitsEq = Math.max(
-              0,
-              Number(item && item.hubThresholdUnitsEq) || 0,
-          );
-          const hubCoveragePercent = Number(item && item.hubCoveragePercent);
-          const hubPlannedUnitsEq = Math.max(
-              0,
-              Number(item && item.hubPlannedUnitsEq) || 0,
-          );
-          const hubPlannedCoveragePercent = Number(
-              item && item.hubPlannedCoveragePercent,
-          );
-          const hubCoverageText = isHubIncoming
+        const hubMatchedUnitsEq = Math.max(
+          0,
+          Number(item && item.hubMatchedUnitsEq) || 0,
+        );
+        const hubThresholdUnitsEq = Math.max(
+          0,
+          Number(item && item.hubThresholdUnitsEq) || 0,
+        );
+        const hubCoveragePercent = Number(item && item.hubCoveragePercent);
+        const hubPlannedUnitsEq = Math.max(
+          0,
+          Number(item && item.hubPlannedUnitsEq) || 0,
+        );
+        const hubPlannedCoveragePercent = Number(
+          item && item.hubPlannedCoveragePercent,
+        );
+        const hubCoverageText = isHubIncoming
           ? `${hubMatchedUnitsEq}/${hubThresholdUnitsEq || "?"}${
               hubThresholdUnitsEq > 0
-          ? ` (${formatHubCoveragePercent(hubCoveragePercent)}%)`
+                ? ` (${formatHubCoveragePercent(hubCoveragePercent)}%)`
                 : ""
-          }`
+            }`
           : null;
-          const hubPlannedCoverageText = isHubIncoming
+        const hubPlannedCoverageText = isHubIncoming
           ? `${hubPlannedUnitsEq}/${hubThresholdUnitsEq || "?"}${
               hubThresholdUnitsEq > 0
-          ? ` (${formatHubCoveragePercent(hubPlannedCoveragePercent)}%)`
+                ? ` (${formatHubCoveragePercent(hubPlannedCoveragePercent)}%)`
                 : ""
-          }`
+            }`
           : null;
-          const hubTimingText =
-                isHubIncoming && cleanText(item.timingLabel)
-          ? ` · окно: ${cleanText(item.timingLabel)}`
+        const hubTimingText =
+          isHubIncoming && cleanText(item.timingLabel)
+            ? ` · окно: ${cleanText(item.timingLabel)}`
             : "";
-          const probableSpam = isProbableSpamIncoming(item);
-          const massProgressText = isMassIncoming
+        const probableSpam = isProbableSpamIncoming(item);
+        const massProgressText = isMassIncoming
           ? cleanText(item.massProgressText)
           : null;
-          const massPlannedFullOffText = isMassIncoming
+        const massPlannedFullOffText = isMassIncoming
           ? cleanText(item.massPlannedFullOffText)
           : null;
-          const massPlannedNoblesText = isMassIncoming
+        const massPlannedNoblesText = isMassIncoming
           ? cleanText(item.massPlannedNoblesText)
           : null;
-          const massTimingText =
-                isMassIncoming &&
-                cleanText(item.timingLabel) &&
-                cleanText(item.timingLabel) !== "—"
-          ? ` · последний офф: ${cleanText(item.timingLabel)}`
+        const massTimingText =
+          isMassIncoming &&
+          cleanText(item.timingLabel) &&
+          cleanText(item.timingLabel) !== "—"
+            ? ` · последний офф: ${cleanText(item.timingLabel)}`
             : "";
-          const fallbackMainTypeLabel =
-                rawTypeKey && rawTypeKey !== "noble"
-          ? rawTypeKey
-          : cleanText(item && item.displayType);
-          const typeLabel = isTribeAllyPlanned
+        const fallbackMainTypeLabel =
+          rawTypeKey && rawTypeKey !== "noble"
+            ? rawTypeKey
+            : cleanText(item && item.displayType);
+        const typeLabel = isTribeAllyPlanned
           ? "запланировано"
           : isTribeAllyCommand
-          ? "сопл. приказ"
-          : isMassIncoming
-          ? "mass"
-          : isHubIncoming
-          ? "hub"
-          : sizeTypeKey || fallbackMainTypeLabel || null;
-          const nobleIconHtml =
-                item.hasNoble && item.nobleIcon
-          ? `<img class="smm-unit-icon" src="${escapeHtml(item.nobleIcon)}" alt="snob">`
+            ? "сопл. приказ"
+            : isMassIncoming
+              ? "mass"
+              : isHubIncoming
+                ? "hub"
+                : sizeTypeKey || fallbackMainTypeLabel || null;
+        const nobleIconHtml =
+          item.hasNoble && item.nobleIcon
+            ? `<img class="smm-unit-icon" src="${escapeHtml(item.nobleIcon)}" alt="snob">`
             : "";
-          const typeBadges = [];
-          if (typeLabel) {
-              typeBadges.push(
-                  `<span class="smm-type smm-type-main">${escapeHtml(typeLabel)}</span>`,
-              );
-          }
-          if (!isHubIncoming && !isMassIncoming && item.hasNoble) {
-              typeBadges.push(
-                  `<span class="smm-type smm-type-noble">${nobleIconHtml}noble</span>`,
-              );
-          }
-          const typeBadgesHtml =
-                typeBadges.join("") ||
-                `<span class="smm-type smm-type-main">${escapeHtml("unknown")}</span>`;
-          const units = Array.isArray(item.detectedUnits)
+        const typeBadges = [];
+        if (typeLabel) {
+          typeBadges.push(
+            `<span class="smm-type smm-type-main">${escapeHtml(typeLabel)}</span>`,
+          );
+        }
+        if (!isHubIncoming && !isMassIncoming && item.hasNoble) {
+          typeBadges.push(
+            `<span class="smm-type smm-type-noble">${nobleIconHtml}noble</span>`,
+          );
+        }
+        const typeBadgesHtml =
+          typeBadges.join("") ||
+          `<span class="smm-type smm-type-main">${escapeHtml("unknown")}</span>`;
+        const units = Array.isArray(item.detectedUnits)
           ? Array.from(new Set(item.detectedUnits.filter(Boolean)))
           : item.guessedUnit
-          ? [item.guessedUnit]
-          : [];
-          const unitsHtml = units
+            ? [item.guessedUnit]
+            : [];
+        const unitsHtml = units
           .map((unit) => {
-              const iconSrc =
-                    (item.unitIconsByKey && item.unitIconsByKey[unit]) ||
-                    (unit === "snob" ? item.nobleIcon : null) ||
-                    getUnitIconFallback(unit);
-              const iconHtml = iconSrc
+            const iconSrc =
+              (item.unitIconsByKey && item.unitIconsByKey[unit]) ||
+              (unit === "snob" ? item.nobleIcon : null) ||
+              getUnitIconFallback(unit);
+            const iconHtml = iconSrc
               ? `<img class="smm-unit-icon" src="${escapeHtml(iconSrc)}" alt="${escapeHtml(unit)}">`
               : "";
-              return `<span class="smm-unit-chip">${iconHtml}${escapeHtml(getUnitLabel(unit))}</span>`;
+            return `<span class="smm-unit-chip">${iconHtml}${escapeHtml(getUnitLabel(unit))}</span>`;
           })
-        .join("");
-          const hubChipHtml = isHubIncoming
+          .join("");
+        const hubChipHtml = isHubIncoming
           ? `${hubCoverageText ? `<span class="smm-unit-chip smm-hub-chip">приказы ${escapeHtml(hubCoverageText)}</span>` : ""}${
               hubPlannedCoverageText
-          ? `<span class="smm-unit-chip smm-hub-chip smm-hub-chip-plan">запланировано ${escapeHtml(
-              hubPlannedCoverageText,
-          )}</span>`
+                ? `<span class="smm-unit-chip smm-hub-chip smm-hub-chip-plan">запланировано ${escapeHtml(
+                    hubPlannedCoverageText,
+                  )}</span>`
                 : ""
-        }`
+            }`
           : "";
-          const massChipHtml = isMassIncoming
+        const massChipHtml = isMassIncoming
           ? `${
               massProgressText
-        ? `<span class="smm-unit-chip smm-mass-chip">${escapeHtml(massProgressText)}</span>`
+                ? `<span class="smm-unit-chip smm-mass-chip">${escapeHtml(massProgressText)}</span>`
                 : ""
-        }${
+            }${
               massPlannedFullOffText
-        ? `<span class="smm-unit-chip smm-mass-chip-plan">запланировано фуллоффов ${escapeHtml(
-            massPlannedFullOffText,
-        )}</span>`
+                ? `<span class="smm-unit-chip smm-mass-chip-plan">запланировано фуллоффов ${escapeHtml(
+                    massPlannedFullOffText,
+                  )}</span>`
                 : ""
-        }${
+            }${
               massPlannedNoblesText
-        ? `<span class="smm-unit-chip smm-mass-chip-plan">запланировано дворян ${escapeHtml(
-            massPlannedNoblesText,
-        )}</span>`
+                ? `<span class="smm-unit-chip smm-mass-chip-plan">запланировано дворян ${escapeHtml(
+                    massPlannedNoblesText,
+                  )}</span>`
                 : ""
-        }`
+            }`
           : "";
-          const probableSpamChipHtml = probableSpam
+        const probableSpamChipHtml = probableSpam
           ? `<span class="smm-unit-chip smm-probable-spam-chip">вер.Спам</span>`
           : "";
-          const selectedAction = getPlanAction(item.id);
-          const sourceTabAttr =
-                state.activeTab === "favorites"
-          ? ' data-source-tab="favorites"'
-          : "";
-          const showFavoriteActionButton = !Boolean(
-              item && item.isFavoriteEntry,
+        const selectedAction = getPlanAction(item.id);
+        const sourceTabAttr =
+          state.activeTab === "favorites"
+            ? ' data-source-tab="favorites"'
+            : "";
+        const showFavoriteActionButton = !Boolean(
+          item && item.isFavoriteEntry,
+        );
+        let actionsHtml = "";
+        if (isTribeReadOnlyEntry) {
+          actionsHtml = "";
+        } else if (isMassIncoming) {
+          const activeClass = selectedAction === "intercept" ? " active" : "";
+          actionsHtml = `<button type="button" class="smm-plan-btn${activeClass}" data-action="intercept" data-incoming-id="${escapeHtml(
+            item.id,
+          )}"${sourceTabAttr}>Атаковать</button>`;
+        } else if (isHubIncoming) {
+          const hubAction = normalizePlanAction(
+            cleanText(item.actionKey) || "slice",
           );
-          let actionsHtml = "";
-          if (isTribeReadOnlyEntry) {
-              actionsHtml = "";
-          } else if (isMassIncoming) {
-              const activeClass = selectedAction === "intercept" ? " active" : "";
-              actionsHtml = `<button type="button" class="smm-plan-btn${activeClass}" data-action="intercept" data-incoming-id="${escapeHtml(
-                  item.id,
-              )}"${sourceTabAttr}>Атаковать</button>`;
-          } else if (isHubIncoming) {
-              const hubAction = normalizePlanAction(
-                  cleanText(item.actionKey) || "slice",
-              );
-              const activeClass = selectedAction
-              ? selectedAction === hubAction
+          const activeClass = selectedAction
+            ? selectedAction === hubAction
               ? " active"
               : ""
-              : " active";
-              const hubActionLabel =
-                    PLAN_ACTION_LABELS[hubAction] || getPlanActionLabelByKey(hubAction);
-              actionsHtml = `<button type="button" class="smm-plan-btn${activeClass}" data-action="${escapeHtml(
-                  hubAction,
-              )}" data-incoming-id="${escapeHtml(
+            : " active";
+          const hubActionLabel =
+            PLAN_ACTION_LABELS[hubAction] || getPlanActionLabelByKey(hubAction);
+          actionsHtml = `<button type="button" class="smm-plan-btn${activeClass}" data-action="${escapeHtml(
+            hubAction,
+          )}" data-incoming-id="${escapeHtml(
+            item.id,
+          )}"${sourceTabAttr}>${escapeHtml(hubActionLabel)}</button>`;
+        } else {
+          actionsHtml =
+            PLAN_ACTIONS.map((action) => {
+              const activeClass = selectedAction === action ? " active" : "";
+              const label = PLAN_ACTION_LABELS[action] || action;
+              return `<button type="button" class="smm-plan-btn${activeClass}" data-action="${escapeHtml(
+                action,
+              )}" data-incoming-id="${escapeHtml(item.id)}"${sourceTabAttr}>${escapeHtml(label)}</button>`;
+            }).join("") +
+            `<button type="button" class="smm-plan-btn smm-open-hub-btn" data-incoming-id="${escapeHtml(
+              item.id,
+            )}">В хаб</button>` +
+            (showFavoriteActionButton
+              ? `<button type="button" class="smm-plan-btn smm-favorite-btn" data-incoming-id="${escapeHtml(
                   item.id,
-              )}"${sourceTabAttr}>${escapeHtml(hubActionLabel)}</button>`;
-          } else {
-              actionsHtml =
-                  PLAN_ACTIONS.map((action) => {
-                  const activeClass = selectedAction === action ? " active" : "";
-                  const label = PLAN_ACTION_LABELS[action] || action;
-                  return `<button type="button" class="smm-plan-btn${activeClass}" data-action="${escapeHtml(
-                      action,
-                  )}" data-incoming-id="${escapeHtml(item.id)}"${sourceTabAttr}>${escapeHtml(label)}</button>`;
-              }).join("") +
-                  `<button type="button" class="smm-plan-btn smm-open-hub-btn" data-incoming-id="${escapeHtml(
-                  item.id,
-              )}">В хаб</button>` +
-                  (showFavoriteActionButton
-                   ? `<button type="button" class="smm-plan-btn smm-favorite-btn" data-incoming-id="${escapeHtml(
-                  item.id,
-              )}"${sourceTabAttr}>В избранное</button>`
+                )}"${sourceTabAttr}>В избранное</button>`
               : "");
-          }
-          const canPlan = Boolean(actionsHtml);
-          const isOpen =
-                String(state.openIncomingId || "") === String(item.id || "");
-          const panelHtml = canPlan && isOpen ? renderPlanPanel(item) : "";
-          if (canPlan && isOpen) hasOpenPanel = true;
-          const hideKey = buildIncomingHideKey(item);
-          const canHideIncoming =
-                allowIncomingHide &&
-                Boolean(hideKey) &&
-                !isTribeReadOnlyEntry &&
-                !Boolean(item && item.isFavoriteEntry);
-          const hideButtonHtml = canHideIncoming
+        }
+        const canPlan = Boolean(actionsHtml);
+        const isOpen =
+          String(state.openIncomingId || "") === String(item.id || "");
+        const panelHtml = canPlan && isOpen ? renderPlanPanel(item) : "";
+        if (canPlan && isOpen) hasOpenPanel = true;
+        const hideKey = buildIncomingHideKey(item);
+        const canHideIncoming =
+          allowIncomingHide &&
+          Boolean(hideKey) &&
+          !isTribeReadOnlyEntry &&
+          !Boolean(item && item.isFavoriteEntry);
+        const hideButtonHtml = canHideIncoming
           ? `<button type="button" class="smm-plan-btn smm-hide-incoming-btn" data-hide-key="${escapeHtml(
               hideKey,
-          )}" data-incoming-id="${escapeHtml(cleanText(item && item.id) || "")}">Скрыть</button>`
+            )}" data-incoming-id="${escapeHtml(cleanText(item && item.id) || "")}">Скрыть</button>`
           : "";
-          const timeMetaText = isTribeReadOnlyEntry
+        const timeMetaText = isTribeReadOnlyEntry
           ? ` · ${cleanText(tribeOperationTypeLabel)}`
           : isHubIncoming
-          ? hubTimingText
-          : isMassIncoming
-          ? massTimingText
-          : `${defenseCardUnitsText}${guessed}${send}`;
-          const tribeSquadMetaHtml = isTribeReadOnlyEntry
+            ? hubTimingText
+            : isMassIncoming
+              ? massTimingText
+              : `${defenseCardUnitsText}${guessed}${send}`;
+        const tribeSquadMetaHtml = isTribeReadOnlyEntry
           ? tribeSquadUnitsHtml
-          ? `<div class="smm-meta">${tribeSquadUnitsHtml}</div>`
+            ? `<div class="smm-meta">${tribeSquadUnitsHtml}</div>`
             : tribeSquadText
-          ? `<div class="smm-meta">${escapeHtml(tribeSquadText)}</div>`
+              ? `<div class="smm-meta">${escapeHtml(tribeSquadText)}</div>`
               : ""
           : "";
-          const favoriteComment = cleanText(item && item.favoriteComment);
-          const favoriteCommentHtml = Boolean(item && item.isFavoriteEntry)
+        const favoriteComment = cleanText(item && item.favoriteComment);
+        const favoriteCommentHtml = Boolean(item && item.isFavoriteEntry)
           ? `<div class="smm-meta"><strong>Комментарий:</strong> ${escapeHtml(
               favoriteComment || "—",
-          )}</div>`
+            )}</div>`
           : "";
-          const favoriteDeleteHtml = Boolean(item && item.isFavoriteEntry)
+        const favoriteDeleteHtml = Boolean(item && item.isFavoriteEntry)
           ? `<button type="button" class="smm-plan-btn smm-favorite-del-btn" data-favorite-id="${escapeHtml(
               cleanText(item && item.id) || "",
-          )}">Удалить</button>`
+            )}">Удалить</button>`
           : "";
-          const actionsContainerClass = isTribeReadOnlyEntry
+        const actionsContainerClass = isTribeReadOnlyEntry
           ? "smm-plan-actions readonly"
           : "smm-plan-actions";
 
-          card.innerHTML = `
+        card.innerHTML = `
 <div class="smm-item-head">
   <div class="smm-head-left">
     ${typeBadgesHtml}
@@ -17448,4270 +17513,4247 @@ const renderArchiveTab = (ui) => {
 </div>
 <div class="smm-route">${routeHtml}</div>
 <div class="smm-time"><span class="smm-eta" data-copy-time="${escapeHtml(
-              etaDisplay.copy || "",
-          )}" title="Клик: скопировать время">${escapeHtml(
-              `ETA: ${etaDisplay.display}`,
-          )}</span><span class="smm-time-meta"> · через: ${escapeHtml(timer)}${escapeHtml(timeMetaText)}</span></div>
+          etaDisplay.copy || "",
+        )}" title="Клик: скопировать время">${escapeHtml(
+          `ETA: ${etaDisplay.display}`,
+        )}</span><span class="smm-time-meta"> · через: ${escapeHtml(timer)}${escapeHtml(timeMetaText)}</span></div>
 ${tribeSquadMetaHtml}
 ${favoriteCommentHtml}
 <div class="${actionsContainerClass}">${actionsHtml}${favoriteDeleteHtml}${hideButtonHtml}</div>
 ${panelHtml}`;
 
-          groupList.appendChild(card);
+        groupList.appendChild(card);
       });
     });
 
-      if (hasOpenPanel) {
-          initSliceRows(ui.list);
-      }
+    if (hasOpenPanel) {
+      initSliceRows(ui.list);
+    }
 
-      if (
-          hasOpenPanel &&
-          ui.list.querySelector(".smm-plan-countdown[data-departure-ms]")
-      ) {
-          startCountdownTicker();
-      } else {
-          stopCountdownTicker();
-      }
-      if (hasOpenPanel) {
-          scheduleApplySliceScrollLimits(ui.root || ui.list || document);
-      }
+    if (
+      hasOpenPanel &&
+      ui.list.querySelector(".smm-plan-countdown[data-departure-ms]")
+    ) {
+      startCountdownTicker();
+    } else {
+      stopCountdownTicker();
+    }
+    if (hasOpenPanel) {
+      scheduleApplySliceScrollLimits(ui.root || ui.list || document);
+    }
   };
 
-      const setStatus = (ui, message) => {
-          if (!ui) return;
-          ui.status.textContent = message;
-      };
+  const setStatus = (ui, message) => {
+    if (!ui) return;
+    ui.status.textContent = message;
+  };
 
-      const setProgress = (
-          ui,
-          { active = false, done = 0, total = 1, label = null } = {},
-      ) => {
-          if (!ui || !ui.progress || !ui.progressBar || !ui.progressText) return;
-          if (!active) {
-              ui.progress.hidden = true;
-              ui.progressBar.style.width = "0%";
-              ui.progressText.textContent = "";
-              return;
-          }
-          const safeTotal = Math.max(1, toInt(total) || 1);
-          const safeDone = Math.max(0, Math.min(safeTotal, toInt(done) || 0));
-          const percent = Math.max(
-              0,
-              Math.min(100, Math.round((safeDone / safeTotal) * 100)),
-          );
-          const statusLabel = cleanText(label) || "обновление";
-          ui.progress.hidden = false;
-          ui.progressBar.style.width = `${percent}%`;
-          ui.progressText.textContent = `${percent}% · ${statusLabel} (${safeDone}/${safeTotal})`;
-      };
+  const setProgress = (
+    ui,
+    { active = false, done = 0, total = 1, label = null } = {},
+  ) => {
+    if (!ui || !ui.progress || !ui.progressBar || !ui.progressText) return;
+    if (!active) {
+      ui.progress.hidden = true;
+      ui.progressBar.style.width = "0%";
+      ui.progressText.textContent = "";
+      return;
+    }
+    const safeTotal = Math.max(1, toInt(total) || 1);
+    const safeDone = Math.max(0, Math.min(safeTotal, toInt(done) || 0));
+    const percent = Math.max(
+      0,
+      Math.min(100, Math.round((safeDone / safeTotal) * 100)),
+    );
+    const statusLabel = cleanText(label) || "обновление";
+    ui.progress.hidden = false;
+    ui.progressBar.style.width = `${percent}%`;
+    ui.progressText.textContent = `${percent}% · ${statusLabel} (${safeDone}/${safeTotal})`;
+  };
 
-      const createProgressTracker = (ui, total) => {
-          let done = 0;
-          const safeTotal = Math.max(1, toInt(total) || 1);
-          setProgress(ui, { active: true, done, total: safeTotal, label: "старт" });
-          const track = (promise, label) =>
-          Promise.resolve(promise).finally(() => {
-              done = Math.min(safeTotal, done + 1);
-              setProgress(ui, { active: true, done, total: safeTotal, label });
-          });
-          const finish = () => setProgress(ui, { active: false });
-          return { track, finish };
-      };
+  const createProgressTracker = (ui, total) => {
+    let done = 0;
+    const safeTotal = Math.max(1, toInt(total) || 1);
+    setProgress(ui, { active: true, done, total: safeTotal, label: "старт" });
+    const track = (promise, label) =>
+      Promise.resolve(promise).finally(() => {
+        done = Math.min(safeTotal, done + 1);
+        setProgress(ui, { active: true, done, total: safeTotal, label });
+      });
+    const finish = () => setProgress(ui, { active: false });
+    return { track, finish };
+  };
 
-      const toSettledResult = (promise) =>
-      Promise.resolve(promise)
+  const toSettledResult = (promise) =>
+    Promise.resolve(promise)
       .then((value) => ({ status: "fulfilled", value }))
       .catch((reason) => ({ status: "rejected", reason }));
 
-      const setUpdated = (ui, dateLike) => {
-          if (!ui) return;
-          ui.updated.textContent = `Обновлено: ${formatDateTime(dateLike)}`;
-      };
-      const getInfoVillageManualTargetCoord = () => {
-          const fromState = cleanText(state.infoVillageTargetCoord);
-          if (fromState) return fromState;
-          const root = document.querySelector("#content_value") || document.body;
-          const fromPage = cleanText(extractInfoVillageTargetCoord(root));
-          if (fromPage) {
-              state.infoVillageTargetCoord = fromPage;
-              return fromPage;
-          }
-          return null;
-      };
-      const setInfoVillageManualStatus = (node, message) => {
-          if (!node) return;
-          const statusNode = node.querySelector(".smm-msg-manual-status");
-          if (!statusNode) return;
-          statusNode.textContent = cleanText(message) || "";
-      };
-      const buildInfoVillageManualIncoming = ({
-          targetCoord,
-          targetTitle,
-          etaEpochMs,
-          arrivalMs,
-      }) => {
-          const safeTargetCoord = cleanText(targetCoord);
-          const safeEtaEpochMs = Number(etaEpochMs);
-          if (!safeTargetCoord || !Number.isFinite(safeEtaEpochMs)) return null;
-          const safeArrivalMs = Math.max(0, toInt(arrivalMs) || 0);
-          const timerSeconds = Math.max(
-              0,
-              Math.round((safeEtaEpochMs - getServerNowMs()) / 1000),
-          );
-          const incomingId = `iv_manual_${hashString(`${safeTargetCoord}|${safeEtaEpochMs}|${safeArrivalMs}`)}`;
-          return {
-              id: incomingId,
-              commandType: "support",
-              displayType: "support",
-              commandLabel: `manual ${safeTargetCoord}`,
-              kindText: null,
-              target: cleanText(targetTitle) || safeTargetCoord,
-              targetCoord: safeTargetCoord,
-              targetVillageId:
-              cleanText(
-                  getUrlParam(location.href, "i") ||
-                  getUrlParam(location.href, "id") ||
-                  getUrlParam(location.href, "village"),
-              ) || null,
-              origin: "manual",
-              originCoord: null,
-              originVillageId: null,
-              player:
-              cleanText(safe(() => window.game_data.player.name, null)) || "manual",
-              playerId: cleanText(safe(() => window.game_data.player.id, null)) || null,
-              distance: null,
-              arrivalText: formatArrivalTextFromEpochMs(safeEtaEpochMs),
-              arrivalMs: safeArrivalMs,
-              arrivalEpochMs: safeEtaEpochMs,
-              etaEpochMs: safeEtaEpochMs,
-              arrivalEpochSource: "info_village_manual",
-              timerText: formatCountdown(timerSeconds),
-              timerSeconds,
-              guessedUnit: null,
-              guessedUnitIcon: null,
-              detectedUnits: [],
-              unitIconsByKey: {},
-          };
-      };
-      const ensureInfoVillageManualInline = () => {
-          const existing = document.querySelector(
-              ".smm-msg-manual-inline[data-smm-manual='info_village']",
-          );
-          if (existing) return existing;
+  const setUpdated = (ui, dateLike) => {
+    if (!ui) return;
+    ui.updated.textContent = `Обновлено: ${formatDateTime(dateLike)}`;
+  };
+  const getInfoVillageManualTargetCoord = () => {
+    const fromState = cleanText(state.infoVillageTargetCoord);
+    if (fromState) return fromState;
+    const root = document.querySelector("#content_value") || document.body;
+    const fromPage = cleanText(extractInfoVillageTargetCoord(root));
+    if (fromPage) {
+      state.infoVillageTargetCoord = fromPage;
+      return fromPage;
+    }
+    return null;
+  };
+  const setInfoVillageManualStatus = (node, message) => {
+    if (!node) return;
+    const statusNode = node.querySelector(".smm-msg-manual-status");
+    if (!statusNode) return;
+    statusNode.textContent = cleanText(message) || "";
+  };
+  const buildInfoVillageManualIncoming = ({
+    targetCoord,
+    targetTitle,
+    etaEpochMs,
+    arrivalMs,
+  }) => {
+    const safeTargetCoord = cleanText(targetCoord);
+    const safeEtaEpochMs = Number(etaEpochMs);
+    if (!safeTargetCoord || !Number.isFinite(safeEtaEpochMs)) return null;
+    const safeArrivalMs = Math.max(0, toInt(arrivalMs) || 0);
+    const timerSeconds = Math.max(
+      0,
+      Math.round((safeEtaEpochMs - getServerNowMs()) / 1000),
+    );
+    const incomingId = `iv_manual_${hashString(`${safeTargetCoord}|${safeEtaEpochMs}|${safeArrivalMs}`)}`;
+    return {
+      id: incomingId,
+      commandType: "support",
+      displayType: "support",
+      commandLabel: `manual ${safeTargetCoord}`,
+      kindText: null,
+      target: cleanText(targetTitle) || safeTargetCoord,
+      targetCoord: safeTargetCoord,
+      targetVillageId:
+        cleanText(
+          getUrlParam(location.href, "i") ||
+            getUrlParam(location.href, "id") ||
+            getUrlParam(location.href, "village"),
+        ) || null,
+      origin: "manual",
+      originCoord: null,
+      originVillageId: null,
+      player:
+        cleanText(safe(() => window.game_data.player.name, null)) || "manual",
+      playerId: cleanText(safe(() => window.game_data.player.id, null)) || null,
+      distance: null,
+      arrivalText: formatArrivalTextFromEpochMs(safeEtaEpochMs),
+      arrivalMs: safeArrivalMs,
+      arrivalEpochMs: safeEtaEpochMs,
+      etaEpochMs: safeEtaEpochMs,
+      arrivalEpochSource: "info_village_manual",
+      timerText: formatCountdown(timerSeconds),
+      timerSeconds,
+      guessedUnit: null,
+      guessedUnitIcon: null,
+      detectedUnits: [],
+      unitIconsByKey: {},
+    };
+  };
+  const ensureInfoVillageManualInline = () => {
+    const existing = document.querySelector(
+      ".smm-msg-manual-inline[data-smm-manual='info_village']",
+    );
+    if (existing) return existing;
 
-          const targetCoord = getInfoVillageManualTargetCoord() || "?";
-          const root = document.querySelector("#content_value") || document.body;
-          const targetTitle =
-                cleanText(
-                    safe(
-                        () =>
-                        root.querySelector(
-                            "h2, h3, .box-item h2, .box-item h3, .village-name, #content_value h2, #content_value h3",
-                        ).textContent,
-                        null,
-                    ),
-                ) || targetCoord;
-          const manual = document.createElement("div");
-          manual.className = "smm-msg-manual-inline";
-          manual.setAttribute("data-smm-manual", "info_village");
-          manual.setAttribute("data-target-coord", targetCoord);
-          manual.setAttribute("data-target-title", targetTitle);
-          manual.innerHTML = `<span class="smm-msg-inline-hint">${escapeHtml(`? → ${targetCoord}`)}</span><span class="smm-msg-manual-label">Время прибытия:</span><input type="text" class="smm-msg-manual-datetime" placeholder="22.03. в 00:32:46:977 / сегодня 00:32:46:977 / 00:32:46:977" value=""><button type="button" class="smm-msg-manual-btn" data-action="slice">Срез</button><button type="button" class="smm-msg-manual-btn" data-action="intercept">Перехват/атака</button><button type="button" class="smm-msg-manual-btn smm-msg-hub-btn">В хаб</button><button type="button" class="smm-msg-manual-btn smm-msg-favorite-btn">В избранное</button><span class="smm-msg-manual-status">Введи время и выбери действие.</span>`;
+    const targetCoord = getInfoVillageManualTargetCoord() || "?";
+    const root = document.querySelector("#content_value") || document.body;
+    const targetTitle =
+      cleanText(
+        safe(
+          () =>
+            root.querySelector(
+              "h2, h3, .box-item h2, .box-item h3, .village-name, #content_value h2, #content_value h3",
+            ).textContent,
+          null,
+        ),
+      ) || targetCoord;
+    const manual = document.createElement("div");
+    manual.className = "smm-msg-manual-inline";
+    manual.setAttribute("data-smm-manual", "info_village");
+    manual.setAttribute("data-target-coord", targetCoord);
+    manual.setAttribute("data-target-title", targetTitle);
+    manual.innerHTML = `<span class="smm-msg-inline-hint">${escapeHtml(`? → ${targetCoord}`)}</span><span class="smm-msg-manual-label">Время прибытия:</span><input type="text" class="smm-msg-manual-datetime" placeholder="22.03. в 00:32:46:977 / сегодня 00:32:46:977 / 00:32:46:977" value=""><button type="button" class="smm-msg-manual-btn" data-action="slice">Срез</button><button type="button" class="smm-msg-manual-btn" data-action="intercept">Перехват/атака</button><button type="button" class="smm-msg-manual-btn smm-msg-hub-btn">В хаб</button><button type="button" class="smm-msg-manual-btn smm-msg-favorite-btn">В избранное</button><span class="smm-msg-manual-status">Введи время и выбери действие.</span>`;
 
-          const host =
-                document.querySelector("#commands_outgoings") ||
-                document.querySelector(
-                    ".commands-container[data-type='towards_village']",
-                ) ||
-                root;
-          if (!host) return null;
-          host.appendChild(manual);
-          return manual;
-      };
-      const clearMessageInlineActionButtons = () => {
-          document
-              .querySelectorAll(
-              ".smm-msg-inline-actions, .smm-msg-inline-panel, #smm-msg-inline-fallback, .smm-msg-manual-inline",
+    const host =
+      document.querySelector("#commands_outgoings") ||
+      document.querySelector(
+        ".commands-container[data-type='towards_village']",
+      ) ||
+      root;
+    if (!host) return null;
+    host.appendChild(manual);
+    return manual;
+  };
+  const clearMessageInlineActionButtons = () => {
+    document
+      .querySelectorAll(
+        ".smm-msg-inline-actions, .smm-msg-inline-panel, #smm-msg-inline-fallback, .smm-msg-manual-inline",
+      )
+      .forEach((node) => node.remove());
+  };
+  const renderMessageInlineActionButtons = (anchors) => {
+    ensureStyles();
+    clearMessageInlineActionButtons();
+    if (!isMessagePlanningScreen()) return;
+    const rawEntries = Array.isArray(anchors) ? anchors : [];
+    const infoVillageMode = isInfoVillagePlanningScreen();
+    const infoVillageCommandRows = infoVillageMode
+      ? Array.from(
+          document.querySelectorAll(
+            "#commands_outgoings table tr, .commands-container[data-type='towards_village'] table tr",
+          ),
+        ).filter((row) => {
+          const cells = Array.from(row.querySelectorAll("td"));
+          if (cells.length < 2) return false;
+          const arrivalText =
+            cleanText(safe(() => cells[1].textContent, null)) || "";
+          return /\b\d{1,2}:\d{2}:\d{2}\b/.test(arrivalText);
+        })
+      : [];
+    let entries = rawEntries.filter((entry) => {
+      if (!infoVillageMode) return true;
+      const host =
+        entry &&
+        entry.hostElement &&
+        entry.hostElement.nodeType === Node.ELEMENT_NODE
+          ? entry.hostElement
+          : null;
+      if (!host) return false;
+      const container = host.closest
+        ? host.closest(
+            "#commands_outgoings, .commands-container[data-type='towards_village']",
           )
-              .forEach((node) => node.remove());
-      };
-      const renderMessageInlineActionButtons = (anchors) => {
-          ensureStyles();
-          clearMessageInlineActionButtons();
-          if (!isMessagePlanningScreen()) return;
-          const rawEntries = Array.isArray(anchors) ? anchors : [];
-          const infoVillageMode = isInfoVillagePlanningScreen();
-          const infoVillageCommandRows = infoVillageMode
-          ? Array.from(
-              document.querySelectorAll(
-                  "#commands_outgoings table tr, .commands-container[data-type='towards_village'] table tr",
-              ),
-          ).filter((row) => {
-              const cells = Array.from(row.querySelectorAll("td"));
-              if (cells.length < 2) return false;
-              const arrivalText =
-                    cleanText(safe(() => cells[1].textContent, null)) || "";
-              return /\b\d{1,2}:\d{2}:\d{2}\b/.test(arrivalText);
-          })
-          : [];
-          let entries = rawEntries.filter((entry) => {
-              if (!infoVillageMode) return true;
-              const host =
-                    entry &&
-                    entry.hostElement &&
-                    entry.hostElement.nodeType === Node.ELEMENT_NODE
-              ? entry.hostElement
-              : null;
-              if (!host) return false;
-              const container = host.closest
-              ? host.closest(
-                  "#commands_outgoings, .commands-container[data-type='towards_village']",
-              )
-              : null;
-              if (!container) return false;
-              const row = host.closest ? host.closest("tr") : null;
-              if (!row) return false;
-              const hostCell = host.closest("td");
-              if (!hostCell || hostCell.closest("tr") !== row) return false;
-              const rowCells = Array.from(row.querySelectorAll("td"));
-              if (rowCells.length < 2) return false;
-              const hostCellIndex = rowCells.indexOf(hostCell);
-              if (hostCellIndex !== 1) return false;
-              return true;
-          });
-          if (infoVillageMode && !entries.length) {
-              const rows = infoVillageCommandRows;
-              const items = getIncomingItems()
-              .filter((item) =>
-                      /info_village/i.test(
-                  cleanText(item && item.arrivalEpochSource) || "",
-              ),
-                     )
-              .slice()
-              .sort((a, b) => {
-                  const av = Number(a && a.arrivalEpochMs);
-                  const bv = Number(b && b.arrivalEpochMs);
-                  if (Number.isFinite(av) && Number.isFinite(bv) && av !== bv)
-                      return av - bv;
-                  return String((a && a.id) || "").localeCompare(
-                      String((b && b.id) || ""),
-                  );
-              });
-              entries = rows
-                  .map((row, index) => {
-                  const cells = Array.from(row.querySelectorAll("td"));
-                  if (cells.length < 2) return null;
-                  const item = items[index] || null;
-                  const incomingId = cleanText(item && item.id);
-                  if (!incomingId) return null;
-                  return {
-                      incomingId,
-                      hostElement: cells[1],
-                      sourceNode: null,
-                      lineOffsetStart: null,
-                      lineOffsetEnd: null,
-                      timeToken: cleanText(item && item.arrivalText) || null,
-                      originCoord: cleanText(item && item.originCoord) || null,
-                      targetCoord: cleanText(item && item.targetCoord) || null,
-                      player: cleanText(item && item.player) || null,
-                      line: cleanText(item && item.commandLabel) || null,
-                  };
-              })
-                  .filter(Boolean);
-          }
-          if (!entries.length) {
-              if (infoVillageMode && !infoVillageCommandRows.length) {
-                  ensureInfoVillageManualInline();
-              }
-              return;
-          }
-          const unresolved = [];
-          const createInlineActionsNode = (entry, incomingId) => {
-              const incoming = getIncomingById(incomingId);
-              const incomingSigil = getIncomingSigilPercent(incoming);
-              const actions = document.createElement("span");
-              actions.className = "smm-msg-inline-actions";
-              if (Number.isFinite(incomingSigil)) {
-                  actions.setAttribute("data-sigil-percent", String(incomingSigil));
-              }
-              const hint = [
-                  entry.originCoord || "?",
-                  "→",
-                  entry.targetCoord || "?",
-              ].join(" ");
-              actions.innerHTML = `<span class="smm-msg-inline-hint">${escapeHtml(
-                  hint,
-              )}</span><button type="button" class="smm-msg-plan-btn" data-action="slice" data-incoming-id="${escapeHtml(
-                  incomingId,
-              )}">Срез</button><button type="button" class="smm-msg-plan-btn" data-action="intercept" data-incoming-id="${escapeHtml(
-                  incomingId,
-              )}">Перехват/атака</button><button type="button" class="smm-msg-plan-btn smm-msg-hub-btn" data-incoming-id="${escapeHtml(
-                  incomingId,
-              )}">В хаб</button><button type="button" class="smm-msg-plan-btn smm-msg-favorite-btn" data-incoming-id="${escapeHtml(
-                  incomingId,
-              )}" data-sigil-percent="${escapeHtml(
-                  Number.isFinite(incomingSigil) ? String(incomingSigil) : "",
-              )}">В избранное</button>`;
-              return actions;
+        : null;
+      if (!container) return false;
+      const row = host.closest ? host.closest("tr") : null;
+      if (!row) return false;
+      const hostCell = host.closest("td");
+      if (!hostCell || hostCell.closest("tr") !== row) return false;
+      const rowCells = Array.from(row.querySelectorAll("td"));
+      if (rowCells.length < 2) return false;
+      const hostCellIndex = rowCells.indexOf(hostCell);
+      if (hostCellIndex !== 1) return false;
+      return true;
+    });
+    if (infoVillageMode && !entries.length) {
+      const rows = infoVillageCommandRows;
+      const items = getIncomingItems()
+        .filter((item) =>
+          /info_village/i.test(
+            cleanText(item && item.arrivalEpochSource) || "",
+          ),
+        )
+        .slice()
+        .sort((a, b) => {
+          const av = Number(a && a.arrivalEpochMs);
+          const bv = Number(b && b.arrivalEpochMs);
+          if (Number.isFinite(av) && Number.isFinite(bv) && av !== bv)
+            return av - bv;
+          return String((a && a.id) || "").localeCompare(
+            String((b && b.id) || ""),
+          );
+        });
+      entries = rows
+        .map((row, index) => {
+          const cells = Array.from(row.querySelectorAll("td"));
+          if (cells.length < 2) return null;
+          const item = items[index] || null;
+          const incomingId = cleanText(item && item.id);
+          if (!incomingId) return null;
+          return {
+            incomingId,
+            hostElement: cells[1],
+            sourceNode: null,
+            lineOffsetStart: null,
+            lineOffsetEnd: null,
+            timeToken: cleanText(item && item.arrivalText) || null,
+            originCoord: cleanText(item && item.originCoord) || null,
+            targetCoord: cleanText(item && item.targetCoord) || null,
+            player: cleanText(item && item.player) || null,
+            line: cleanText(item && item.commandLabel) || null,
           };
+        })
+        .filter(Boolean);
+    }
+    if (!entries.length) {
+      if (infoVillageMode && !infoVillageCommandRows.length) {
+        ensureInfoVillageManualInline();
+      }
+      return;
+    }
+    const unresolved = [];
+    const createInlineActionsNode = (entry, incomingId) => {
+      const incoming = getIncomingById(incomingId);
+      const incomingSigil = getIncomingSigilPercent(incoming);
+      const actions = document.createElement("span");
+      actions.className = "smm-msg-inline-actions";
+      if (Number.isFinite(incomingSigil)) {
+        actions.setAttribute("data-sigil-percent", String(incomingSigil));
+      }
+      const hint = [
+        entry.originCoord || "?",
+        "→",
+        entry.targetCoord || "?",
+      ].join(" ");
+      actions.innerHTML = `<span class="smm-msg-inline-hint">${escapeHtml(
+        hint,
+      )}</span><button type="button" class="smm-msg-plan-btn" data-action="slice" data-incoming-id="${escapeHtml(
+        incomingId,
+      )}">Срез</button><button type="button" class="smm-msg-plan-btn" data-action="intercept" data-incoming-id="${escapeHtml(
+        incomingId,
+      )}">Перехват/атака</button><button type="button" class="smm-msg-plan-btn smm-msg-hub-btn" data-incoming-id="${escapeHtml(
+        incomingId,
+      )}">В хаб</button><button type="button" class="smm-msg-plan-btn smm-msg-favorite-btn" data-incoming-id="${escapeHtml(
+        incomingId,
+      )}" data-sigil-percent="${escapeHtml(
+        Number.isFinite(incomingSigil) ? String(incomingSigil) : "",
+      )}">В избранное</button>`;
+      return actions;
+    };
 
-          const bySourceNode = new Map();
-          entries.forEach((entry) => {
-              const sourceNode =
-                    entry &&
-                    entry.sourceNode &&
-                    entry.sourceNode.isConnected &&
-                    entry.sourceNode.nodeType === Node.TEXT_NODE
-              ? entry.sourceNode
-              : null;
-              if (!sourceNode) return;
-              if (!bySourceNode.has(sourceNode)) bySourceNode.set(sourceNode, []);
-              bySourceNode.get(sourceNode).push(entry);
-          });
+    const bySourceNode = new Map();
+    entries.forEach((entry) => {
+      const sourceNode =
+        entry &&
+        entry.sourceNode &&
+        entry.sourceNode.isConnected &&
+        entry.sourceNode.nodeType === Node.TEXT_NODE
+          ? entry.sourceNode
+          : null;
+      if (!sourceNode) return;
+      if (!bySourceNode.has(sourceNode)) bySourceNode.set(sourceNode, []);
+      bySourceNode.get(sourceNode).push(entry);
+    });
 
-          const insertedEntries = new Set();
-          bySourceNode.forEach((nodeEntries, sourceNode) => {
-              const sorted = (Array.isArray(nodeEntries) ? nodeEntries : [])
-              .slice()
-              .sort((a, b) => {
-                  const av = Number(a && a.lineOffsetStart);
-                  const bv = Number(b && b.lineOffsetStart);
-                  if (Number.isFinite(av) && Number.isFinite(bv) && av !== bv)
-                      return av - bv;
-                  return 0;
-              });
-              let tailNode = sourceNode;
-              let consumed = 0;
-              sorted.forEach((entry) => {
-                  const incomingId = cleanText(entry && entry.incomingId);
-                  const start = Number(entry && entry.lineOffsetStart);
-                  const end = Number(entry && entry.lineOffsetEnd);
-                  if (!incomingId) return;
-                  if (
-                      !tailNode ||
-                      !tailNode.parentNode ||
-                      tailNode.nodeType !== Node.TEXT_NODE
-                  ) {
-                      unresolved.push(entry);
-                      return;
-                  }
-                  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) {
-                      unresolved.push(entry);
-                      return;
-                  }
-                  const relativeStart = start - consumed;
-                  const relativeEnd = end - consumed;
-                  const textLength = String(tailNode.nodeValue || "").length;
-                  if (
-                      !Number.isFinite(relativeStart) ||
-                      !Number.isFinite(relativeEnd) ||
-                      relativeStart < 0 ||
-                      relativeEnd < relativeStart ||
-                      relativeEnd > textLength
-                  ) {
-                      unresolved.push(entry);
-                      return;
-                  }
-                  try {
-                      const afterLineNode = tailNode.splitText(relativeEnd);
-                      const lineNode = tailNode.splitText(relativeStart);
-                      const actions = createInlineActionsNode(entry, incomingId);
-                      afterLineNode.parentNode.insertBefore(actions, afterLineNode);
-                      insertedEntries.add(entry);
-                      tailNode = afterLineNode;
-                      consumed = end;
-                  } catch (error) {
-                      unresolved.push(entry);
-                  }
-              });
-          });
+    const insertedEntries = new Set();
+    bySourceNode.forEach((nodeEntries, sourceNode) => {
+      const sorted = (Array.isArray(nodeEntries) ? nodeEntries : [])
+        .slice()
+        .sort((a, b) => {
+          const av = Number(a && a.lineOffsetStart);
+          const bv = Number(b && b.lineOffsetStart);
+          if (Number.isFinite(av) && Number.isFinite(bv) && av !== bv)
+            return av - bv;
+          return 0;
+        });
+      let tailNode = sourceNode;
+      let consumed = 0;
+      sorted.forEach((entry) => {
+        const incomingId = cleanText(entry && entry.incomingId);
+        const start = Number(entry && entry.lineOffsetStart);
+        const end = Number(entry && entry.lineOffsetEnd);
+        if (!incomingId) return;
+        if (
+          !tailNode ||
+          !tailNode.parentNode ||
+          tailNode.nodeType !== Node.TEXT_NODE
+        ) {
+          unresolved.push(entry);
+          return;
+        }
+        if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) {
+          unresolved.push(entry);
+          return;
+        }
+        const relativeStart = start - consumed;
+        const relativeEnd = end - consumed;
+        const textLength = String(tailNode.nodeValue || "").length;
+        if (
+          !Number.isFinite(relativeStart) ||
+          !Number.isFinite(relativeEnd) ||
+          relativeStart < 0 ||
+          relativeEnd < relativeStart ||
+          relativeEnd > textLength
+        ) {
+          unresolved.push(entry);
+          return;
+        }
+        try {
+          const afterLineNode = tailNode.splitText(relativeEnd);
+          const lineNode = tailNode.splitText(relativeStart);
+          const actions = createInlineActionsNode(entry, incomingId);
+          afterLineNode.parentNode.insertBefore(actions, afterLineNode);
+          insertedEntries.add(entry);
+          tailNode = afterLineNode;
+          consumed = end;
+        } catch (error) {
+          unresolved.push(entry);
+        }
+      });
+    });
 
-          entries.forEach((entry) => {
-              if (insertedEntries.has(entry)) return;
-              const host =
-                    entry && entry.hostElement && entry.hostElement.isConnected
-              ? entry.hostElement
-              : null;
-              const incomingId = cleanText(entry && entry.incomingId);
-              if (!incomingId) return;
-              let inserted = false;
-              if (host) {
-                  const actions = createInlineActionsNode(entry, incomingId);
-                  host.appendChild(actions);
-                  inserted = true;
-              }
-              if (!inserted) {
-                  unresolved.push(entry);
-              }
-          });
+    entries.forEach((entry) => {
+      if (insertedEntries.has(entry)) return;
+      const host =
+        entry && entry.hostElement && entry.hostElement.isConnected
+          ? entry.hostElement
+          : null;
+      const incomingId = cleanText(entry && entry.incomingId);
+      if (!incomingId) return;
+      let inserted = false;
+      if (host) {
+        const actions = createInlineActionsNode(entry, incomingId);
+        host.appendChild(actions);
+        inserted = true;
+      }
+      if (!inserted) {
+        unresolved.push(entry);
+      }
+    });
 
-          if (!unresolved.length || infoVillageMode) return;
-          const root = document.querySelector("#content_value") || document.body;
-          if (!root) return;
-          const fallback = document.createElement("div");
-          fallback.id = "smm-msg-inline-fallback";
-          const rows = unresolved
-          .map((entry) => {
-              const incomingId = cleanText(entry && entry.incomingId);
-              if (!incomingId) return "";
-              const incoming = getIncomingById(incomingId);
-              const incomingSigil = getIncomingSigilPercent(incoming);
-              const label = `${entry.originCoord || "?"} → ${entry.targetCoord || "?"} · ${
+    if (!unresolved.length || infoVillageMode) return;
+    const root = document.querySelector("#content_value") || document.body;
+    if (!root) return;
+    const fallback = document.createElement("div");
+    fallback.id = "smm-msg-inline-fallback";
+    const rows = unresolved
+      .map((entry) => {
+        const incomingId = cleanText(entry && entry.incomingId);
+        if (!incomingId) return "";
+        const incoming = getIncomingById(incomingId);
+        const incomingSigil = getIncomingSigilPercent(incoming);
+        const label = `${entry.originCoord || "?"} → ${entry.targetCoord || "?"} · ${
           entry.timeToken || "ETA"
         }`;
-          return `<div class="smm-msg-inline-row"><span class="smm-msg-inline-label">${escapeHtml(
-              label,
-          )}</span><button type="button" class="smm-msg-plan-btn" data-action="slice" data-incoming-id="${escapeHtml(
-              incomingId,
-          )}">Срез</button><button type="button" class="smm-msg-plan-btn" data-action="intercept" data-incoming-id="${escapeHtml(
-              incomingId,
-          )}">Перехват/атака</button><button type="button" class="smm-msg-plan-btn smm-msg-hub-btn" data-incoming-id="${escapeHtml(
-              incomingId,
-          )}">В хаб</button><button type="button" class="smm-msg-plan-btn smm-msg-favorite-btn" data-incoming-id="${escapeHtml(
-              incomingId,
-          )}" data-sigil-percent="${escapeHtml(
-              Number.isFinite(incomingSigil) ? String(incomingSigil) : "",
-          )}">В избранное</button></div>`;
+        return `<div class="smm-msg-inline-row"><span class="smm-msg-inline-label">${escapeHtml(
+          label,
+        )}</span><button type="button" class="smm-msg-plan-btn" data-action="slice" data-incoming-id="${escapeHtml(
+          incomingId,
+        )}">Срез</button><button type="button" class="smm-msg-plan-btn" data-action="intercept" data-incoming-id="${escapeHtml(
+          incomingId,
+        )}">Перехват/атака</button><button type="button" class="smm-msg-plan-btn smm-msg-hub-btn" data-incoming-id="${escapeHtml(
+          incomingId,
+        )}">В хаб</button><button type="button" class="smm-msg-plan-btn smm-msg-favorite-btn" data-incoming-id="${escapeHtml(
+          incomingId,
+        )}" data-sigil-percent="${escapeHtml(
+          Number.isFinite(incomingSigil) ? String(incomingSigil) : "",
+        )}">В избранное</button></div>`;
       })
-    .filter(Boolean)
-    .join("");
-      fallback.innerHTML = rows;
-      if (rows) {
-          root.insertBefore(fallback, root.firstChild);
-      }
+      .filter(Boolean)
+      .join("");
+    fallback.innerHTML = rows;
+    if (rows) {
+      root.insertBefore(fallback, root.firstChild);
+    }
   };
-      const bootstrapMessageInlinePlanning = () => {
-          if (!isMessagePlanningScreen()) {
-              state.messageMode = false;
-              clearMessageInlineActionButtons();
-              return;
-          }
-          state.messageMode = true;
-          const payload = parseMessagePlanningPayload(document);
-          const fallbackSpeedModel =
-                state.speedModel ||
-                buildSpeedModel({
-                    worldSpeed: null,
-                    unitSpeed: null,
-                    unitBaseMinutes: UNIT_BASE_MINUTES_FALLBACK,
-                    source: "message_inline_fallback",
-                    warning: null,
-                });
-          state.speedModel = fallbackSpeedModel;
-          if (
-              payload &&
-              payload.dump &&
-              Array.isArray(payload.dump.items) &&
-              payload.dump.items.length
-          ) {
-              state.incomings = enrichIncomingsWithSpeed(
-                  payload.dump,
-                  fallbackSpeedModel,
-              );
-          } else {
-              state.incomings = {
-                  version: 1,
-                  fetchedAt: new Date(getServerNowMs()).toISOString(),
-                  sourceUrl: location.href,
-                  count: 0,
-                  items: [],
-              };
-          }
-          if (isInfoVillagePlanningScreen()) {
-              const infoVillageTargetCoord =
-                    cleanText(payload && payload.dump && payload.dump.targetCoord) ||
-                    cleanText(
-                        extractInfoVillageTargetCoord(
-                            document.querySelector("#content_value") || document.body,
-                        ),
-                    ) ||
-                    null;
-              state.infoVillageTargetCoord = infoVillageTargetCoord;
-          } else {
-              state.infoVillageTargetCoord = null;
-          }
-          const messageSigilPercent = detectActiveSigilPercent();
-          if (Number.isFinite(messageSigilPercent)) {
-              state.detectedSigilPercent = normalizeSigilPercent(
-                  Math.max(
-                      0,
-                      Number(state.detectedSigilPercent) || 0,
-                      messageSigilPercent,
-                  ),
-              );
-          }
-          renderMessageInlineActionButtons(
-              payload && Array.isArray(payload.anchors) ? payload.anchors : [],
-          );
-          runForumAutoFavoriteImport({
-              payload,
-              phase: "bootstrap",
-              notifyOnAdd: true,
-          });
-          scheduleForumAutoFavoriteImportRetries();
-
-          const ensureInlineButtons = () => {
-              if (!isMessagePlanningScreen()) return;
-              const hasButtons = Boolean(
-                  document.querySelector(
-                      ".smm-msg-inline-actions, #smm-msg-inline-fallback, .smm-msg-manual-inline",
-                  ),
-              );
-              if (hasButtons) return;
-              const retryPayload = parseMessagePlanningPayload(document);
-              if (
-                  retryPayload &&
-                  retryPayload.dump &&
-                  Array.isArray(retryPayload.dump.items) &&
-                  retryPayload.dump.items.length
-              ) {
-                  state.incomings = enrichIncomingsWithSpeed(
-                      retryPayload.dump,
-                      fallbackSpeedModel,
-                  );
-              }
-              renderMessageInlineActionButtons(
-                  retryPayload && Array.isArray(retryPayload.anchors)
-                  ? retryPayload.anchors
-                  : [],
-              );
-          };
-
-          [220, 650, 1300, 2200].forEach((delayMs) => {
-              setTimeout(ensureInlineButtons, delayMs);
-          });
-          if (
-              isInfoVillagePlanningScreen() &&
-              typeof MutationObserver !== "undefined"
-          ) {
-              const observeRoot =
-                    document.querySelector("#commands_outgoings") ||
-                    document.querySelector("#content_value") ||
-                    document.body;
-              if (observeRoot) {
-                  const observer = new MutationObserver(() => {
-                      const hasButtons = Boolean(
-                          document.querySelector(
-                              ".smm-msg-inline-actions, #smm-msg-inline-fallback, .smm-msg-manual-inline",
-                          ),
-                      );
-                      if (hasButtons) {
-                          observer.disconnect();
-                          return;
-                      }
-                      ensureInlineButtons();
-                      if (
-                          document.querySelector(
-                              ".smm-msg-inline-actions, #smm-msg-inline-fallback, .smm-msg-manual-inline",
-                          )
-                      ) {
-                          observer.disconnect();
-                      }
-                  });
-                  observer.observe(observeRoot, { childList: true, subtree: true });
-                  setTimeout(() => observer.disconnect(), 12000);
-              }
-          }
-      };
-      const ensureMessageStorageLoaded = () => {
-          if (state.messageStorageLoaded) return;
-          loadUiSettings();
-          initVillageGroupState();
-          state.planActions = loadPlanActions();
-          loadCalcDisabledUnits();
-          loadHiddenVillageGroups();
-          loadArchivedManeuvers();
-          loadScheduledCommands();
-          if (!Array.isArray(state.hubEntries)) {
-              state.hubEntries = [];
-          }
-          state.messageStorageLoaded = true;
-      };
-      const buildTroopsModelFromOverviewUnitsDump = (dump, warning = null) => ({
-          version: 1,
-          fetchedAt:
-          cleanText(dump && dump.fetchedAt) ||
-          new Date(getServerNowMs()).toISOString(),
-          sourceUrl: cleanText(dump && dump.sourceUrl) || null,
-          count: Math.max(
-              0,
-              toInt(
-                  dump &&
-                  (dump.villagesCount ||
-                   (Array.isArray(dump && dump.villages) ? dump.villages.length : 0)),
-              ) || 0,
-          ),
-          units: Array.isArray(dump && dump.units) ? dump.units : [],
-          villages: Array.isArray(dump && dump.villages) ? dump.villages : [],
-          warning: cleanText(warning),
+  const bootstrapMessageInlinePlanning = () => {
+    if (!isMessagePlanningScreen()) {
+      state.messageMode = false;
+      clearMessageInlineActionButtons();
+      return;
+    }
+    state.messageMode = true;
+    const payload = parseMessagePlanningPayload(document);
+    const fallbackSpeedModel =
+      state.speedModel ||
+      buildSpeedModel({
+        worldSpeed: null,
+        unitSpeed: null,
+        unitBaseMinutes: UNIT_BASE_MINUTES_FALLBACK,
+        source: "message_inline_fallback",
+        warning: null,
       });
-      const reloadTroopsForSelectedVillageGroup = async () => {
-          const selectedGroupId = getSelectedVillageGroupId();
-          const selectedGroupLabel = getSelectedVillageGroupLabel();
-          const [overviewUnitsDump, overviewUnitsDefenseDump] = await Promise.all([
-              fetchOverviewUnitsDump("own_home", selectedGroupId),
-              fetchOverviewUnitsDump("all", selectedGroupId),
-          ]);
+    state.speedModel = fallbackSpeedModel;
+    if (
+      payload &&
+      payload.dump &&
+      Array.isArray(payload.dump.items) &&
+      payload.dump.items.length
+    ) {
+      state.incomings = enrichIncomingsWithSpeed(
+        payload.dump,
+        fallbackSpeedModel,
+      );
+    } else {
+      state.incomings = {
+        version: 1,
+        fetchedAt: new Date(getServerNowMs()).toISOString(),
+        sourceUrl: location.href,
+        count: 0,
+        items: [],
+      };
+    }
+    if (isInfoVillagePlanningScreen()) {
+      const infoVillageTargetCoord =
+        cleanText(payload && payload.dump && payload.dump.targetCoord) ||
+        cleanText(
+          extractInfoVillageTargetCoord(
+            document.querySelector("#content_value") || document.body,
+          ),
+        ) ||
+        null;
+      state.infoVillageTargetCoord = infoVillageTargetCoord;
+    } else {
+      state.infoVillageTargetCoord = null;
+    }
+    const messageSigilPercent = detectActiveSigilPercent();
+    if (Number.isFinite(messageSigilPercent)) {
+      state.detectedSigilPercent = normalizeSigilPercent(
+        Math.max(
+          0,
+          Number(state.detectedSigilPercent) || 0,
+          messageSigilPercent,
+        ),
+      );
+    }
+    renderMessageInlineActionButtons(
+      payload && Array.isArray(payload.anchors) ? payload.anchors : [],
+    );
+    runForumAutoFavoriteImport({
+      payload,
+      phase: "bootstrap",
+      notifyOnAdd: true,
+    });
+    scheduleForumAutoFavoriteImportRetries();
 
+    const ensureInlineButtons = () => {
+      if (!isMessagePlanningScreen()) return;
+      const hasButtons = Boolean(
+        document.querySelector(
+          ".smm-msg-inline-actions, #smm-msg-inline-fallback, .smm-msg-manual-inline",
+        ),
+      );
+      if (hasButtons) return;
+      const retryPayload = parseMessagePlanningPayload(document);
+      if (
+        retryPayload &&
+        retryPayload.dump &&
+        Array.isArray(retryPayload.dump.items) &&
+        retryPayload.dump.items.length
+      ) {
+        state.incomings = enrichIncomingsWithSpeed(
+          retryPayload.dump,
+          fallbackSpeedModel,
+        );
+      }
+      renderMessageInlineActionButtons(
+        retryPayload && Array.isArray(retryPayload.anchors)
+          ? retryPayload.anchors
+          : [],
+      );
+    };
+
+    [220, 650, 1300, 2200].forEach((delayMs) => {
+      setTimeout(ensureInlineButtons, delayMs);
+    });
+    if (
+      isInfoVillagePlanningScreen() &&
+      typeof MutationObserver !== "undefined"
+    ) {
+      const observeRoot =
+        document.querySelector("#commands_outgoings") ||
+        document.querySelector("#content_value") ||
+        document.body;
+      if (observeRoot) {
+        const observer = new MutationObserver(() => {
+          const hasButtons = Boolean(
+            document.querySelector(
+              ".smm-msg-inline-actions, #smm-msg-inline-fallback, .smm-msg-manual-inline",
+            ),
+          );
+          if (hasButtons) {
+            observer.disconnect();
+            return;
+          }
+          ensureInlineButtons();
+          if (
+            document.querySelector(
+              ".smm-msg-inline-actions, #smm-msg-inline-fallback, .smm-msg-manual-inline",
+            )
+          ) {
+            observer.disconnect();
+          }
+        });
+        observer.observe(observeRoot, { childList: true, subtree: true });
+        setTimeout(() => observer.disconnect(), 12000);
+      }
+    }
+  };
+  const ensureMessageStorageLoaded = () => {
+    if (state.messageStorageLoaded) return;
+    loadUiSettings();
+    initVillageGroupState();
+    state.planActions = loadPlanActions();
+    loadCalcDisabledUnits();
+    loadHiddenVillageGroups();
+    loadArchivedManeuvers();
+    loadScheduledCommands();
+    if (!Array.isArray(state.hubEntries)) {
+      state.hubEntries = [];
+    }
+    state.messageStorageLoaded = true;
+  };
+  const buildTroopsModelFromOverviewUnitsDump = (dump, warning = null) => ({
+    version: 1,
+    fetchedAt:
+      cleanText(dump && dump.fetchedAt) ||
+      new Date(getServerNowMs()).toISOString(),
+    sourceUrl: cleanText(dump && dump.sourceUrl) || null,
+    count: Math.max(
+      0,
+      toInt(
+        dump &&
+          (dump.villagesCount ||
+            (Array.isArray(dump && dump.villages) ? dump.villages.length : 0)),
+      ) || 0,
+    ),
+    units: Array.isArray(dump && dump.units) ? dump.units : [],
+    villages: Array.isArray(dump && dump.villages) ? dump.villages : [],
+    warning: cleanText(warning),
+  });
+  const reloadTroopsForSelectedVillageGroup = async () => {
+    const selectedGroupId = getSelectedVillageGroupId();
+    const selectedGroupLabel = getSelectedVillageGroupLabel();
+    const [overviewUnitsDump, overviewUnitsDefenseDump] = await Promise.all([
+      fetchOverviewUnitsDump("own_home", selectedGroupId),
+      fetchOverviewUnitsDump("all", selectedGroupId),
+    ]);
+
+    state.overviewUnitsDump = overviewUnitsDump;
+    state.troops = buildTroopsModelFromOverviewUnitsDump(
+      overviewUnitsDump,
+      null,
+    );
+    saveJson(STORAGE_KEYS.overviewUnits, overviewUnitsDump);
+    saveJson(STORAGE_KEYS.troops, state.troops);
+
+    state.overviewUnitsDefenseDump = overviewUnitsDefenseDump;
+    state.troopsDefense = buildTroopsModelFromOverviewUnitsDump(
+      overviewUnitsDefenseDump,
+      null,
+    );
+    saveJson(STORAGE_KEYS.overviewUnitsDefense, overviewUnitsDefenseDump);
+    saveJson(STORAGE_KEYS.troopsDefense, state.troopsDefense);
+
+    state.snapshot = buildSnapshot({
+      speedModel: state.speedModel,
+      incomings: state.incomings,
+      troops: state.troops,
+      overviewCommands: state.overviewCommandsDump,
+      detectedSigilPercent: state.detectedSigilPercent,
+      sigilSource:
+        cleanText(state.snapshot && state.snapshot.sigilSource) ||
+        "group_select",
+      errors: Array.isArray(state.errors) ? state.errors.slice() : [],
+    });
+    saveJson(STORAGE_KEYS.snapshot, state.snapshot);
+
+    return {
+      groupId: selectedGroupId,
+      groupLabel: selectedGroupLabel,
+      villagesCount:
+        state.troops && Number.isFinite(state.troops.count)
+          ? state.troops.count
+          : 0,
+    };
+  };
+  const ensureMessageRuntimeDataLoaded = async ({ cacheOnly = false } = {}) => {
+    ensureMessageStorageLoaded();
+    if (!state.speedModel || !state.speedModel.effectiveMinutesPerField) {
+      try {
+        state.speedModel = await loadSpeedModel();
+      } catch (error) {
+        state.speedModel = buildSpeedModel({
+          worldSpeed: null,
+          unitSpeed: null,
+          unitBaseMinutes: UNIT_BASE_MINUTES_FALLBACK,
+          source: "message_runtime_fallback",
+          warning: "Speed model failed, fallback used",
+          error: cleanText(error && error.message),
+        });
+      }
+    }
+
+    const hasTroops =
+      state.troops &&
+      Array.isArray(state.troops.villages) &&
+      state.troops.villages.length > 0;
+    if (!hasTroops) {
+      const cachedOverviewUnits = readJson(STORAGE_KEYS.overviewUnits);
+      const cachedTroops = readJson(STORAGE_KEYS.troops);
+      if (
+        cachedOverviewUnits &&
+        Array.isArray(cachedOverviewUnits.villages) &&
+        cachedOverviewUnits.villages.length
+      ) {
+        state.overviewUnitsDump = cachedOverviewUnits;
+        state.troops = buildTroopsModelFromOverviewUnitsDump(
+          cachedOverviewUnits,
+          "cache eager load",
+        );
+      } else if (
+        cachedTroops &&
+        Array.isArray(cachedTroops.villages) &&
+        cachedTroops.villages.length
+      ) {
+        state.troops = cachedTroops;
+      } else if (!cacheOnly) {
+        try {
+          const overviewUnitsDump = await fetchOverviewUnitsDump();
           state.overviewUnitsDump = overviewUnitsDump;
           state.troops = buildTroopsModelFromOverviewUnitsDump(
-              overviewUnitsDump,
-              null,
+            overviewUnitsDump,
+            null,
           );
           saveJson(STORAGE_KEYS.overviewUnits, overviewUnitsDump);
           saveJson(STORAGE_KEYS.troops, state.troops);
+        } catch (error) {
+          const errorText = cleanText(error && error.message) || "unknown";
+          state.troops = {
+            version: 1,
+            fetchedAt: new Date(getServerNowMs()).toISOString(),
+            sourceUrl: null,
+            count: 0,
+            units: [],
+            villages: [],
+            warning: errorText,
+          };
+        }
+      } else {
+        state.troops = {
+          version: 1,
+          fetchedAt: new Date(getServerNowMs()).toISOString(),
+          sourceUrl: null,
+          count: 0,
+          units: [],
+          villages: [],
+          warning: "cache_only_no_troops",
+        };
+      }
+    }
 
+    const hasDefenseTroops =
+      state.troopsDefense &&
+      Array.isArray(state.troopsDefense.villages) &&
+      state.troopsDefense.villages.length > 0;
+    if (!hasDefenseTroops) {
+      const cachedOverviewUnitsDefense = readJson(
+        STORAGE_KEYS.overviewUnitsDefense,
+      );
+      const cachedTroopsDefense = readJson(STORAGE_KEYS.troopsDefense);
+      if (
+        cachedOverviewUnitsDefense &&
+        Array.isArray(cachedOverviewUnitsDefense.villages) &&
+        cachedOverviewUnitsDefense.villages.length
+      ) {
+        state.overviewUnitsDefenseDump = cachedOverviewUnitsDefense;
+        state.troopsDefense = buildTroopsModelFromOverviewUnitsDump(
+          cachedOverviewUnitsDefense,
+          "cache eager load",
+        );
+      } else if (
+        cachedTroopsDefense &&
+        Array.isArray(cachedTroopsDefense.villages) &&
+        cachedTroopsDefense.villages.length
+      ) {
+        state.troopsDefense = cachedTroopsDefense;
+      } else if (!cacheOnly) {
+        try {
+          const overviewUnitsDefenseDump = await fetchOverviewUnitsDump("all");
           state.overviewUnitsDefenseDump = overviewUnitsDefenseDump;
           state.troopsDefense = buildTroopsModelFromOverviewUnitsDump(
-              overviewUnitsDefenseDump,
-              null,
+            overviewUnitsDefenseDump,
+            null,
           );
           saveJson(STORAGE_KEYS.overviewUnitsDefense, overviewUnitsDefenseDump);
           saveJson(STORAGE_KEYS.troopsDefense, state.troopsDefense);
+        } catch (error) {
+          state.troopsDefense = state.troops;
+        }
+      } else {
+        state.troopsDefense = state.troops;
+      }
+    }
 
-          state.snapshot = buildSnapshot({
-              speedModel: state.speedModel,
-              incomings: state.incomings,
-              troops: state.troops,
-              overviewCommands: state.overviewCommandsDump,
-              detectedSigilPercent: state.detectedSigilPercent,
-              sigilSource:
-              cleanText(state.snapshot && state.snapshot.sigilSource) ||
-              "group_select",
-              errors: Array.isArray(state.errors) ? state.errors.slice() : [],
-          });
-          saveJson(STORAGE_KEYS.snapshot, state.snapshot);
-
-          return {
-              groupId: selectedGroupId,
-              groupLabel: selectedGroupLabel,
-              villagesCount:
-              state.troops && Number.isFinite(state.troops.count)
-              ? state.troops.count
-              : 0,
-          };
-      };
-      const ensureMessageRuntimeDataLoaded = async ({ cacheOnly = false } = {}) => {
-          ensureMessageStorageLoaded();
-          if (!state.speedModel || !state.speedModel.effectiveMinutesPerField) {
-              try {
-                  state.speedModel = await loadSpeedModel();
-              } catch (error) {
-                  state.speedModel = buildSpeedModel({
-                      worldSpeed: null,
-                      unitSpeed: null,
-                      unitBaseMinutes: UNIT_BASE_MINUTES_FALLBACK,
-                      source: "message_runtime_fallback",
-                      warning: "Speed model failed, fallback used",
-                      error: cleanText(error && error.message),
-                  });
-              }
-          }
-
-          const hasTroops =
-                state.troops &&
-                Array.isArray(state.troops.villages) &&
-                state.troops.villages.length > 0;
-          if (!hasTroops) {
-              const cachedOverviewUnits = readJson(STORAGE_KEYS.overviewUnits);
-              const cachedTroops = readJson(STORAGE_KEYS.troops);
-              if (
-                  cachedOverviewUnits &&
-                  Array.isArray(cachedOverviewUnits.villages) &&
-                  cachedOverviewUnits.villages.length
-              ) {
-                  state.overviewUnitsDump = cachedOverviewUnits;
-                  state.troops = buildTroopsModelFromOverviewUnitsDump(
-                      cachedOverviewUnits,
-                      "cache eager load",
-                  );
-              } else if (
-                  cachedTroops &&
-                  Array.isArray(cachedTroops.villages) &&
-                  cachedTroops.villages.length
-              ) {
-                  state.troops = cachedTroops;
-              } else if (!cacheOnly) {
-                  try {
-                      const overviewUnitsDump = await fetchOverviewUnitsDump();
-                      state.overviewUnitsDump = overviewUnitsDump;
-                      state.troops = buildTroopsModelFromOverviewUnitsDump(
-                          overviewUnitsDump,
-                          null,
-                      );
-                      saveJson(STORAGE_KEYS.overviewUnits, overviewUnitsDump);
-                      saveJson(STORAGE_KEYS.troops, state.troops);
-                  } catch (error) {
-                      const errorText = cleanText(error && error.message) || "unknown";
-                      state.troops = {
-                          version: 1,
-                          fetchedAt: new Date(getServerNowMs()).toISOString(),
-                          sourceUrl: null,
-                          count: 0,
-                          units: [],
-                          villages: [],
-                          warning: errorText,
-                      };
-                  }
-              } else {
-                  state.troops = {
-                      version: 1,
-                      fetchedAt: new Date(getServerNowMs()).toISOString(),
-                      sourceUrl: null,
-                      count: 0,
-                      units: [],
-                      villages: [],
-                      warning: "cache_only_no_troops",
-                  };
-              }
-          }
-
-          const hasDefenseTroops =
-                state.troopsDefense &&
-                Array.isArray(state.troopsDefense.villages) &&
-                state.troopsDefense.villages.length > 0;
-          if (!hasDefenseTroops) {
-              const cachedOverviewUnitsDefense = readJson(
-                  STORAGE_KEYS.overviewUnitsDefense,
-              );
-              const cachedTroopsDefense = readJson(STORAGE_KEYS.troopsDefense);
-              if (
-                  cachedOverviewUnitsDefense &&
-                  Array.isArray(cachedOverviewUnitsDefense.villages) &&
-                  cachedOverviewUnitsDefense.villages.length
-              ) {
-                  state.overviewUnitsDefenseDump = cachedOverviewUnitsDefense;
-                  state.troopsDefense = buildTroopsModelFromOverviewUnitsDump(
-                      cachedOverviewUnitsDefense,
-                      "cache eager load",
-                  );
-              } else if (
-                  cachedTroopsDefense &&
-                  Array.isArray(cachedTroopsDefense.villages) &&
-                  cachedTroopsDefense.villages.length
-              ) {
-                  state.troopsDefense = cachedTroopsDefense;
-              } else if (!cacheOnly) {
-                  try {
-                      const overviewUnitsDefenseDump = await fetchOverviewUnitsDump("all");
-                      state.overviewUnitsDefenseDump = overviewUnitsDefenseDump;
-                      state.troopsDefense = buildTroopsModelFromOverviewUnitsDump(
-                          overviewUnitsDefenseDump,
-                          null,
-                      );
-                      saveJson(STORAGE_KEYS.overviewUnitsDefense, overviewUnitsDefenseDump);
-                      saveJson(STORAGE_KEYS.troopsDefense, state.troopsDefense);
-                  } catch (error) {
-                      state.troopsDefense = state.troops;
-                  }
-              } else {
-                  state.troopsDefense = state.troops;
-              }
-          }
-
-          return Boolean(
-              state.speedModel &&
-              state.speedModel.effectiveMinutesPerField &&
-              state.troops &&
-              Array.isArray(state.troops.villages) &&
-              state.troops.villages.length,
-          );
-      };
-      const getIncomingById = (incomingIdRaw) => {
-          const incomingId = cleanText(incomingIdRaw);
-          if (!incomingId) return null;
-          const favoriteItems = getFavoriteIncomingItems();
-          if (String(incomingId).startsWith("fav_")) {
-              const favoriteMatch = favoriteItems.find(
-                  (item) => String(item && item.id) === String(incomingId),
-              );
-              if (favoriteMatch) return favoriteMatch;
-          }
-          const ownItems = getIncomingItems();
-          const hubItems = Array.isArray(state.hubQueryIncomings)
-          ? state.hubQueryIncomings
-          : [];
-          const massItems = Array.isArray(state.hubMassIncomings)
-          ? state.hubMassIncomings
-          : [];
-          const tribeItems = Array.isArray(state.hubTribeIncomings)
-          ? state.hubTribeIncomings
-          : [];
-          return (
-              ownItems
-              .concat(hubItems)
-              .concat(massItems)
-              .concat(tribeItems)
-              .concat(favoriteItems)
-              .find((item) => String(item && item.id) === String(incomingId)) || null
-          );
-      };
-      const setMessageInlineButtonsActive = (actionsNode, action) => {
-          if (!actionsNode) return;
-          actionsNode
-              .querySelectorAll(
-              ".smm-msg-plan-btn[data-action], .smm-msg-manual-btn[data-action]",
-          )
-              .forEach((button) => {
-              const buttonAction = cleanText(button.getAttribute("data-action"));
-              button.classList.toggle("active", buttonAction === action);
-          });
-      };
-      const setMessageInlinePanelStatus = (panelNode, message) => {
-          if (!panelNode) return;
-          let statusNode = panelNode.querySelector(".smm-msg-inline-status");
-          if (!statusNode) {
-              statusNode = document.createElement("div");
-              statusNode.className = "smm-msg-inline-status";
-              panelNode.appendChild(statusNode);
-          }
-          statusNode.textContent = cleanText(message) || "";
-      };
-      const getMessageInlinePanelAnchorId = (actionsNode) => {
-          if (!actionsNode) return null;
-          const existing = cleanText(actionsNode.getAttribute("data-smm-anchor-id"));
-          if (existing) return existing;
-          const generated = `smm_anchor_${Math.random().toString(36).slice(2, 10)}`;
-          actionsNode.setAttribute("data-smm-anchor-id", generated);
-          return generated;
-      };
-      const positionMessageInlinePanel = (panelNode, actionsNode) => {
-          if (!panelNode || !actionsNode || !actionsNode.isConnected) return;
-          const viewportPad = 12;
-          const minWidth = 980;
-          const maxWidth = 1650;
-          const availableWidth = Math.max(420, window.innerWidth - viewportPad * 2);
-          const panelWidth = Math.max(
-              Math.min(maxWidth, availableWidth),
-              Math.min(minWidth, availableWidth),
-          );
-
-          panelNode.style.position = "absolute";
-          panelNode.style.width = `${Math.round(panelWidth)}px`;
-          panelNode.style.maxWidth = "none";
-          panelNode.style.left = "0px";
-          panelNode.style.top = "0px";
-          panelNode.style.maxHeight = `${Math.max(260, window.innerHeight - viewportPad * 2)}px`;
-
-          const anchorRect = actionsNode.getBoundingClientRect();
-          let left = window.scrollX + anchorRect.left;
-          const minLeft = window.scrollX + viewportPad;
-          const maxLeft =
-                window.scrollX + window.innerWidth - viewportPad - panelWidth;
-          left = Math.max(minLeft, Math.min(left, maxLeft));
-
-          let top = window.scrollY + anchorRect.bottom + 6;
-          panelNode.style.left = `${Math.round(left)}px`;
-          panelNode.style.top = `${Math.round(top)}px`;
-
-          const panelRect = panelNode.getBoundingClientRect();
-          const viewportBottom = window.scrollY + window.innerHeight - viewportPad;
-          if (top + panelRect.height > viewportBottom) {
-              const aboveTop = window.scrollY + anchorRect.top - panelRect.height - 8;
-              if (aboveTop >= window.scrollY + viewportPad) {
-                  top = aboveTop;
-              } else {
-                  top = Math.max(
-                      window.scrollY + viewportPad,
-                      viewportBottom - panelRect.height,
-                  );
-              }
-              panelNode.style.top = `${Math.round(top)}px`;
-          }
-      };
-      const ensureMessageInlinePanelNode = (actionsNode) => {
-          if (!actionsNode) return null;
-          const anchorId = getMessageInlinePanelAnchorId(actionsNode);
-          if (!anchorId) return null;
-          let panelNode = document.querySelector(
-              `.smm-msg-inline-panel[data-smm-anchor-id="${anchorId}"]`,
-          );
-          if (
-              !panelNode ||
-              !panelNode.classList ||
-              !panelNode.classList.contains("smm-msg-inline-panel")
-          ) {
-              panelNode = document.createElement("div");
-              panelNode.className = "smm-msg-inline-panel";
-              panelNode.setAttribute("data-smm-anchor-id", anchorId);
-              document.body.appendChild(panelNode);
-          }
-          panelNode.classList.toggle("smm-mobile", isMobileUi());
-          positionMessageInlinePanel(panelNode, actionsNode);
-          return panelNode;
-      };
-      const ensureMessageInlinePanelCloseButton = (panelNode) => {
-          if (!panelNode) return null;
-          let closeButton = panelNode.querySelector(".smm-msg-inline-close");
-          if (!closeButton) {
-              closeButton = document.createElement("button");
-              closeButton.type = "button";
-              closeButton.className = "smm-msg-inline-close";
-              closeButton.setAttribute("title", "Скрыть таблицу");
-              closeButton.setAttribute("aria-label", "Скрыть таблицу");
-              closeButton.textContent = "×";
-              panelNode.appendChild(closeButton);
-          }
-          return closeButton;
-      };
-      const ensureMessageInlinePanelOpenPlanButton = (panelNode) => {
-          if (!panelNode) return null;
-          let openPlanButton = panelNode.querySelector(".smm-msg-inline-open-plan");
-          if (!openPlanButton) {
-              openPlanButton = document.createElement("button");
-              openPlanButton.type = "button";
-              openPlanButton.className = "smm-msg-inline-open-plan";
-              openPlanButton.setAttribute("title", "Открыть окно плана");
-              openPlanButton.textContent = "В план";
-              panelNode.appendChild(openPlanButton);
-          }
-          return openPlanButton;
-      };
-      const ensureMessageInlinePanelGroupSelect = (panelNode) => {
-          if (!panelNode) return null;
-          let groupSelect = panelNode.querySelector(".smm-msg-inline-group-select");
-          if (!groupSelect) {
-              groupSelect = document.createElement("select");
-              groupSelect.className = "smm-msg-inline-group-select";
-              groupSelect.setAttribute("title", "Группа деревень");
-              groupSelect.setAttribute("data-village-group-select", "1");
-              panelNode.appendChild(groupSelect);
-          }
-          syncVillageGroupSelectNode(groupSelect);
-          return groupSelect;
-      };
-      const enableMessageInlinePanelDrag = (panelNode) => {
-          if (!panelNode || panelNode.getAttribute("data-smm-drag-bound") === "1")
-              return;
-          panelNode.setAttribute("data-smm-drag-bound", "1");
-
-          const isDragTargetAllowed = (target) => {
-              if (!target || target === panelNode) return true;
-              if (!(target instanceof Element)) return false;
-              if (
-                  target.closest(
-                      ".smm-msg-inline-close, .smm-msg-inline-open-plan, .smm-slice-scroll, .smm-slice-table, .smm-go-btn, .smm-schedule-btn, .smm-hub-btn, .smm-unit-toggle, .smm-row-scale, .smm-slice-input, .smm-sigil-input, a, button, input, textarea, select, label",
-                  )
-              ) {
-                  return false;
-              }
-              return target.closest(".smm-msg-inline-panel") === panelNode;
-          };
-
-          const startDrag = (clientX, clientY) => {
-              const rect = panelNode.getBoundingClientRect();
-              const startLeft = window.scrollX + rect.left;
-              const startTop = window.scrollY + rect.top;
-              const offsetX = clientX - rect.left;
-              const offsetY = clientY - rect.top;
-              panelNode.classList.add("smm-dragging");
-
-              const onMove = (moveX, moveY) => {
-                  const viewportPad = 8;
-                  const width = rect.width;
-                  const height = rect.height;
-                  const minLeft = window.scrollX + viewportPad;
-                  const maxLeft =
-                        window.scrollX + window.innerWidth - viewportPad - width;
-                  const minTop = window.scrollY + viewportPad;
-                  const maxTop =
-                        window.scrollY + window.innerHeight - viewportPad - height;
-                  let nextLeft = window.scrollX + moveX - offsetX;
-                  let nextTop = window.scrollY + moveY - offsetY;
-                  nextLeft = Math.max(
-                      minLeft,
-                      Math.min(nextLeft, Math.max(minLeft, maxLeft)),
-                  );
-                  nextTop = Math.max(minTop, Math.min(nextTop, Math.max(minTop, maxTop)));
-                  panelNode.style.left = `${Math.round(nextLeft)}px`;
-                  panelNode.style.top = `${Math.round(nextTop)}px`;
-              };
-
-              const handleMouseMove = (event) => {
-                  onMove(event.clientX, event.clientY);
-              };
-              const handleMouseUp = () => {
-                  panelNode.classList.remove("smm-dragging");
-                  document.removeEventListener("mousemove", handleMouseMove, true);
-                  document.removeEventListener("mouseup", handleMouseUp, true);
-              };
-              document.addEventListener("mousemove", handleMouseMove, true);
-              document.addEventListener("mouseup", handleMouseUp, true);
-              panelNode.style.left = `${Math.round(startLeft)}px`;
-              panelNode.style.top = `${Math.round(startTop)}px`;
-          };
-
-          panelNode.addEventListener("mousedown", (event) => {
-              if (event.button !== 0) return;
-              if (!isDragTargetAllowed(event.target)) return;
-              event.preventDefault();
-              startDrag(event.clientX, event.clientY);
-          });
-      };
-      const openMainPlanOverlayFromInline = (panelNode) => {
-          if (!state.ui) {
-              initUi();
-          }
-          if (!state.ui) {
-              if (panelNode)
-                  setMessageInlinePanelStatus(
-                      panelNode,
-                      "Не удалось открыть окно плана.",
-                  );
-              return false;
-          }
-          state.messageMode = false;
-          setActiveTab("plan");
-          renderActiveTab(state.ui);
-          setStatus(state.ui, "Открыт план.");
-          if (panelNode) {
-              setMessageInlinePanelStatus(panelNode, "Открыт основной план.");
-          }
-          return true;
-      };
-      const renderMessageInlinePlanForButton = async (
-          msgButton,
-          incomingIdRaw,
-          actionRaw,
-      ) => {
-          const actionsNode =
-                msgButton && msgButton.closest
-          ? msgButton.closest(
-              ".smm-msg-inline-actions, .smm-msg-inline-row, .smm-msg-manual-inline",
-          )
-          : null;
-          const incomingId = cleanText(incomingIdRaw);
-          const action = cleanText(actionRaw);
-          if (
-              !actionsNode ||
-              !incomingId ||
-              !action ||
-              !PLAN_ACTIONS.includes(action)
-          )
-              return false;
-
-          setMessageInlineButtonsActive(actionsNode, action);
-          const panelNode = ensureMessageInlinePanelNode(actionsNode);
-          if (!panelNode) return false;
-          panelNode.innerHTML = "";
-          ensureMessageInlinePanelCloseButton(panelNode);
-          ensureMessageInlinePanelOpenPlanButton(panelNode);
-          ensureMessageInlinePanelGroupSelect(panelNode);
-          enableMessageInlinePanelDrag(panelNode);
-          setMessageInlinePanelStatus(panelNode, "Загрузка данных для расчёта...");
-
-          if (!getIncomingById(incomingId)) {
-              bootstrapMessageInlinePlanning();
-              setMessageInlineButtonsActive(actionsNode, action);
-          }
-          await ensureVillageGroupsLoaded();
-          syncVillageGroupSelectNode(ensureMessageInlinePanelGroupSelect(panelNode));
-          const runtimeReady = await ensureMessageRuntimeDataLoaded();
-          if (!runtimeReady) {
-              setMessageInlinePanelStatus(
-                  panelNode,
-                  "Не удалось загрузить войска/скорость для расчёта.",
-              );
-              return false;
-          }
-
-          const incoming = getIncomingById(incomingId);
-          if (!incoming) {
-              setMessageInlinePanelStatus(
-                  panelNode,
-                  "Не удалось найти входящий приказ для этой строки.",
-              );
-              return false;
-          }
-
-          const nearestSigilPercent = detectNearestSigilPercentAboveNode(actionsNode);
-          const fallbackSigilPercent = detectActiveSigilPercent();
-          const messageSigilPercent = Number.isFinite(nearestSigilPercent)
-          ? nearestSigilPercent
-          : fallbackSigilPercent;
-          if (Number.isFinite(messageSigilPercent)) {
-              state.detectedSigilPercent = normalizeSigilPercent(messageSigilPercent);
-              incoming.sigilPercent = normalizeSigilPercent(messageSigilPercent);
-          }
-
-          setPlanAction(incomingId, action);
-          const actionLabel = PLAN_ACTION_LABELS[action] || action;
-          panelNode.innerHTML = renderSlicePlanPanel(incoming, action, actionLabel, {
-              sigilPercent: Number.isFinite(messageSigilPercent)
-              ? messageSigilPercent
-              : undefined,
-              renderGroupSelectInHeader: false,
-          });
-          ensureMessageInlinePanelCloseButton(panelNode);
-          ensureMessageInlinePanelOpenPlanButton(panelNode);
-          ensureMessageInlinePanelGroupSelect(panelNode);
-          enableMessageInlinePanelDrag(panelNode);
-          positionMessageInlinePanel(panelNode, actionsNode);
-          setMessageInlinePanelStatus(
-              panelNode,
-              `Выбрано: ${actionLabel}. Таблица построена.`,
-          );
-          initSliceRows(panelNode);
-          scheduleApplySliceScrollLimits(panelNode);
-          positionMessageInlinePanel(panelNode, actionsNode);
-          updateCountdownNodes();
-          startCountdownTicker();
-          return true;
-      };
-      const findMessageInlineActionsNodeByAnchorId = (anchorIdRaw) => {
-          const anchorId = cleanText(anchorIdRaw);
-          if (!anchorId) return null;
-          return (
-              document
-              .querySelectorAll(
-                  ".smm-msg-inline-actions[data-smm-anchor-id], .smm-msg-inline-row[data-smm-anchor-id], .smm-msg-manual-inline[data-smm-anchor-id]",
-              )
-              .find(
-                  (node) =>
-                  cleanText(node.getAttribute("data-smm-anchor-id")) === anchorId,
-              ) || null
-          );
-      };
-      const rerenderMessageInlinePanel = (panelNode, options = {}) => {
-          if (!panelNode) return false;
-          const firstRow = panelNode.querySelector(".smm-slice-row");
-          const incomingId =
-                cleanText(options.incomingId) ||
-                cleanText(firstRow && firstRow.getAttribute("data-incoming-id"));
-          const action =
-                cleanText(options.action) ||
-                cleanText(firstRow && firstRow.getAttribute("data-action")) ||
-                "slice";
-          const fallbackIncoming =
-                options &&
-                options.fallbackIncoming &&
-                typeof options.fallbackIncoming === "object"
-          ? options.fallbackIncoming
-          : null;
-          const incoming = getIncomingById(incomingId) || fallbackIncoming;
-          if (!incoming) return false;
-          const currentSigilInput = panelNode.querySelector(".smm-sigil-input");
-          const currentSigil = toNumber(currentSigilInput && currentSigilInput.value);
-          const actionLabel = PLAN_ACTION_LABELS[action] || action;
-          panelNode.innerHTML = renderSlicePlanPanel(incoming, action, actionLabel, {
-              sigilPercent: Number.isFinite(currentSigil) ? currentSigil : undefined,
-              renderGroupSelectInHeader: false,
-          });
-          ensureMessageInlinePanelCloseButton(panelNode);
-          ensureMessageInlinePanelOpenPlanButton(panelNode);
-          ensureMessageInlinePanelGroupSelect(panelNode);
-          enableMessageInlinePanelDrag(panelNode);
-          const anchorId = cleanText(panelNode.getAttribute("data-smm-anchor-id"));
-          const actionsNode = findMessageInlineActionsNodeByAnchorId(anchorId);
-          if (actionsNode) {
-              if (options.setButtonsActive !== false) {
-                  setMessageInlineButtonsActive(actionsNode, action);
-              }
-              positionMessageInlinePanel(panelNode, actionsNode);
-          }
-          initSliceRows(panelNode);
-          scheduleApplySliceScrollLimits(panelNode);
-          if (actionsNode) {
-              positionMessageInlinePanel(panelNode, actionsNode);
-          }
-          updateCountdownNodes();
-          startCountdownTicker();
-          const statusText = cleanText(options.statusMessage);
-          if (statusText) {
-              setMessageInlinePanelStatus(panelNode, statusText);
-          }
-          return true;
-      };
-      const rerenderMessageInlinePanelAfterUnitToggle = (
-          panelNode,
-          unit,
-          isDisabled,
-      ) =>
-      rerenderMessageInlinePanel(panelNode, {
-          statusMessage: `${getUnitLabel(unit)}: ${isDisabled ? "выключен" : "включен"} в расчёте.`,
+    return Boolean(
+      state.speedModel &&
+        state.speedModel.effectiveMinutesPerField &&
+        state.troops &&
+        Array.isArray(state.troops.villages) &&
+        state.troops.villages.length,
+    );
+  };
+  const getIncomingById = (incomingIdRaw) => {
+    const incomingId = cleanText(incomingIdRaw);
+    if (!incomingId) return null;
+    const favoriteItems = getFavoriteIncomingItems();
+    if (String(incomingId).startsWith("fav_")) {
+      const favoriteMatch = favoriteItems.find(
+        (item) => String(item && item.id) === String(incomingId),
+      );
+      if (favoriteMatch) return favoriteMatch;
+    }
+    const ownItems = getIncomingItems();
+    const hubItems = Array.isArray(state.hubQueryIncomings)
+      ? state.hubQueryIncomings
+      : [];
+    const massItems = Array.isArray(state.hubMassIncomings)
+      ? state.hubMassIncomings
+      : [];
+    const tribeItems = Array.isArray(state.hubTribeIncomings)
+      ? state.hubTribeIncomings
+      : [];
+    return (
+      ownItems
+        .concat(hubItems)
+        .concat(massItems)
+        .concat(tribeItems)
+        .concat(favoriteItems)
+        .find((item) => String(item && item.id) === String(incomingId)) || null
+    );
+  };
+  const setMessageInlineButtonsActive = (actionsNode, action) => {
+    if (!actionsNode) return;
+    actionsNode
+      .querySelectorAll(
+        ".smm-msg-plan-btn[data-action], .smm-msg-manual-btn[data-action]",
+      )
+      .forEach((button) => {
+        const buttonAction = cleanText(button.getAttribute("data-action"));
+        button.classList.toggle("active", buttonAction === action);
       });
-      const rerenderOverlayAfterUnitToggle = (unit, isDisabled) => {
-          if (!state.ui || state.activeTab !== "incomings") return false;
-          renderActiveTab(state.ui);
-          setStatus(
-              state.ui,
-              `${getUnitLabel(unit)}: ${isDisabled ? "выключен" : "включен"} в расчёте.`,
+  };
+  const setMessageInlinePanelStatus = (panelNode, message) => {
+    if (!panelNode) return;
+    let statusNode = panelNode.querySelector(".smm-msg-inline-status");
+    if (!statusNode) {
+      statusNode = document.createElement("div");
+      statusNode.className = "smm-msg-inline-status";
+      panelNode.appendChild(statusNode);
+    }
+    statusNode.textContent = cleanText(message) || "";
+  };
+  const getMessageInlinePanelAnchorId = (actionsNode) => {
+    if (!actionsNode) return null;
+    const existing = cleanText(actionsNode.getAttribute("data-smm-anchor-id"));
+    if (existing) return existing;
+    const generated = `smm_anchor_${Math.random().toString(36).slice(2, 10)}`;
+    actionsNode.setAttribute("data-smm-anchor-id", generated);
+    return generated;
+  };
+  const positionMessageInlinePanel = (panelNode, actionsNode) => {
+    if (!panelNode || !actionsNode || !actionsNode.isConnected) return;
+    const viewportPad = 12;
+    const minWidth = 980;
+    const maxWidth = 1650;
+    const availableWidth = Math.max(420, window.innerWidth - viewportPad * 2);
+    const panelWidth = Math.max(
+      Math.min(maxWidth, availableWidth),
+      Math.min(minWidth, availableWidth),
+    );
+
+    panelNode.style.position = "absolute";
+    panelNode.style.width = `${Math.round(panelWidth)}px`;
+    panelNode.style.maxWidth = "none";
+    panelNode.style.left = "0px";
+    panelNode.style.top = "0px";
+    panelNode.style.maxHeight = `${Math.max(260, window.innerHeight - viewportPad * 2)}px`;
+
+    const anchorRect = actionsNode.getBoundingClientRect();
+    let left = window.scrollX + anchorRect.left;
+    const minLeft = window.scrollX + viewportPad;
+    const maxLeft =
+      window.scrollX + window.innerWidth - viewportPad - panelWidth;
+    left = Math.max(minLeft, Math.min(left, maxLeft));
+
+    let top = window.scrollY + anchorRect.bottom + 6;
+    panelNode.style.left = `${Math.round(left)}px`;
+    panelNode.style.top = `${Math.round(top)}px`;
+
+    const panelRect = panelNode.getBoundingClientRect();
+    const viewportBottom = window.scrollY + window.innerHeight - viewportPad;
+    if (top + panelRect.height > viewportBottom) {
+      const aboveTop = window.scrollY + anchorRect.top - panelRect.height - 8;
+      if (aboveTop >= window.scrollY + viewportPad) {
+        top = aboveTop;
+      } else {
+        top = Math.max(
+          window.scrollY + viewportPad,
+          viewportBottom - panelRect.height,
+        );
+      }
+      panelNode.style.top = `${Math.round(top)}px`;
+    }
+  };
+  const ensureMessageInlinePanelNode = (actionsNode) => {
+    if (!actionsNode) return null;
+    const anchorId = getMessageInlinePanelAnchorId(actionsNode);
+    if (!anchorId) return null;
+    let panelNode = document.querySelector(
+      `.smm-msg-inline-panel[data-smm-anchor-id="${anchorId}"]`,
+    );
+    if (
+      !panelNode ||
+      !panelNode.classList ||
+      !panelNode.classList.contains("smm-msg-inline-panel")
+    ) {
+      panelNode = document.createElement("div");
+      panelNode.className = "smm-msg-inline-panel";
+      panelNode.setAttribute("data-smm-anchor-id", anchorId);
+      document.body.appendChild(panelNode);
+    }
+    panelNode.classList.toggle("smm-mobile", isMobileUi());
+    positionMessageInlinePanel(panelNode, actionsNode);
+    return panelNode;
+  };
+  const ensureMessageInlinePanelCloseButton = (panelNode) => {
+    if (!panelNode) return null;
+    let closeButton = panelNode.querySelector(".smm-msg-inline-close");
+    if (!closeButton) {
+      closeButton = document.createElement("button");
+      closeButton.type = "button";
+      closeButton.className = "smm-msg-inline-close";
+      closeButton.setAttribute("title", "Скрыть таблицу");
+      closeButton.setAttribute("aria-label", "Скрыть таблицу");
+      closeButton.textContent = "×";
+      panelNode.appendChild(closeButton);
+    }
+    return closeButton;
+  };
+  const ensureMessageInlinePanelOpenPlanButton = (panelNode) => {
+    if (!panelNode) return null;
+    let openPlanButton = panelNode.querySelector(".smm-msg-inline-open-plan");
+    if (!openPlanButton) {
+      openPlanButton = document.createElement("button");
+      openPlanButton.type = "button";
+      openPlanButton.className = "smm-msg-inline-open-plan";
+      openPlanButton.setAttribute("title", "Открыть окно плана");
+      openPlanButton.textContent = "В план";
+      panelNode.appendChild(openPlanButton);
+    }
+    return openPlanButton;
+  };
+  const ensureMessageInlinePanelGroupSelect = (panelNode) => {
+    if (!panelNode) return null;
+    let groupSelect = panelNode.querySelector(".smm-msg-inline-group-select");
+    if (!groupSelect) {
+      groupSelect = document.createElement("select");
+      groupSelect.className = "smm-msg-inline-group-select";
+      groupSelect.setAttribute("title", "Группа деревень");
+      groupSelect.setAttribute("data-village-group-select", "1");
+      panelNode.appendChild(groupSelect);
+    }
+    syncVillageGroupSelectNode(groupSelect);
+    return groupSelect;
+  };
+  const enableMessageInlinePanelDrag = (panelNode) => {
+    if (!panelNode || panelNode.getAttribute("data-smm-drag-bound") === "1")
+      return;
+    panelNode.setAttribute("data-smm-drag-bound", "1");
+
+    const isDragTargetAllowed = (target) => {
+      if (!target || target === panelNode) return true;
+      if (!(target instanceof Element)) return false;
+      if (
+        target.closest(
+          ".smm-msg-inline-close, .smm-msg-inline-open-plan, .smm-slice-scroll, .smm-slice-table, .smm-go-btn, .smm-schedule-btn, .smm-hub-btn, .smm-unit-toggle, .smm-row-scale, .smm-slice-input, .smm-sigil-input, a, button, input, textarea, select, label",
+        )
+      ) {
+        return false;
+      }
+      return target.closest(".smm-msg-inline-panel") === panelNode;
+    };
+
+    const startDrag = (clientX, clientY) => {
+      const rect = panelNode.getBoundingClientRect();
+      const startLeft = window.scrollX + rect.left;
+      const startTop = window.scrollY + rect.top;
+      const offsetX = clientX - rect.left;
+      const offsetY = clientY - rect.top;
+      panelNode.classList.add("smm-dragging");
+
+      const onMove = (moveX, moveY) => {
+        const viewportPad = 8;
+        const width = rect.width;
+        const height = rect.height;
+        const minLeft = window.scrollX + viewportPad;
+        const maxLeft =
+          window.scrollX + window.innerWidth - viewportPad - width;
+        const minTop = window.scrollY + viewportPad;
+        const maxTop =
+          window.scrollY + window.innerHeight - viewportPad - height;
+        let nextLeft = window.scrollX + moveX - offsetX;
+        let nextTop = window.scrollY + moveY - offsetY;
+        nextLeft = Math.max(
+          minLeft,
+          Math.min(nextLeft, Math.max(minLeft, maxLeft)),
+        );
+        nextTop = Math.max(minTop, Math.min(nextTop, Math.max(minTop, maxTop)));
+        panelNode.style.left = `${Math.round(nextLeft)}px`;
+        panelNode.style.top = `${Math.round(nextTop)}px`;
+      };
+
+      const handleMouseMove = (event) => {
+        onMove(event.clientX, event.clientY);
+      };
+      const handleMouseUp = () => {
+        panelNode.classList.remove("smm-dragging");
+        document.removeEventListener("mousemove", handleMouseMove, true);
+        document.removeEventListener("mouseup", handleMouseUp, true);
+      };
+      document.addEventListener("mousemove", handleMouseMove, true);
+      document.addEventListener("mouseup", handleMouseUp, true);
+      panelNode.style.left = `${Math.round(startLeft)}px`;
+      panelNode.style.top = `${Math.round(startTop)}px`;
+    };
+
+    panelNode.addEventListener("mousedown", (event) => {
+      if (event.button !== 0) return;
+      if (!isDragTargetAllowed(event.target)) return;
+      event.preventDefault();
+      startDrag(event.clientX, event.clientY);
+    });
+  };
+  const openMainPlanOverlayFromInline = (panelNode) => {
+    if (!state.ui) {
+      initUi();
+    }
+    if (!state.ui) {
+      if (panelNode)
+        setMessageInlinePanelStatus(
+          panelNode,
+          "Не удалось открыть окно плана.",
+        );
+      return false;
+    }
+    state.messageMode = false;
+    setActiveTab("plan");
+    renderActiveTab(state.ui);
+    setStatus(state.ui, "Открыт план.");
+    if (panelNode) {
+      setMessageInlinePanelStatus(panelNode, "Открыт основной план.");
+    }
+    return true;
+  };
+  const renderMessageInlinePlanForButton = async (
+    msgButton,
+    incomingIdRaw,
+    actionRaw,
+  ) => {
+    const actionsNode =
+      msgButton && msgButton.closest
+        ? msgButton.closest(
+            ".smm-msg-inline-actions, .smm-msg-inline-row, .smm-msg-manual-inline",
+          )
+        : null;
+    const incomingId = cleanText(incomingIdRaw);
+    const action = cleanText(actionRaw);
+    if (
+      !actionsNode ||
+      !incomingId ||
+      !action ||
+      !PLAN_ACTIONS.includes(action)
+    )
+      return false;
+
+    setMessageInlineButtonsActive(actionsNode, action);
+    const panelNode = ensureMessageInlinePanelNode(actionsNode);
+    if (!panelNode) return false;
+    panelNode.innerHTML = "";
+    ensureMessageInlinePanelCloseButton(panelNode);
+    ensureMessageInlinePanelOpenPlanButton(panelNode);
+    ensureMessageInlinePanelGroupSelect(panelNode);
+    enableMessageInlinePanelDrag(panelNode);
+    setMessageInlinePanelStatus(panelNode, "Загрузка данных для расчёта...");
+
+    if (!getIncomingById(incomingId)) {
+      bootstrapMessageInlinePlanning();
+      setMessageInlineButtonsActive(actionsNode, action);
+    }
+    await ensureVillageGroupsLoaded();
+    syncVillageGroupSelectNode(ensureMessageInlinePanelGroupSelect(panelNode));
+    const runtimeReady = await ensureMessageRuntimeDataLoaded();
+    if (!runtimeReady) {
+      setMessageInlinePanelStatus(
+        panelNode,
+        "Не удалось загрузить войска/скорость для расчёта.",
+      );
+      return false;
+    }
+
+    const incoming = getIncomingById(incomingId);
+    if (!incoming) {
+      setMessageInlinePanelStatus(
+        panelNode,
+        "Не удалось найти входящий приказ для этой строки.",
+      );
+      return false;
+    }
+
+    const nearestSigilPercent = detectNearestSigilPercentAboveNode(actionsNode);
+    const fallbackSigilPercent = detectActiveSigilPercent();
+    const messageSigilPercent = Number.isFinite(nearestSigilPercent)
+      ? nearestSigilPercent
+      : fallbackSigilPercent;
+    if (Number.isFinite(messageSigilPercent)) {
+      state.detectedSigilPercent = normalizeSigilPercent(messageSigilPercent);
+      incoming.sigilPercent = normalizeSigilPercent(messageSigilPercent);
+    }
+
+    setPlanAction(incomingId, action);
+    const actionLabel = PLAN_ACTION_LABELS[action] || action;
+    panelNode.innerHTML = renderSlicePlanPanel(incoming, action, actionLabel, {
+      sigilPercent: Number.isFinite(messageSigilPercent)
+        ? messageSigilPercent
+        : undefined,
+      renderGroupSelectInHeader: false,
+    });
+    ensureMessageInlinePanelCloseButton(panelNode);
+    ensureMessageInlinePanelOpenPlanButton(panelNode);
+    ensureMessageInlinePanelGroupSelect(panelNode);
+    enableMessageInlinePanelDrag(panelNode);
+    positionMessageInlinePanel(panelNode, actionsNode);
+    setMessageInlinePanelStatus(
+      panelNode,
+      `Выбрано: ${actionLabel}. Таблица построена.`,
+    );
+    initSliceRows(panelNode);
+    scheduleApplySliceScrollLimits(panelNode);
+    positionMessageInlinePanel(panelNode, actionsNode);
+    updateCountdownNodes();
+    startCountdownTicker();
+    return true;
+  };
+  const findMessageInlineActionsNodeByAnchorId = (anchorIdRaw) => {
+    const anchorId = cleanText(anchorIdRaw);
+    if (!anchorId) return null;
+    return (
+      document
+        .querySelectorAll(
+          ".smm-msg-inline-actions[data-smm-anchor-id], .smm-msg-inline-row[data-smm-anchor-id], .smm-msg-manual-inline[data-smm-anchor-id]",
+        )
+        .find(
+          (node) =>
+            cleanText(node.getAttribute("data-smm-anchor-id")) === anchorId,
+        ) || null
+    );
+  };
+  const rerenderMessageInlinePanel = (panelNode, options = {}) => {
+    if (!panelNode) return false;
+    const firstRow = panelNode.querySelector(".smm-slice-row");
+    const incomingId =
+      cleanText(options.incomingId) ||
+      cleanText(firstRow && firstRow.getAttribute("data-incoming-id"));
+    const action =
+      cleanText(options.action) ||
+      cleanText(firstRow && firstRow.getAttribute("data-action")) ||
+      "slice";
+    const fallbackIncoming =
+      options &&
+      options.fallbackIncoming &&
+      typeof options.fallbackIncoming === "object"
+        ? options.fallbackIncoming
+        : null;
+    const incoming = getIncomingById(incomingId) || fallbackIncoming;
+    if (!incoming) return false;
+    const currentSigilInput = panelNode.querySelector(".smm-sigil-input");
+    const currentSigil = toNumber(currentSigilInput && currentSigilInput.value);
+    const actionLabel = PLAN_ACTION_LABELS[action] || action;
+    panelNode.innerHTML = renderSlicePlanPanel(incoming, action, actionLabel, {
+      sigilPercent: Number.isFinite(currentSigil) ? currentSigil : undefined,
+      renderGroupSelectInHeader: false,
+    });
+    ensureMessageInlinePanelCloseButton(panelNode);
+    ensureMessageInlinePanelOpenPlanButton(panelNode);
+    ensureMessageInlinePanelGroupSelect(panelNode);
+    enableMessageInlinePanelDrag(panelNode);
+    const anchorId = cleanText(panelNode.getAttribute("data-smm-anchor-id"));
+    const actionsNode = findMessageInlineActionsNodeByAnchorId(anchorId);
+    if (actionsNode) {
+      if (options.setButtonsActive !== false) {
+        setMessageInlineButtonsActive(actionsNode, action);
+      }
+      positionMessageInlinePanel(panelNode, actionsNode);
+    }
+    initSliceRows(panelNode);
+    scheduleApplySliceScrollLimits(panelNode);
+    if (actionsNode) {
+      positionMessageInlinePanel(panelNode, actionsNode);
+    }
+    updateCountdownNodes();
+    startCountdownTicker();
+    const statusText = cleanText(options.statusMessage);
+    if (statusText) {
+      setMessageInlinePanelStatus(panelNode, statusText);
+    }
+    return true;
+  };
+  const rerenderMessageInlinePanelAfterUnitToggle = (
+    panelNode,
+    unit,
+    isDisabled,
+  ) =>
+    rerenderMessageInlinePanel(panelNode, {
+      statusMessage: `${getUnitLabel(unit)}: ${isDisabled ? "выключен" : "включен"} в расчёте.`,
+    });
+  const rerenderOverlayAfterUnitToggle = (unit, isDisabled) => {
+    if (!state.ui || state.activeTab !== "incomings") return false;
+    renderActiveTab(state.ui);
+    setStatus(
+      state.ui,
+      `${getUnitLabel(unit)}: ${isDisabled ? "выключен" : "включен"} в расчёте.`,
+    );
+    return true;
+  };
+  const rerenderAllMessageInlinePanels = (statusMessage = null) => {
+    const panels = Array.from(
+      document.querySelectorAll(".smm-msg-inline-panel"),
+    );
+    panels.forEach((panelNode) => {
+      rerenderMessageInlinePanel(panelNode, {
+        statusMessage: statusMessage || undefined,
+      });
+    });
+  };
+  const switchVillageGroupAndReloadTroops = async ({
+    nextGroupId,
+    panelNode = null,
+    statusTarget = null,
+  } = {}) => {
+    const changed = setSelectedVillageGroupId(nextGroupId);
+    syncAllVillageGroupSelects(document);
+    if (!changed) {
+      return {
+        changed: false,
+        reloaded: false,
+        groupId: getSelectedVillageGroupId(),
+        groupLabel: getSelectedVillageGroupLabel(),
+      };
+    }
+
+    const statusPrefix = `Группа «${getSelectedVillageGroupLabel()}»`;
+    if (panelNode) {
+      setMessageInlinePanelStatus(
+        panelNode,
+        `${statusPrefix}: загружаю войска...`,
+      );
+    }
+    if (statusTarget) {
+      setStatus(statusTarget, `${statusPrefix}: загружаю войска...`);
+    }
+
+    if (state.villageGroupReloadPromise) {
+      await state.villageGroupReloadPromise.catch(() => null);
+    }
+
+    const reloadPromise = reloadTroopsForSelectedVillageGroup();
+    state.villageGroupReloadPromise = reloadPromise;
+    try {
+      const result = await reloadPromise;
+      return {
+        changed: true,
+        reloaded: true,
+        groupId: result.groupId,
+        groupLabel: result.groupLabel,
+        villagesCount: result.villagesCount,
+      };
+    } finally {
+      if (state.villageGroupReloadPromise === reloadPromise) {
+        state.villageGroupReloadPromise = null;
+      }
+    }
+  };
+  const handleMessageInlineRowAction = async (event) => {
+    const panelNode = event.target.closest(".smm-msg-inline-panel");
+    if (!panelNode) return false;
+    const openPlanButton = event.target.closest(".smm-msg-inline-open-plan");
+    if (openPlanButton) {
+      event.preventDefault();
+      openMainPlanOverlayFromInline(panelNode);
+      return true;
+    }
+    const closeButton = event.target.closest(".smm-msg-inline-close");
+    if (closeButton) {
+      event.preventDefault();
+      const anchorId = cleanText(panelNode.getAttribute("data-smm-anchor-id"));
+      panelNode.remove();
+      if (anchorId) {
+        document
+          .querySelectorAll(
+            ".smm-msg-inline-actions[data-smm-anchor-id], .smm-msg-inline-row[data-smm-anchor-id], .smm-msg-manual-inline[data-smm-anchor-id]",
+          )
+          .forEach((node) => {
+            if (cleanText(node.getAttribute("data-smm-anchor-id")) !== anchorId)
+              return;
+            setMessageInlineButtonsActive(node, null);
+          });
+      }
+      updateCountdownNodes();
+      return true;
+    }
+
+    const unitToggleButton = event.target.closest(
+      ".smm-unit-toggle[data-unit-toggle][data-unit]",
+    );
+    if (unitToggleButton) {
+      event.preventDefault();
+      const unit = cleanText(unitToggleButton.getAttribute("data-unit"));
+      if (!unit) return true;
+      const isDisabled = toggleUnitDisabledForCalc(unit);
+      rerenderMessageInlinePanelAfterUnitToggle(panelNode, unit, isDisabled);
+      return true;
+    }
+
+    const scheduleButton = event.target.closest(".smm-schedule-btn");
+    if (scheduleButton) {
+      event.preventDefault();
+      const row = scheduleButton.closest(".smm-slice-row");
+      if (!row) return true;
+      syncScheduledCommandsFromStorage();
+      const selection = collectSliceRowSelection(row);
+      const units = selection.units || {};
+      const unitKeys = Object.keys(units);
+      const departureMs = Number(
+        getSliceRowDisplayedDepartureMs(row, selection.departureMs),
+      );
+      if (!unitKeys.length || !Number.isFinite(departureMs)) {
+        setMessageInlinePanelStatus(
+          panelNode,
+          "Нельзя запланировать: выбери юниты, которые успевают.",
+        );
+        return true;
+      }
+
+      const fromVillageId = cleanText(row.getAttribute("data-village-id"));
+      const fromVillageCoord = cleanText(
+        row.getAttribute("data-village-coord"),
+      );
+      const targetCoord = cleanText(row.getAttribute("data-target-coord"));
+      const incomingId = cleanText(row.getAttribute("data-incoming-id"));
+      const fallbackIncoming = getIncomingById(incomingId);
+      const incomingEtaMs = Number(row.getAttribute("data-eta-ms"));
+      const action = cleanText(row.getAttribute("data-action")) || "slice";
+      let plannerComment = null;
+      if (getUiSetting("plannerCommentEnabled")) {
+        const commentResult = await askFavoriteCommentDialog({
+          title: "Добавь комментарий:",
+        });
+        if (!commentResult || commentResult.canceled) {
+          setMessageInlinePanelStatus(panelNode, "Планирование отменено.");
+          return true;
+        }
+        plannerComment = cleanText(commentResult.comment) || null;
+      }
+      const timing = buildTimingPayload({
+        action,
+        incomingId,
+        targetCoord,
+        incomingEtaMs,
+      });
+      const goUrl = cleanText(
+        row.querySelector(".smm-go-btn")?.getAttribute("data-url"),
+      );
+      const normalized = normalizeScheduledCommand({
+        id: createScheduledCommandId(),
+        createdAtMs: getServerNowMs(),
+        fromVillageId,
+        fromVillageCoord,
+        targetCoord,
+        incomingId,
+        incomingEtaMs,
+        action,
+        actionLabel: PLAN_ACTION_LABELS[action] || action,
+        timingType: timing.timingType,
+        timingLabel: timing.timingLabel,
+        timingGapMs: timing.timingGapMs,
+        timingStartMs: timing.timingStartMs,
+        timingEndMs: timing.timingEndMs,
+        timingPointMs: timing.timingPointMs,
+        departureMs,
+        units,
+        comment: plannerComment,
+        goUrl,
+      });
+      if (!normalized) {
+        setMessageInlinePanelStatus(
+          panelNode,
+          "Не удалось сохранить приказ в план.",
+        );
+        return true;
+      }
+      state.scheduledCommands.push(normalized);
+      saveScheduledCommands();
+      state.hubPlanLastFingerprint = buildScheduledCommandsFingerprint(
+        state.scheduledCommands,
+      );
+      const scheduleStatusText = `Запланировано: ${normalized.fromVillageCoord || normalized.fromVillageId || "?"} → ${
+        normalized.targetCoord || "?"
+      }, юнитов ${unitKeys.length}.${plannerComment ? " Комментарий сохранён." : ""}`;
+      const rerendered = rerenderMessageInlinePanel(panelNode, {
+        incomingId,
+        action,
+        fallbackIncoming,
+        statusMessage: scheduleStatusText,
+      });
+      if (!rerendered) {
+        setMessageInlinePanelStatus(panelNode, scheduleStatusText);
+      }
+      if (state.ui) {
+        renderActiveTab(state.ui);
+      }
+      return true;
+    }
+
+    const hubButton = event.target.closest(".smm-hub-btn");
+    if (hubButton) {
+      event.preventDefault();
+      const row = hubButton.closest(".smm-slice-row");
+      if (!row) return true;
+      const selection = collectSliceRowSelection(row);
+      const unitKeys = Object.keys(selection.units || {});
+      if (!unitKeys.length) {
+        setMessageInlinePanelStatus(
+          panelNode,
+          "Выбери войска, чтобы добавить строку в Хаб.",
+        );
+        return true;
+      }
+      const incomingId = cleanText(row.getAttribute("data-incoming-id"));
+      const action = cleanText(row.getAttribute("data-action")) || "slice";
+      const goUrl = cleanText(
+        row.querySelector(".smm-go-btn")?.getAttribute("data-url"),
+      );
+      state.hubEntries.push({
+        incomingId,
+        action,
+        actionLabel: PLAN_ACTION_LABELS[action] || action,
+        villageCoord: cleanText(row.getAttribute("data-village-coord")) || "?",
+        targetCoord: cleanText(row.getAttribute("data-target-coord")) || "?",
+        units: selection.units,
+        departureMs: Number.isFinite(selection.departureMs)
+          ? selection.departureMs
+          : null,
+        goUrl: goUrl || null,
+        addedAt: new Date(getServerNowMs()).toISOString(),
+      });
+      if (state.hubEntries.length > 500) {
+        state.hubEntries.splice(0, state.hubEntries.length - 500);
+      }
+      if (state.ui) {
+        renderActiveTab(state.ui);
+      }
+      setMessageInlinePanelStatus(
+        panelNode,
+        `Добавлено в Хаб: #${incomingId || "?"}, юнитов ${unitKeys.length}.`,
+      );
+      return true;
+    }
+
+    const goButton = event.target.closest(".smm-go-btn");
+    if (goButton) {
+      event.preventDefault();
+      const row = goButton.closest(".smm-slice-row");
+      const windowInfo = buildSliceTimingWindowFromRow(row);
+      const debugSnapshot = buildSliceConflictDebugSnapshot(windowInfo);
+      let url = cleanText(goButton.getAttribute("data-url"));
+      if (!url && row) {
+        url = cleanText(resolveSliceRowGoUrl(row));
+        if (url) {
+          goButton.setAttribute("data-url", url);
+        }
+      }
+      if (!url) {
+        setMessageInlinePanelStatus(
+          panelNode,
+          "Выбери войска, которые успевают, чтобы сформировать приказ.",
+        );
+        return true;
+      }
+      const shouldCheckSliceConflicts = Boolean(
+        getUiSetting("checkSliceConflicts"),
+      );
+      const conflictSummary = shouldCheckSliceConflicts
+        ? await buildAllySliceConflictSummaryByWindowAsync(windowInfo, {
+            source: "go_click_message_inline",
+          })
+        : null;
+      const fullDump = buildSliceConflictFullDebugDump(windowInfo);
+      if (typeof window !== "undefined") {
+        window.__smmSliceConflictDebugLast = fullDump;
+      }
+      logSliceConflictDebug("go_click_message_inline", {
+        action: cleanText(row && row.getAttribute("data-action")) || null,
+        incomingId: cleanText(row && row.getAttribute("data-incoming-id")) || null,
+        targetCoord:
+          cleanText(row && row.getAttribute("data-target-coord")) || null,
+        hasUrl: Boolean(url),
+        conflictFound: Boolean(conflictSummary),
+        debug: debugSnapshot,
+      });
+      logSliceConflictDebug("go_click_message_inline_full", fullDump);
+      if (conflictSummary) {
+        const accepted = await askSliceConflictProceedDialog({
+          summary: conflictSummary,
+        });
+        if (!accepted) {
+          setMessageInlinePanelStatus(
+            panelNode,
+            "Отправка отменена: в это окно уже идёт срез соплеменников.",
           );
           return true;
-      };
-      const rerenderAllMessageInlinePanels = (statusMessage = null) => {
-          const panels = Array.from(
-              document.querySelectorAll(".smm-msg-inline-panel"),
+        }
+      }
+      const timingCenter =
+        cleanText(goButton.getAttribute("data-copy-time")) ||
+        getSliceRowTimingCenterCopyValue(row);
+      const copiedSync = timingCenter
+        ? copyTextToClipboardSync(timingCenter)
+        : false;
+      window.open(url, "_blank", "noopener");
+      if (timingCenter) {
+        if (copiedSync) {
+          setMessageInlinePanelStatus(
+            panelNode,
+            `Открыта площадь. Центр тайминга скопирован: ${timingCenter}`,
           );
-          panels.forEach((panelNode) => {
-              rerenderMessageInlinePanel(panelNode, {
-                  statusMessage: statusMessage || undefined,
-              });
-          });
-      };
-      const switchVillageGroupAndReloadTroops = async ({
-          nextGroupId,
-          panelNode = null,
-          statusTarget = null,
-      } = {}) => {
-          const changed = setSelectedVillageGroupId(nextGroupId);
-          syncAllVillageGroupSelects(document);
-          if (!changed) {
-              return {
-                  changed: false,
-                  reloaded: false,
-                  groupId: getSelectedVillageGroupId(),
-                  groupLabel: getSelectedVillageGroupLabel(),
-              };
-          }
-
-          const statusPrefix = `Группа «${getSelectedVillageGroupLabel()}»`;
-          if (panelNode) {
-              setMessageInlinePanelStatus(
-                  panelNode,
-                  `${statusPrefix}: загружаю войска...`,
-              );
-          }
-          if (statusTarget) {
-              setStatus(statusTarget, `${statusPrefix}: загружаю войска...`);
-          }
-
-          if (state.villageGroupReloadPromise) {
-              await state.villageGroupReloadPromise.catch(() => null);
-          }
-
-          const reloadPromise = reloadTroopsForSelectedVillageGroup();
-          state.villageGroupReloadPromise = reloadPromise;
-          try {
-              const result = await reloadPromise;
-              return {
-                  changed: true,
-                  reloaded: true,
-                  groupId: result.groupId,
-                  groupLabel: result.groupLabel,
-                  villagesCount: result.villagesCount,
-              };
-          } finally {
-              if (state.villageGroupReloadPromise === reloadPromise) {
-                  state.villageGroupReloadPromise = null;
-              }
-          }
-      };
-      const handleMessageInlineRowAction = async (event) => {
-          const panelNode = event.target.closest(".smm-msg-inline-panel");
-          if (!panelNode) return false;
-          const openPlanButton = event.target.closest(".smm-msg-inline-open-plan");
-          if (openPlanButton) {
-              event.preventDefault();
-              openMainPlanOverlayFromInline(panelNode);
-              return true;
-          }
-          const closeButton = event.target.closest(".smm-msg-inline-close");
-          if (closeButton) {
-              event.preventDefault();
-              const anchorId = cleanText(panelNode.getAttribute("data-smm-anchor-id"));
-              panelNode.remove();
-              if (anchorId) {
-                  document
-                      .querySelectorAll(
-                      ".smm-msg-inline-actions[data-smm-anchor-id], .smm-msg-inline-row[data-smm-anchor-id], .smm-msg-manual-inline[data-smm-anchor-id]",
-                  )
-                      .forEach((node) => {
-                      if (cleanText(node.getAttribute("data-smm-anchor-id")) !== anchorId)
-                          return;
-                      setMessageInlineButtonsActive(node, null);
-                  });
-              }
-              updateCountdownNodes();
-              return true;
-          }
-
-          const unitToggleButton = event.target.closest(
-              ".smm-unit-toggle[data-unit-toggle][data-unit]",
-          );
-          if (unitToggleButton) {
-              event.preventDefault();
-              const unit = cleanText(unitToggleButton.getAttribute("data-unit"));
-              if (!unit) return true;
-              const isDisabled = toggleUnitDisabledForCalc(unit);
-              rerenderMessageInlinePanelAfterUnitToggle(panelNode, unit, isDisabled);
-              return true;
-          }
-
-          const scheduleButton = event.target.closest(".smm-schedule-btn");
-          if (scheduleButton) {
-              event.preventDefault();
-              const row = scheduleButton.closest(".smm-slice-row");
-              if (!row) return true;
-              syncScheduledCommandsFromStorage();
-              const selection = collectSliceRowSelection(row);
-              const units = selection.units || {};
-              const unitKeys = Object.keys(units);
-              const departureMs = Number(
-                  getSliceRowDisplayedDepartureMs(row, selection.departureMs),
-              );
-              if (!unitKeys.length || !Number.isFinite(departureMs)) {
-                  setMessageInlinePanelStatus(
-                      panelNode,
-                      "Нельзя запланировать: выбери юниты, которые успевают.",
-                  );
-                  return true;
-              }
-
-              const fromVillageId = cleanText(row.getAttribute("data-village-id"));
-              const fromVillageCoord = cleanText(
-                  row.getAttribute("data-village-coord"),
-              );
-              const targetCoord = cleanText(row.getAttribute("data-target-coord"));
-              const incomingId = cleanText(row.getAttribute("data-incoming-id"));
-              const fallbackIncoming = getIncomingById(incomingId);
-              const incomingEtaMs = Number(row.getAttribute("data-eta-ms"));
-              const action = cleanText(row.getAttribute("data-action")) || "slice";
-              let plannerComment = null;
-              if (getUiSetting("plannerCommentEnabled")) {
-                  const commentResult = await askFavoriteCommentDialog({
-                      title: "Добавь комментарий:",
-                  });
-                  if (!commentResult || commentResult.canceled) {
-                      setMessageInlinePanelStatus(panelNode, "Планирование отменено.");
-                      return true;
-                  }
-                  plannerComment = cleanText(commentResult.comment) || null;
-              }
-              const timing = buildTimingPayload({
-                  action,
-                  incomingId,
-                  targetCoord,
-                  incomingEtaMs,
-              });
-              const goUrl = cleanText(
-                  row.querySelector(".smm-go-btn")?.getAttribute("data-url"),
-              );
-              const normalized = normalizeScheduledCommand({
-                  id: createScheduledCommandId(),
-                  createdAtMs: getServerNowMs(),
-                  fromVillageId,
-                  fromVillageCoord,
-                  targetCoord,
-                  incomingId,
-                  incomingEtaMs,
-                  action,
-                  actionLabel: PLAN_ACTION_LABELS[action] || action,
-                  timingType: timing.timingType,
-                  timingLabel: timing.timingLabel,
-                  timingGapMs: timing.timingGapMs,
-                  timingStartMs: timing.timingStartMs,
-                  timingEndMs: timing.timingEndMs,
-                  timingPointMs: timing.timingPointMs,
-                  departureMs,
-                  units,
-                  comment: plannerComment,
-                  goUrl,
-              });
-              if (!normalized) {
-                  setMessageInlinePanelStatus(
-                      panelNode,
-                      "Не удалось сохранить приказ в план.",
-                  );
-                  return true;
-              }
-              state.scheduledCommands.push(normalized);
-              saveScheduledCommands();
-              state.hubPlanLastFingerprint = buildScheduledCommandsFingerprint(
-                  state.scheduledCommands,
-              );
-              const scheduleStatusText = `Запланировано: ${normalized.fromVillageCoord || normalized.fromVillageId || "?"} → ${
-        normalized.targetCoord || "?"
-              }, юнитов ${unitKeys.length}.${plannerComment ? " Комментарий сохранён." : ""}`;
-              const rerendered = rerenderMessageInlinePanel(panelNode, {
-                  incomingId,
-                  action,
-                  fallbackIncoming,
-                  statusMessage: scheduleStatusText,
-              });
-              if (!rerendered) {
-                  setMessageInlinePanelStatus(panelNode, scheduleStatusText);
-              }
-              if (state.ui) {
-                  renderActiveTab(state.ui);
-              }
-              return true;
-          }
-
-          const hubButton = event.target.closest(".smm-hub-btn");
-          if (hubButton) {
-              event.preventDefault();
-              const row = hubButton.closest(".smm-slice-row");
-              if (!row) return true;
-              const selection = collectSliceRowSelection(row);
-              const unitKeys = Object.keys(selection.units || {});
-              if (!unitKeys.length) {
-                  setMessageInlinePanelStatus(
-                      panelNode,
-                      "Выбери войска, чтобы добавить строку в Хаб.",
-                  );
-                  return true;
-              }
-              const incomingId = cleanText(row.getAttribute("data-incoming-id"));
-              const action = cleanText(row.getAttribute("data-action")) || "slice";
-              const goUrl = cleanText(
-                  row.querySelector(".smm-go-btn")?.getAttribute("data-url"),
-              );
-              state.hubEntries.push({
-                  incomingId,
-                  action,
-                  actionLabel: PLAN_ACTION_LABELS[action] || action,
-                  villageCoord: cleanText(row.getAttribute("data-village-coord")) || "?",
-                  targetCoord: cleanText(row.getAttribute("data-target-coord")) || "?",
-                  units: selection.units,
-                  departureMs: Number.isFinite(selection.departureMs)
-                  ? selection.departureMs
-                  : null,
-                  goUrl: goUrl || null,
-                  addedAt: new Date(getServerNowMs()).toISOString(),
-              });
-              if (state.hubEntries.length > 500) {
-                  state.hubEntries.splice(0, state.hubEntries.length - 500);
-              }
-              if (state.ui) {
-                  renderActiveTab(state.ui);
-              }
-              setMessageInlinePanelStatus(
-                  panelNode,
-                  `Добавлено в Хаб: #${incomingId || "?"}, юнитов ${unitKeys.length}.`,
-              );
-              return true;
-          }
-
-          const goButton = event.target.closest(".smm-go-btn");
-          if (goButton) {
-              event.preventDefault();
-              const row = goButton.closest(".smm-slice-row");
-              const windowInfo = buildSliceTimingWindowFromRow(row);
-              const debugSnapshot = buildSliceConflictDebugSnapshot(windowInfo);
-              let url = cleanText(goButton.getAttribute("data-url"));
-              if (!url && row) {
-                  url = cleanText(resolveSliceRowGoUrl(row));
-                  if (url) {
-                      goButton.setAttribute("data-url", url);
-                  }
-              }
-              if (!url) {
-                  setMessageInlinePanelStatus(
-                      panelNode,
-                      "Выбери войска, которые успевают, чтобы сформировать приказ.",
-                  );
-                  return true;
-              }
-              const shouldCheckSliceConflicts = Boolean(
-                  getUiSetting("checkSliceConflicts"),
-              );
-              const conflictSummary = shouldCheckSliceConflicts
-              ? await buildAllySliceConflictSummaryByWindowAsync(windowInfo, {
-                  source: "go_click_message_inline",
-              })
-              : null;
-              const fullDump = buildSliceConflictFullDebugDump(windowInfo);
-              if (typeof window !== "undefined") {
-                  window.__smmSliceConflictDebugLast = fullDump;
-              }
-              logSliceConflictDebug("go_click_message_inline", {
-                  action: cleanText(row && row.getAttribute("data-action")) || null,
-                  incomingId: cleanText(row && row.getAttribute("data-incoming-id")) || null,
-                  targetCoord:
-                  cleanText(row && row.getAttribute("data-target-coord")) || null,
-                  hasUrl: Boolean(url),
-                  conflictFound: Boolean(conflictSummary),
-                  debug: debugSnapshot,
-              });
-              logSliceConflictDebug("go_click_message_inline_full", fullDump);
-              if (conflictSummary) {
-                  const accepted = await askSliceConflictProceedDialog({
-                      summary: conflictSummary,
-                  });
-                  if (!accepted) {
-                      setMessageInlinePanelStatus(
-                          panelNode,
-                          "Отправка отменена: в это окно уже идёт срез соплеменников.",
-                      );
-                      return true;
-                  }
-              }
-              const timingCenter =
-                    cleanText(goButton.getAttribute("data-copy-time")) ||
-                    getSliceRowTimingCenterCopyValue(row);
-              const copiedSync = timingCenter
-              ? copyTextToClipboardSync(timingCenter)
-              : false;
-              window.open(url, "_blank", "noopener");
-              if (timingCenter) {
-                  if (copiedSync) {
-                      setMessageInlinePanelStatus(
-                          panelNode,
-                          `Открыта площадь. Центр тайминга скопирован: ${timingCenter}`,
-                      );
-                      return true;
-                  }
-                  copyTextToClipboard(timingCenter).then((ok) => {
-                      setMessageInlinePanelStatus(
-                          panelNode,
-                          ok
-                          ? `Открыта площадь. Центр тайминга скопирован: ${timingCenter}`
+          return true;
+        }
+        copyTextToClipboard(timingCenter).then((ok) => {
+          setMessageInlinePanelStatus(
+            panelNode,
+            ok
+              ? `Открыта площадь. Центр тайминга скопирован: ${timingCenter}`
               : `Открыта площадь. Не удалось скопировать центр тайминга: ${timingCenter}`,
           );
         });
       } else {
-          setMessageInlinePanelStatus(
-              panelNode,
-              "Открыта площадь с подставленными координатами и войсками.",
-          );
+        setMessageInlinePanelStatus(
+          panelNode,
+          "Открыта площадь с подставленными координатами и войсками.",
+        );
       }
-        return true;
+      return true;
     }
 
-      return false;
+    return false;
   };
-      const ensureMessageActionListenerBound = () => {
-          const boundVersion = cleanText(
-              safe(() => window[MESSAGE_ACTION_LISTENER_VERSION_KEY], null),
-          );
-          const existingHandler = safe(
-              () => window[MESSAGE_ACTION_LISTENER_HANDLER_KEY],
-              null,
-          );
-          if (typeof existingHandler === "function" && boundVersion !== VERSION) {
-              document.removeEventListener("click", existingHandler);
-              safe(() => {
-                  window[MESSAGE_ACTION_LISTENER_HANDLER_KEY] = null;
-                  return true;
-              }, false);
+  const ensureMessageActionListenerBound = () => {
+    const boundVersion = cleanText(
+      safe(() => window[MESSAGE_ACTION_LISTENER_VERSION_KEY], null),
+    );
+    const existingHandler = safe(
+      () => window[MESSAGE_ACTION_LISTENER_HANDLER_KEY],
+      null,
+    );
+    if (typeof existingHandler === "function" && boundVersion !== VERSION) {
+      document.removeEventListener("click", existingHandler);
+      safe(() => {
+        window[MESSAGE_ACTION_LISTENER_HANDLER_KEY] = null;
+        return true;
+      }, false);
+    }
+    if (
+      safe(() => window[MESSAGE_ACTION_LISTENER_BOUND_KEY], false) &&
+      boundVersion === VERSION &&
+      typeof safe(() => window[MESSAGE_ACTION_LISTENER_HANDLER_KEY], null) ===
+        "function"
+    ) {
+      state.messageActionListenerBound = true;
+      return;
+    }
+    if (state.messageActionListenerBound) return;
+    const clickHandler = async (event) => {
+      if (await handleMessageInlineRowAction(event)) return;
+      const messageHubButton = event.target.closest(".smm-msg-hub-btn");
+      if (messageHubButton) {
+        event.preventDefault();
+        event.stopPropagation();
+        const incomingId = cleanText(
+          messageHubButton.getAttribute("data-incoming-id"),
+        );
+        if (!incomingId) {
+          const manualNode = messageHubButton.closest(".smm-msg-manual-inline");
+          if (manualNode) {
+            setInfoVillageManualStatus(
+              manualNode,
+              "Сначала укажи время и выбери Срез/Перехват/атака.",
+            );
           }
-          if (
-              safe(() => window[MESSAGE_ACTION_LISTENER_BOUND_KEY], false) &&
-              boundVersion === VERSION &&
-              typeof safe(() => window[MESSAGE_ACTION_LISTENER_HANDLER_KEY], null) ===
-              "function"
-          ) {
-              state.messageActionListenerBound = true;
-              return;
+          return;
+        }
+        await sendIncomingTimingToHubQuery({
+          incomingId,
+          source: "message_buttons",
+        });
+        return;
+      }
+      const messageFavoriteButton = event.target.closest(
+        ".smm-msg-favorite-btn",
+      );
+      if (messageFavoriteButton) {
+        event.preventDefault();
+        event.stopPropagation();
+        const incomingId = cleanText(
+          messageFavoriteButton.getAttribute("data-incoming-id"),
+        );
+        if (!incomingId) {
+          const manualNode = messageFavoriteButton.closest(".smm-msg-manual-inline");
+          if (manualNode) {
+            setInfoVillageManualStatus(
+              manualNode,
+              "Сначала укажи время и выбери Срез/Перехват/атака.",
+            );
+          } else {
+            setStatus(state.ui, "Сначала выбери атаку, затем добавляй в избранное.");
           }
-          if (state.messageActionListenerBound) return;
-          const clickHandler = async (event) => {
-              if (await handleMessageInlineRowAction(event)) return;
-              const messageHubButton = event.target.closest(".smm-msg-hub-btn");
-              if (messageHubButton) {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  const incomingId = cleanText(
-                      messageHubButton.getAttribute("data-incoming-id"),
-                  );
-                  if (!incomingId) {
-                      const manualNode = messageHubButton.closest(".smm-msg-manual-inline");
-                      if (manualNode) {
-                          setInfoVillageManualStatus(
-                              manualNode,
-                              "Сначала укажи время и выбери Срез/Перехват/атака.",
-                          );
-                      }
-                      return;
-                  }
-                  await sendIncomingTimingToHubQuery({
-                      incomingId,
-                      source: "message_buttons",
-                  });
-                  return;
-              }
-              const messageFavoriteButton = event.target.closest(
-                  ".smm-msg-favorite-btn",
-              );
-              if (messageFavoriteButton) {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  const incomingId = cleanText(
-                      messageFavoriteButton.getAttribute("data-incoming-id"),
-                  );
-                  if (!incomingId) {
-                      const manualNode = messageFavoriteButton.closest(".smm-msg-manual-inline");
-                      if (manualNode) {
-                          setInfoVillageManualStatus(
-                              manualNode,
-                              "Сначала укажи время и выбери Срез/Перехват/атака.",
-                          );
-                      } else {
-                          setStatus(state.ui, "Сначала выбери атаку, затем добавляй в избранное.");
-                      }
-                      return;
-                  }
-                  const incoming = getIncomingById(incomingId);
-                  if (!incoming) {
-                      setStatus(state.ui, "Не удалось найти атаку для избранного.");
-                      return;
-                  }
-                  const commentResult = await askFavoriteCommentDialog({
-                      title: "Добавить в избранное",
-                  });
-                  if (!commentResult || commentResult.canceled) return;
-                  const comment = commentResult.comment;
-                  const sigilFromButton = toNumber(
-                      messageFavoriteButton.getAttribute("data-sigil-percent"),
-                  );
-                  const sigilFromActionsNode = toNumber(
-                      safe(
-                          () =>
-                          messageFavoriteButton
-                          .closest(
-                              ".smm-msg-inline-actions, .smm-msg-inline-row, .smm-msg-manual-inline",
-                          )
-                          .getAttribute("data-sigil-percent"),
-                          null,
-                      ),
-                  );
-                  const sigilFromMessage = detectNearestSigilPercentAboveNode(
-                      messageFavoriteButton.closest(
-                          ".smm-msg-inline-actions, .smm-msg-inline-row, .smm-msg-manual-inline",
-                      ) || messageFavoriteButton,
-                  );
-                  const sigilFromIncoming = getIncomingSigilPercent(incoming);
-                  const resolvedSigilForFavorite = [
-                      sigilFromButton,
-                      sigilFromActionsNode,
-                      sigilFromMessage,
-                      sigilFromIncoming,
-                  ].find((value) => Number.isFinite(Number(value)));
-                  const result = addIncomingToFavorites({
-                      incoming,
-                      comment,
-                      sigilPercent: Number.isFinite(Number(resolvedSigilForFavorite))
-                      ? Number(resolvedSigilForFavorite)
-                      : undefined,
-                  });
-                  if (!result || !result.ok) {
-                      setStatus(state.ui, "Не удалось добавить в избранное.");
-                      return;
-                  }
-                  const message = result.updated
-                  ? "РР·Р±СЂР°РЅРЅРѕРµ РѕР±РЅРѕРІР»РµРЅРѕ."
-                  : "Добавлено в избранное.";
-                  const manualNode = messageFavoriteButton.closest(".smm-msg-manual-inline");
-                  if (manualNode) {
-                      setInfoVillageManualStatus(manualNode, message);
-                  } else {
-                      setStatus(state.ui, message);
-                  }
-                  if (state.ui && state.activeTab === "favorites") {
-                      renderActiveTab(state.ui);
-                  }
-                  return;
-              }
-              const manualButton = event.target.closest(
-                  ".smm-msg-manual-btn[data-action]",
-              );
-              if (manualButton) {
-                  if (!isInfoVillagePlanningScreen()) return;
-                  event.preventDefault();
-                  event.stopPropagation();
-                  const action = cleanText(manualButton.getAttribute("data-action"));
-                  if (!action || !PLAN_ACTIONS.includes(action)) return;
-                  const manualNode = manualButton.closest(".smm-msg-manual-inline");
-                  if (!manualNode) return;
-                  const input = manualNode.querySelector(".smm-msg-manual-datetime");
-                  const parsedDate = parseManualDateTimeInputPayload(
-                      input && input.value,
-                  );
-                  if (!parsedDate || !Number.isFinite(parsedDate.etaEpochMs)) {
-                      setInfoVillageManualStatus(
-                          manualNode,
-                          "Неверный формат. Пример: 22.03. в 00:32:46:977 или сегодня 00:32:46:977",
-                      );
-                      return;
-                  }
-                  const targetCoord =
-                        cleanText(manualNode.getAttribute("data-target-coord")) ||
-                        getInfoVillageManualTargetCoord();
-                  if (!targetCoord) {
-                      setInfoVillageManualStatus(
-                          manualNode,
-                          "Не удалось определить целевую деревню.",
-                      );
-                      return;
-                  }
-                  const targetTitle =
-                        cleanText(manualNode.getAttribute("data-target-title")) ||
-                        targetCoord;
-                  const manualIncoming = buildInfoVillageManualIncoming({
-                      targetCoord,
-                      targetTitle,
-                      etaEpochMs: parsedDate.etaEpochMs,
-                      arrivalMs: parsedDate.arrivalMs,
-                  });
-                  if (!manualIncoming) {
-                      setInfoVillageManualStatus(
-                          manualNode,
-                          "Не удалось собрать входящий приказ из введённого времени.",
-                      );
-                      return;
-                  }
-                  upsertIncomingItem(manualIncoming);
-                  manualNode
-                      .querySelectorAll(
-                      ".smm-msg-manual-btn[data-action], .smm-msg-hub-btn, .smm-msg-favorite-btn",
-                  )
-                      .forEach((button) =>
-                               button.setAttribute("data-incoming-id", manualIncoming.id),
-                              );
-                  const opened = await renderMessageInlinePlanForButton(
-                      manualButton,
-                      manualIncoming.id,
-                      action,
-                  );
-                  if (opened) {
-                      setInfoVillageManualStatus(
-                          manualNode,
-                          `Построено: ${targetCoord} · ${formatTimeWithMs(manualIncoming.etaEpochMs)}`,
-                      );
-                  } else {
-                      setInfoVillageManualStatus(
-                          manualNode,
-                          "Не удалось открыть таблицу расчёта.",
-                      );
-                  }
-                  return;
-              }
-              const msgButton = event.target.closest(
-                  ".smm-msg-plan-btn[data-action][data-incoming-id]",
-              );
-              if (!msgButton) return;
-              if (!isMessagePlanningScreen()) return;
-              event.preventDefault();
-              event.stopPropagation();
-              const incomingId = cleanText(msgButton.getAttribute("data-incoming-id"));
-              const action = cleanText(msgButton.getAttribute("data-action"));
-              if (!incomingId || !action || !PLAN_ACTIONS.includes(action)) return;
-              await renderMessageInlinePlanForButton(msgButton, incomingId, action);
-          };
-          document.addEventListener("click", clickHandler);
-          document.addEventListener("input", (event) => {
-              const panelNode = event.target.closest(".smm-msg-inline-panel");
-              if (!panelNode) return;
-              const scale = event.target.closest(".smm-row-scale");
-              if (scale) {
-                  const row = scale.closest(".smm-slice-row");
-                  if (!row) return;
-                  applyRowScaleToInputs(row);
-                  updateSliceRowState(row);
-                  updateCountdownNodes();
-                  return;
-              }
-              const input = event.target.closest(".smm-slice-input, .smm-sigil-input");
-              if (!input) return;
-              const row = input.closest(".smm-slice-row");
-              if (!row) return;
-              updateSliceRowState(row);
-              updateCountdownNodes();
+          return;
+        }
+        const incoming = getIncomingById(incomingId);
+        if (!incoming) {
+          setStatus(state.ui, "Не удалось найти атаку для избранного.");
+          return;
+        }
+        const commentResult = await askFavoriteCommentDialog({
+          title: "Добавить в избранное",
+        });
+        if (!commentResult || commentResult.canceled) return;
+        const comment = commentResult.comment;
+        const sigilFromButton = toNumber(
+          messageFavoriteButton.getAttribute("data-sigil-percent"),
+        );
+        const sigilFromActionsNode = toNumber(
+          safe(
+            () =>
+              messageFavoriteButton
+                .closest(
+                  ".smm-msg-inline-actions, .smm-msg-inline-row, .smm-msg-manual-inline",
+                )
+                .getAttribute("data-sigil-percent"),
+            null,
+          ),
+        );
+        const sigilFromMessage = detectNearestSigilPercentAboveNode(
+          messageFavoriteButton.closest(
+            ".smm-msg-inline-actions, .smm-msg-inline-row, .smm-msg-manual-inline",
+          ) || messageFavoriteButton,
+        );
+        const sigilFromIncoming = getIncomingSigilPercent(incoming);
+        const resolvedSigilForFavorite = [
+          sigilFromButton,
+          sigilFromActionsNode,
+          sigilFromMessage,
+          sigilFromIncoming,
+        ].find((value) => Number.isFinite(Number(value)));
+        const result = addIncomingToFavorites({
+          incoming,
+          comment,
+          sigilPercent: Number.isFinite(Number(resolvedSigilForFavorite))
+            ? Number(resolvedSigilForFavorite)
+            : undefined,
+        });
+        if (!result || !result.ok) {
+          setStatus(state.ui, "Не удалось добавить в избранное.");
+          return;
+        }
+        const message = result.updated
+          ? "РР·Р±СЂР°РЅРЅРѕРµ РѕР±РЅРѕРІР»РµРЅРѕ."
+          : "Добавлено в избранное.";
+        const manualNode = messageFavoriteButton.closest(".smm-msg-manual-inline");
+        if (manualNode) {
+          setInfoVillageManualStatus(manualNode, message);
+        } else {
+          setStatus(state.ui, message);
+        }
+        if (state.ui && state.activeTab === "favorites") {
+          renderActiveTab(state.ui);
+        }
+        return;
+      }
+      const manualButton = event.target.closest(
+        ".smm-msg-manual-btn[data-action]",
+      );
+      if (manualButton) {
+        if (!isInfoVillagePlanningScreen()) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const action = cleanText(manualButton.getAttribute("data-action"));
+        if (!action || !PLAN_ACTIONS.includes(action)) return;
+        const manualNode = manualButton.closest(".smm-msg-manual-inline");
+        if (!manualNode) return;
+        const input = manualNode.querySelector(".smm-msg-manual-datetime");
+        const parsedDate = parseManualDateTimeInputPayload(
+          input && input.value,
+        );
+        if (!parsedDate || !Number.isFinite(parsedDate.etaEpochMs)) {
+          setInfoVillageManualStatus(
+            manualNode,
+            "Неверный формат. Пример: 22.03. в 00:32:46:977 или сегодня 00:32:46:977",
+          );
+          return;
+        }
+        const targetCoord =
+          cleanText(manualNode.getAttribute("data-target-coord")) ||
+          getInfoVillageManualTargetCoord();
+        if (!targetCoord) {
+          setInfoVillageManualStatus(
+            manualNode,
+            "Не удалось определить целевую деревню.",
+          );
+          return;
+        }
+        const targetTitle =
+          cleanText(manualNode.getAttribute("data-target-title")) ||
+          targetCoord;
+        const manualIncoming = buildInfoVillageManualIncoming({
+          targetCoord,
+          targetTitle,
+          etaEpochMs: parsedDate.etaEpochMs,
+          arrivalMs: parsedDate.arrivalMs,
+        });
+        if (!manualIncoming) {
+          setInfoVillageManualStatus(
+            manualNode,
+            "Не удалось собрать входящий приказ из введённого времени.",
+          );
+          return;
+        }
+        upsertIncomingItem(manualIncoming);
+          manualNode
+            .querySelectorAll(
+            ".smm-msg-manual-btn[data-action], .smm-msg-hub-btn, .smm-msg-favorite-btn",
+          )
+            .forEach((button) =>
+              button.setAttribute("data-incoming-id", manualIncoming.id),
+            );
+        const opened = await renderMessageInlinePlanForButton(
+          manualButton,
+          manualIncoming.id,
+          action,
+        );
+        if (opened) {
+          setInfoVillageManualStatus(
+            manualNode,
+            `Построено: ${targetCoord} · ${formatTimeWithMs(manualIncoming.etaEpochMs)}`,
+          );
+        } else {
+          setInfoVillageManualStatus(
+            manualNode,
+            "Не удалось открыть таблицу расчёта.",
+          );
+        }
+        return;
+      }
+      const msgButton = event.target.closest(
+        ".smm-msg-plan-btn[data-action][data-incoming-id]",
+      );
+      if (!msgButton) return;
+      if (!isMessagePlanningScreen()) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const incomingId = cleanText(msgButton.getAttribute("data-incoming-id"));
+      const action = cleanText(msgButton.getAttribute("data-action"));
+      if (!incomingId || !action || !PLAN_ACTIONS.includes(action)) return;
+      await renderMessageInlinePlanForButton(msgButton, incomingId, action);
+    };
+    document.addEventListener("click", clickHandler);
+    document.addEventListener("input", (event) => {
+      const panelNode = event.target.closest(".smm-msg-inline-panel");
+      if (!panelNode) return;
+      const scale = event.target.closest(".smm-row-scale");
+      if (scale) {
+        const row = scale.closest(".smm-slice-row");
+        if (!row) return;
+        applyRowScaleToInputs(row);
+        updateSliceRowState(row);
+        updateCountdownNodes();
+        return;
+      }
+      const input = event.target.closest(".smm-slice-input, .smm-sigil-input");
+      if (!input) return;
+      const row = input.closest(".smm-slice-row");
+      if (!row) return;
+      updateSliceRowState(row);
+      updateCountdownNodes();
+    });
+    document.addEventListener("change", (event) => {
+      const groupSelect = event.target.closest(
+        'select[data-village-group-select="1"]',
+      );
+      if (!groupSelect) return;
+      const panelNode = groupSelect.closest(".smm-msg-inline-panel");
+      if (!panelNode) return;
+      const nextGroupId = normalizeVillageGroupId(groupSelect.value);
+      groupSelect.disabled = true;
+      (async () => {
+        try {
+          const changedResult = await switchVillageGroupAndReloadTroops({
+            nextGroupId,
+            panelNode,
           });
-          document.addEventListener("change", (event) => {
-              const groupSelect = event.target.closest(
-                  'select[data-village-group-select="1"]',
-              );
-              if (!groupSelect) return;
-              const panelNode = groupSelect.closest(".smm-msg-inline-panel");
-              if (!panelNode) return;
-              const nextGroupId = normalizeVillageGroupId(groupSelect.value);
-              groupSelect.disabled = true;
-              (async () => {
-                  try {
-                      const changedResult = await switchVillageGroupAndReloadTroops({
-                          nextGroupId,
-                          panelNode,
-                      });
-                      if (!changedResult.changed) {
-                          setMessageInlinePanelStatus(
-                              panelNode,
-                              `Группа «${changedResult.groupLabel}» уже выбрана.`,
-                          );
-                          syncAllVillageGroupSelects(document);
-                          return;
-                      }
-                      const statusText = `Группа «${changedResult.groupLabel}»: загружено деревень ${changedResult.villagesCount}.`;
-                      rerenderAllMessageInlinePanels(statusText);
-                      if (state.ui) {
-                          renderMeta(state.ui, state.snapshot);
-                          renderActiveTab(state.ui);
-                          setStatus(state.ui, statusText);
-                      }
-                  } catch (error) {
-                      const text = cleanText(error && error.message) || "unknown";
-                      setMessageInlinePanelStatus(
-                          panelNode,
-                          `Ошибка загрузки группы: ${text}`,
-                      );
-                      if (state.ui) setStatus(state.ui, `Ошибка загрузки группы: ${text}`);
-                  } finally {
-                      syncAllVillageGroupSelects(document);
-                      groupSelect.disabled = false;
-                      const refreshedSelect = panelNode.querySelector(
-                          ".smm-msg-inline-group-select",
-                      );
-                      if (refreshedSelect) refreshedSelect.disabled = false;
-                  }
-              })();
-          });
-          state.messageActionListenerBound = true;
-          safe(() => {
-              window[MESSAGE_ACTION_LISTENER_BOUND_KEY] = true;
-              window[MESSAGE_ACTION_LISTENER_VERSION_KEY] = VERSION;
-              window[MESSAGE_ACTION_LISTENER_HANDLER_KEY] = clickHandler;
-              return true;
-          }, false);
-      };
-      const shouldUseMessageInlineScenario = () => {
-          if (!isMessagePlanningScreen()) return false;
-          const hadInlineArtifacts = Boolean(
-              document.querySelector(
-                  ".smm-msg-inline-actions, .smm-msg-inline-panel, #smm-msg-inline-fallback, .smm-msg-manual-inline",
-              ),
-          );
-          const previousRuns = Math.max(
-              0,
-              toInt(safe(() => window[MESSAGE_INLINE_LAUNCH_COUNTER_KEY], 0)) || 0,
-          );
-          safe(() => {
-              window[MESSAGE_INLINE_LAUNCH_COUNTER_KEY] = previousRuns + 1;
-              return true;
-          }, false);
-          if (previousRuns >= 1) return false;
-          if (hadInlineArtifacts) return false;
-          return true;
-      };
-      const activateIncomingPlanAction = (
-          incomingIdRaw,
-          actionRaw,
-          sourceLabel = null,
-          preferredTabRaw = null,
-      ) => {
-          const incomingId = cleanText(incomingIdRaw);
-          const action = cleanText(actionRaw);
-          if (!incomingId || !action || !PLAN_ACTIONS.includes(action)) return false;
-          setPlanAction(incomingId, action);
-          state.openIncomingId = incomingId;
-          const ownItems =
-                state.incomings && Array.isArray(state.incomings.items)
-          ? state.incomings.items
-          : [];
-          const hubItems = Array.isArray(state.hubQueryIncomings)
-          ? state.hubQueryIncomings
-          : [];
-          const massItems = Array.isArray(state.hubMassIncomings)
-          ? state.hubMassIncomings
-          : [];
-          const tribeItems = Array.isArray(state.hubTribeIncomings)
-          ? state.hubTribeIncomings
-          : [];
-          const favoriteItems = getFavoriteIncomingItems();
-          const preferredTab = cleanText(preferredTabRaw);
-          const preferFavoritesLookup =
-                preferredTab === "favorites" || state.activeTab === "favorites";
-          let selectedIncoming =
-              (preferFavoritesLookup
-               ? favoriteItems.find(
-                  (item) => String(item && item.id) === String(incomingId),
-              )
-               : null) || null;
-          if (!selectedIncoming) {
-              selectedIncoming =
-                  ownItems
-                  .concat(hubItems)
-                  .concat(massItems)
-                  .concat(tribeItems)
-                  .concat(favoriteItems)
-                  .find((item) => String(item && item.id) === String(incomingId)) ||
-                  null;
+          if (!changedResult.changed) {
+            setMessageInlinePanelStatus(
+              panelNode,
+              `Группа «${changedResult.groupLabel}» уже выбрана.`,
+            );
+            syncAllVillageGroupSelects(document);
+            return;
           }
-          const isTribeIncoming = tribeItems.some(
-              (item) => String(item && item.id) === String(incomingId),
+          const statusText = `Группа «${changedResult.groupLabel}»: загружено деревень ${changedResult.villagesCount}.`;
+          rerenderAllMessageInlinePanels(statusText);
+          if (state.ui) {
+            renderMeta(state.ui, state.snapshot);
+            renderActiveTab(state.ui);
+            setStatus(state.ui, statusText);
+          }
+        } catch (error) {
+          const text = cleanText(error && error.message) || "unknown";
+          setMessageInlinePanelStatus(
+            panelNode,
+            `Ошибка загрузки группы: ${text}`,
           );
-          const nextTab =
-                preferredTab && TOP_TABS.includes(preferredTab)
-          ? preferredTab
-          : isTribeIncoming
+          if (state.ui) setStatus(state.ui, `Ошибка загрузки группы: ${text}`);
+        } finally {
+          syncAllVillageGroupSelects(document);
+          groupSelect.disabled = false;
+          const refreshedSelect = panelNode.querySelector(
+            ".smm-msg-inline-group-select",
+          );
+          if (refreshedSelect) refreshedSelect.disabled = false;
+        }
+      })();
+    });
+    state.messageActionListenerBound = true;
+    safe(() => {
+      window[MESSAGE_ACTION_LISTENER_BOUND_KEY] = true;
+      window[MESSAGE_ACTION_LISTENER_VERSION_KEY] = VERSION;
+      window[MESSAGE_ACTION_LISTENER_HANDLER_KEY] = clickHandler;
+      return true;
+    }, false);
+  };
+  const shouldUseMessageInlineScenario = () => {
+    if (!isMessagePlanningScreen()) return false;
+    const hadInlineArtifacts = Boolean(
+      document.querySelector(
+        ".smm-msg-inline-actions, .smm-msg-inline-panel, #smm-msg-inline-fallback, .smm-msg-manual-inline",
+      ),
+    );
+    const previousRuns = Math.max(
+      0,
+      toInt(safe(() => window[MESSAGE_INLINE_LAUNCH_COUNTER_KEY], 0)) || 0,
+    );
+    safe(() => {
+      window[MESSAGE_INLINE_LAUNCH_COUNTER_KEY] = previousRuns + 1;
+      return true;
+    }, false);
+    if (previousRuns >= 1) return false;
+    if (hadInlineArtifacts) return false;
+    return true;
+  };
+  const activateIncomingPlanAction = (
+    incomingIdRaw,
+    actionRaw,
+    sourceLabel = null,
+    preferredTabRaw = null,
+  ) => {
+    const incomingId = cleanText(incomingIdRaw);
+    const action = cleanText(actionRaw);
+    if (!incomingId || !action || !PLAN_ACTIONS.includes(action)) return false;
+    setPlanAction(incomingId, action);
+    state.openIncomingId = incomingId;
+    const ownItems =
+      state.incomings && Array.isArray(state.incomings.items)
+        ? state.incomings.items
+        : [];
+    const hubItems = Array.isArray(state.hubQueryIncomings)
+      ? state.hubQueryIncomings
+      : [];
+    const massItems = Array.isArray(state.hubMassIncomings)
+      ? state.hubMassIncomings
+      : [];
+    const tribeItems = Array.isArray(state.hubTribeIncomings)
+      ? state.hubTribeIncomings
+      : [];
+    const favoriteItems = getFavoriteIncomingItems();
+    const preferredTab = cleanText(preferredTabRaw);
+    const preferFavoritesLookup =
+      preferredTab === "favorites" || state.activeTab === "favorites";
+    let selectedIncoming =
+      (preferFavoritesLookup
+        ? favoriteItems.find(
+            (item) => String(item && item.id) === String(incomingId),
+          )
+        : null) || null;
+    if (!selectedIncoming) {
+      selectedIncoming =
+        ownItems
+          .concat(hubItems)
+          .concat(massItems)
+          .concat(tribeItems)
+          .concat(favoriteItems)
+          .find((item) => String(item && item.id) === String(incomingId)) ||
+        null;
+    }
+    const isTribeIncoming = tribeItems.some(
+      (item) => String(item && item.id) === String(incomingId),
+    );
+    const nextTab =
+      preferredTab && TOP_TABS.includes(preferredTab)
+        ? preferredTab
+        : isTribeIncoming
           ? "tribe"
           : "incomings";
-          setActiveTab(nextTab);
-          renderActiveTab(state.ui);
-          const optionsCount = selectedIncoming
-          ? buildIncomingVillagePlans(selectedIncoming, {
-              action,
-          }).rows.length
-          : 0;
-          const sourcePrefix = cleanText(sourceLabel)
-          ? `${cleanText(sourceLabel)} · `
+    setActiveTab(nextTab);
+    renderActiveTab(state.ui);
+    const optionsCount = selectedIncoming
+      ? buildIncomingVillagePlans(selectedIncoming, {
+          action,
+        }).rows.length
+      : 0;
+    const sourcePrefix = cleanText(sourceLabel)
+      ? `${cleanText(sourceLabel)} · `
       : "";
-          setStatus(
-              state.ui,
-              `${sourcePrefix}Выбрано: ${PLAN_ACTION_LABELS[action]} для #${incomingId} · успевает: ${optionsCount}`,
-          );
-          return true;
+    setStatus(
+      state.ui,
+      `${sourcePrefix}Выбрано: ${PLAN_ACTION_LABELS[action]} для #${incomingId} · успевает: ${optionsCount}`,
+    );
+    return true;
+  };
+
+  const persistAll = ({
+    speedModel,
+    incomings,
+    supportIncomings,
+    troops,
+    troopsDefense,
+    snapshot,
+  }) => {
+    if (speedModel) saveJson(STORAGE_KEYS.speed, speedModel);
+    if (incomings) saveJson(STORAGE_KEYS.incomings, incomings);
+    if (supportIncomings)
+      saveJson(STORAGE_KEYS.incomingsSupports, supportIncomings);
+    if (troops) saveJson(STORAGE_KEYS.troops, troops);
+    if (troopsDefense) saveJson(STORAGE_KEYS.troopsDefense, troopsDefense);
+    if (snapshot) saveJson(STORAGE_KEYS.snapshot, snapshot);
+  };
+
+  const hydrateFromCacheAndRender = (ui) => {
+    if (!ui) return false;
+    const cachedSpeed = readJson(STORAGE_KEYS.speed);
+    const fallbackSpeed = buildSpeedModel({
+      worldSpeed: null,
+      unitSpeed: null,
+      unitBaseMinutes: UNIT_BASE_MINUTES_FALLBACK,
+      source: "fallback",
+      warning: "Speed model fallback",
+    });
+    state.speedModel =
+      cachedSpeed && typeof cachedSpeed === "object"
+        ? cachedSpeed
+        : state.speedModel || fallbackSpeed;
+
+    const cachedIncomings = readJson(STORAGE_KEYS.incomings);
+    if (cachedIncomings && Array.isArray(cachedIncomings.items)) {
+      state.incomings = enrichIncomingsWithSpeed(
+        cachedIncomings,
+        state.speedModel,
+      );
+    } else if (!state.incomings) {
+      state.incomings = {
+        version: 1,
+        fetchedAt: new Date(getServerNowMs()).toISOString(),
+        sourceUrl: null,
+        count: 0,
+        items: [],
       };
+    }
 
-      const persistAll = ({
-          speedModel,
-          incomings,
-          supportIncomings,
-          troops,
-          troopsDefense,
-          snapshot,
-      }) => {
-          if (speedModel) saveJson(STORAGE_KEYS.speed, speedModel);
-          if (incomings) saveJson(STORAGE_KEYS.incomings, incomings);
-          if (supportIncomings)
-              saveJson(STORAGE_KEYS.incomingsSupports, supportIncomings);
-          if (troops) saveJson(STORAGE_KEYS.troops, troops);
-          if (troopsDefense) saveJson(STORAGE_KEYS.troopsDefense, troopsDefense);
-          if (snapshot) saveJson(STORAGE_KEYS.snapshot, snapshot);
+    const cachedSupports = readJson(STORAGE_KEYS.incomingsSupports);
+    if (cachedSupports && Array.isArray(cachedSupports.items)) {
+      state.supportIncomings = enrichIncomingsWithSpeed(
+        cachedSupports,
+        state.speedModel,
+      );
+    } else if (!state.supportIncomings) {
+      state.supportIncomings = {
+        version: 1,
+        fetchedAt: new Date(getServerNowMs()).toISOString(),
+        sourceUrl: null,
+        count: 0,
+        items: [],
       };
+    }
 
-      const hydrateFromCacheAndRender = (ui) => {
-          if (!ui) return false;
-          const cachedSpeed = readJson(STORAGE_KEYS.speed);
-          const fallbackSpeed = buildSpeedModel({
-              worldSpeed: null,
-              unitSpeed: null,
-              unitBaseMinutes: UNIT_BASE_MINUTES_FALLBACK,
-              source: "fallback",
-              warning: "Speed model fallback",
-          });
-          state.speedModel =
-              cachedSpeed && typeof cachedSpeed === "object"
-              ? cachedSpeed
-          : state.speedModel || fallbackSpeed;
-
-          const cachedIncomings = readJson(STORAGE_KEYS.incomings);
-          if (cachedIncomings && Array.isArray(cachedIncomings.items)) {
-              state.incomings = enrichIncomingsWithSpeed(
-                  cachedIncomings,
-                  state.speedModel,
-              );
-          } else if (!state.incomings) {
-              state.incomings = {
-                  version: 1,
-                  fetchedAt: new Date(getServerNowMs()).toISOString(),
-                  sourceUrl: null,
-                  count: 0,
-                  items: [],
-              };
-          }
-
-          const cachedSupports = readJson(STORAGE_KEYS.incomingsSupports);
-          if (cachedSupports && Array.isArray(cachedSupports.items)) {
-              state.supportIncomings = enrichIncomingsWithSpeed(
-                  cachedSupports,
-                  state.speedModel,
-              );
-          } else if (!state.supportIncomings) {
-              state.supportIncomings = {
-                  version: 1,
-                  fetchedAt: new Date(getServerNowMs()).toISOString(),
-                  sourceUrl: null,
-                  count: 0,
-                  items: [],
-              };
-          }
-
-          const cachedTroops = readJson(STORAGE_KEYS.troops);
-          if (cachedTroops && Array.isArray(cachedTroops.villages)) {
-              state.troops = cachedTroops;
-          } else if (!state.troops) {
-              state.troops = {
-                  version: 1,
-                  fetchedAt: new Date(getServerNowMs()).toISOString(),
-                  sourceUrl: null,
-                  count: 0,
-                  units: [],
-                  villages: [],
-              };
-          }
-
-          const cachedTroopsDefense = readJson(STORAGE_KEYS.troopsDefense);
-          if (cachedTroopsDefense && Array.isArray(cachedTroopsDefense.villages)) {
-              state.troopsDefense = cachedTroopsDefense;
-          } else if (!state.troopsDefense) {
-              state.troopsDefense = state.troops;
-          }
-
-          const cachedOverviewCommands = readJson(STORAGE_KEYS.overviewCommands);
-          if (cachedOverviewCommands && typeof cachedOverviewCommands === "object") {
-              state.overviewCommandsDump = cachedOverviewCommands;
-          } else if (!state.overviewCommandsDump) {
-              state.overviewCommandsDump = {
-                  version: 1,
-                  fetchedAt: new Date(getServerNowMs()).toISOString(),
-                  sourceUrl: null,
-                  rowsCount: 0,
-                  rows: [],
-                  commandsCount: 0,
-                  units: [],
-                  byType: { attack: 0, support: 0, return: 0, other: 0 },
-                  items: [],
-              };
-          }
-
-          const cachedOverviewUnits = readJson(STORAGE_KEYS.overviewUnits);
-          if (cachedOverviewUnits && typeof cachedOverviewUnits === "object") {
-              state.overviewUnitsDump = cachedOverviewUnits;
-          } else if (!state.overviewUnitsDump) {
-              state.overviewUnitsDump = {
-                  version: 1,
-                  fetchedAt: new Date(getServerNowMs()).toISOString(),
-                  sourceUrl: null,
-                  rowsCount: 0,
-                  rows: [],
-                  villagesCount: 0,
-                  units: [],
-                  villages: [],
-              };
-          }
-
-          const cachedOverviewUnitsDefense = readJson(
-              STORAGE_KEYS.overviewUnitsDefense,
-          );
-          if (
-              cachedOverviewUnitsDefense &&
-              typeof cachedOverviewUnitsDefense === "object"
-          ) {
-              state.overviewUnitsDefenseDump = cachedOverviewUnitsDefense;
-          } else if (!state.overviewUnitsDefenseDump) {
-              state.overviewUnitsDefenseDump = {
-                  version: 1,
-                  fetchedAt: new Date(getServerNowMs()).toISOString(),
-                  sourceUrl: null,
-                  rowsCount: 0,
-                  rows: [],
-                  villagesCount: 0,
-                  units: [],
-                  villages: [],
-              };
-          }
-
-          const cachedSnapshot = readJson(STORAGE_KEYS.snapshot);
-          if (cachedSnapshot && typeof cachedSnapshot === "object") {
-              state.snapshot = cachedSnapshot;
-              state.detectedSigilPercent = normalizeSigilPercent(
-                  cachedSnapshot.sigilPercent,
-              );
-          } else {
-              state.snapshot = buildSnapshot({
-                  speedModel: state.speedModel,
-                  incomings: state.incomings,
-                  troops: state.troops,
-                  overviewCommands: state.overviewCommandsDump,
-                  detectedSigilPercent: state.detectedSigilPercent,
-                  sigilSource: "cache",
-                  errors: [],
-              });
-          }
-
-          renderMeta(ui, state.snapshot);
-          renderActiveTab(ui);
-          state.hasPrimaryIncomingsRender = true;
-          const updatedAt =
-                cleanText(state.snapshot && state.snapshot.generatedAt) ||
-                cleanText(state.incomings && state.incomings.fetchedAt) ||
-                new Date(getServerNowMs()).toISOString();
-          setUpdated(ui, updatedAt);
-          setStatus(ui, "Показаны кэшированные данные, идёт обновление...");
-          return true;
+    const cachedTroops = readJson(STORAGE_KEYS.troops);
+    if (cachedTroops && Array.isArray(cachedTroops.villages)) {
+      state.troops = cachedTroops;
+    } else if (!state.troops) {
+      state.troops = {
+        version: 1,
+        fetchedAt: new Date(getServerNowMs()).toISOString(),
+        sourceUrl: null,
+        count: 0,
+        units: [],
+        villages: [],
       };
+    }
 
-      const refreshData = async ({ hydrateFromCacheFirst = true } = {}) => {
-          if (!state.ui) return;
-          if (state.refreshInProgress) {
-              setStatus(state.ui, "Обновление уже выполняется, подожди завершения.");
-              return;
-          }
-          state.refreshInProgress = true;
-          if (hydrateFromCacheFirst) {
-              safe(() => hydrateFromCacheAndRender(state.ui), null);
-          }
-          await ensureVillageGroupsLoaded();
-          syncAllVillageGroupSelects(document);
-          syncScheduledCommandsFromStorage();
+    const cachedTroopsDefense = readJson(STORAGE_KEYS.troopsDefense);
+    if (cachedTroopsDefense && Array.isArray(cachedTroopsDefense.villages)) {
+      state.troopsDefense = cachedTroopsDefense;
+    } else if (!state.troopsDefense) {
+      state.troopsDefense = state.troops;
+    }
 
-          setStatus(state.ui, "Загрузка данных через fetch...");
-          if (state.ui && state.ui.refreshButton)
-              state.ui.refreshButton.disabled = true;
-          state.errors = [];
-          const warnings = [];
-          let maneuverReconcileStats = null;
-          let canReconcileWithCommands = false;
-          const messageScreen = isMessagePlanningScreen();
-          const messageInlineMode = Boolean(messageScreen && state.messageMode);
-          const errorText = (reason) =>
-          cleanText(
-              reason && reason.message ? reason.message : String(reason || ""),
-          ) || "unknown";
-          const cachedIncomings = readJson(STORAGE_KEYS.incomings);
-          const cachedSupports = readJson(STORAGE_KEYS.incomingsSupports);
-          const cachedTroops = readJson(STORAGE_KEYS.troops);
-          const cachedTroopsDefense = readJson(STORAGE_KEYS.troopsDefense);
-          const cachedOverviewCommands = readJson(STORAGE_KEYS.overviewCommands);
-          const cachedOverviewUnits = readJson(STORAGE_KEYS.overviewUnits);
-          const cachedOverviewUnitsDefense = readJson(
-              STORAGE_KEYS.overviewUnitsDefense,
-          );
-          saveScheduledCommands();
-          const progressTracker = createProgressTracker(state.ui, 7);
-          try {
-              const speedResultPromise = toSettledResult(
-                  progressTracker.track(loadSpeedModel(), "скорость"),
-              );
-              const incomingsResultPromise = toSettledResult(
-                  progressTracker.track(fetchIncomingsAttacks(), "входящие атаки"),
-              );
-              const supportsResultPromise = toSettledResult(
-                  progressTracker.track(fetchIncomingsSupports(), "входящие подкрeпы"),
-              );
-              const tribeSigilResultPromise = toSettledResult(
-                  progressTracker.track(fetchTribeSigilPercent(), "сигил"),
-              );
-              const [speedResult, incomingsResult, supportsResult, tribeSigilResult] =
-                    await Promise.all([
-                        speedResultPromise,
-                        incomingsResultPromise,
-                        supportsResultPromise,
-                        tribeSigilResultPromise,
-                    ]);
-              await sleep(220);
-              const overviewCommandsResult = await toSettledResult(
-                  progressTracker.track(
-                      fetchOverviewCommandsDump({ groupIdRaw: "0" }),
-                      "приказы",
-                  ),
-              );
-              await sleep(320);
-              const overviewUnitsResult = await toSettledResult(
-                  progressTracker.track(fetchOverviewUnitsDump(), "войска в деревне"),
-              );
-              await sleep(220);
-              const overviewUnitsDefenseResult = await toSettledResult(
-                  progressTracker.track(fetchOverviewUnitsDump("all"), "войска всего"),
-              );
-
-              if (speedResult.status === "fulfilled") {
-                  state.speedModel = speedResult.value;
-              } else {
-                  state.speedModel = buildSpeedModel({
-                      worldSpeed: null,
-                      unitSpeed: null,
-                      unitBaseMinutes: UNIT_BASE_MINUTES_FALLBACK,
-                      source: "fallback",
-                      warning: "Speed model failed, fallback used",
-                      error: cleanText(speedResult.reason && speedResult.reason.message),
-                  });
-                  state.errors.push(
-                      `speed: ${cleanText(speedResult.reason && speedResult.reason.message)}`,
-                  );
-              }
-
-              if (incomingsResult.status === "fulfilled") {
-                  state.incomings = enrichIncomingsWithSpeed(
-                      incomingsResult.value,
-                      state.speedModel,
-                  );
-              } else {
-                  if (cachedIncomings && Array.isArray(cachedIncomings.items)) {
-                      state.incomings = enrichIncomingsWithSpeed(
-                          cachedIncomings,
-                          state.speedModel,
-                      );
-                      warnings.push(
-                          `incomings: использован кэш (${errorText(incomingsResult.reason)})`,
-                      );
-                  } else {
-                      state.incomings = {
-                          version: 1,
-                          fetchedAt: new Date(getServerNowMs()).toISOString(),
-                          sourceUrl: null,
-                          count: 0,
-                          items: [],
-                      };
-                      state.errors.push(`incomings: ${errorText(incomingsResult.reason)}`);
-                  }
-              }
-
-              if (supportsResult.status === "fulfilled") {
-                  state.supportIncomings = enrichIncomingsWithSpeed(
-                      supportsResult.value,
-                      state.speedModel,
-                  );
-                  saveJson(STORAGE_KEYS.incomingsSupports, state.supportIncomings);
-              } else {
-                  if (cachedSupports && Array.isArray(cachedSupports.items)) {
-                      state.supportIncomings = enrichIncomingsWithSpeed(
-                          cachedSupports,
-                          state.speedModel,
-                      );
-                      saveJson(STORAGE_KEYS.incomingsSupports, state.supportIncomings);
-                      warnings.push(
-                          `supports: использован кэш (${errorText(supportsResult.reason)})`,
-                      );
-                  } else {
-                      state.supportIncomings = {
-                          version: 1,
-                          fetchedAt: new Date(getServerNowMs()).toISOString(),
-                          sourceUrl: null,
-                          count: 0,
-                          items: [],
-                      };
-                      saveJson(STORAGE_KEYS.incomingsSupports, state.supportIncomings);
-                      state.errors.push(`supports: ${errorText(supportsResult.reason)}`);
-                  }
-              }
-
-              if (
-                  state.supportIncomings &&
-                  Array.isArray(state.supportIncomings.items) &&
-                  state.supportIncomings.items.length
-              ) {
-                  try {
-                      const enrichedSupports =
-                            await enrichSupportIncomingsWithCommandDetails(
-                                state.supportIncomings,
-                                state.speedModel,
-                            );
-                      state.supportIncomings = enrichIncomingsWithSpeed(
-                          enrichedSupports,
-                          state.speedModel,
-                      );
-                      saveJson(STORAGE_KEYS.incomingsSupports, state.supportIncomings);
-                  } catch (error) {
-                      warnings.push(`supports_details: ${errorText(error)}`);
-                  }
-              }
-
-              if (overviewUnitsResult.status === "fulfilled") {
-                  state.troops = {
-                      version: 1,
-                      fetchedAt: overviewUnitsResult.value.fetchedAt,
-                      sourceUrl: overviewUnitsResult.value.sourceUrl,
-                      count: overviewUnitsResult.value.villagesCount || 0,
-                      units: overviewUnitsResult.value.units || [],
-                      villages: overviewUnitsResult.value.villages || [],
-                      warning: null,
-                  };
-              } else {
-                  const isHomeTroopsPayload = (payload) => {
-                      const villages =
-                            payload && Array.isArray(payload.villages) ? payload.villages : [];
-                      if (!villages.length) return false;
-                      const allowed = new Set([
-                          "in_village_row",
-                          "home_link_row",
-                          "own_home_single_row",
-                          "own_home_row",
-                      ]);
-                      const withSource = villages.filter((v) =>
-                                                         cleanText(v && v.troopsSource),
-                                                        );
-                      if (!withSource.length) return false;
-                      return withSource.every((v) =>
-                                              allowed.has(cleanText(v.troopsSource)),
-                                             );
-                  };
-
-                  const cachedOverviewTroopsPayload =
-                        cachedOverviewUnits &&
-                        Array.isArray(cachedOverviewUnits.villages) &&
-                        cachedOverviewUnits.villages.length
-                  ? {
-                      version: 1,
-                      fetchedAt:
-                      cachedOverviewUnits.fetchedAt ||
-                      new Date(getServerNowMs()).toISOString(),
-                      sourceUrl: cachedOverviewUnits.sourceUrl || null,
-                      count:
-                      cachedOverviewUnits.villagesCount ||
-                      cachedOverviewUnits.villages.length,
-                      units: cachedOverviewUnits.units || [],
-                      villages: cachedOverviewUnits.villages || [],
-                      warning: `cache fallback: ${errorText(overviewUnitsResult.reason)}`,
-                  }
-                  : null;
-                  const fallbackTroops =
-                        cachedOverviewTroopsPayload &&
-                        isHomeTroopsPayload(cachedOverviewTroopsPayload)
-                  ? cachedOverviewTroopsPayload
-                  : cachedTroops &&
-                        Array.isArray(cachedTroops.villages) &&
-                        cachedTroops.villages.length
-                  ? isHomeTroopsPayload(cachedTroops)
-                  ? cachedTroops
-                  : null
-                  : null;
-
-                  if (fallbackTroops) {
-                      state.troops = fallbackTroops;
-                      warnings.push(
-                          `troops: использован кэш (${errorText(overviewUnitsResult.reason)})`,
-                      );
-                  } else {
-                      state.troops = {
-                          version: 1,
-                          fetchedAt: new Date(getServerNowMs()).toISOString(),
-                          sourceUrl: null,
-                          count: 0,
-                          units: [],
-                          villages: [],
-                          warning: errorText(overviewUnitsResult.reason),
-                      };
-                      state.errors.push(`troops: ${errorText(overviewUnitsResult.reason)}`);
-                  }
-              }
-
-              if (overviewUnitsDefenseResult.status === "fulfilled") {
-                  state.troopsDefense = {
-                      version: 1,
-                      fetchedAt: overviewUnitsDefenseResult.value.fetchedAt,
-                      sourceUrl: overviewUnitsDefenseResult.value.sourceUrl,
-                      count: overviewUnitsDefenseResult.value.villagesCount || 0,
-                      units: overviewUnitsDefenseResult.value.units || [],
-                      villages: overviewUnitsDefenseResult.value.villages || [],
-                      warning: null,
-                  };
-                  saveJson(STORAGE_KEYS.troopsDefense, state.troopsDefense);
-              } else {
-                  const cachedOverviewDefenseTroopsPayload =
-                        cachedOverviewUnitsDefense &&
-                        Array.isArray(cachedOverviewUnitsDefense.villages) &&
-                        cachedOverviewUnitsDefense.villages.length
-                  ? {
-                      version: 1,
-                      fetchedAt:
-                      cachedOverviewUnitsDefense.fetchedAt ||
-                      new Date(getServerNowMs()).toISOString(),
-                      sourceUrl: cachedOverviewUnitsDefense.sourceUrl || null,
-                      count:
-                      cachedOverviewUnitsDefense.villagesCount ||
-                      cachedOverviewUnitsDefense.villages.length,
-                      units: cachedOverviewUnitsDefense.units || [],
-                      villages: cachedOverviewUnitsDefense.villages || [],
-                      warning: `cache fallback: ${errorText(overviewUnitsDefenseResult.reason)}`,
-                  }
-                  : null;
-                  const fallbackDefenseTroops =
-                        cachedOverviewDefenseTroopsPayload ||
-                        (cachedTroopsDefense &&
-                         Array.isArray(cachedTroopsDefense.villages) &&
-                         cachedTroopsDefense.villages.length
-                         ? cachedTroopsDefense
-                         : null);
-
-                  if (fallbackDefenseTroops) {
-                      state.troopsDefense = fallbackDefenseTroops;
-                      warnings.push(
-                          `troops_defense: использован кэш (${errorText(overviewUnitsDefenseResult.reason)})`,
-                      );
-                  } else {
-                      state.troopsDefense = state.troops;
-                      warnings.push(
-                          `troops_defense: fallback к troops (${errorText(overviewUnitsDefenseResult.reason)})`,
-                      );
-                  }
-              }
-
-              if (overviewCommandsResult.status === "fulfilled") {
-                  let commandsDump = overviewCommandsResult.value;
-                  try {
-                      commandsDump =
-                          await enrichOverviewCommandsWithRouteDetails(commandsDump);
-                  } catch (routeError) {
-                      warnings.push(`overview_commands_route: ${errorText(routeError)}`);
-                  }
-                  state.overviewCommandsDump = commandsDump;
-                  saveJson(STORAGE_KEYS.overviewCommands, state.overviewCommandsDump);
-                  canReconcileWithCommands = true;
-              } else {
-                  if (
-                      cachedOverviewCommands &&
-                      (Array.isArray(cachedOverviewCommands.rows) ||
-                       Array.isArray(cachedOverviewCommands.items))
-                  ) {
-                      state.overviewCommandsDump = {
-                          ...cachedOverviewCommands,
-                          cacheFallback: true,
-                          error: errorText(overviewCommandsResult.reason),
-                      };
-                      saveJson(STORAGE_KEYS.overviewCommands, state.overviewCommandsDump);
-                      warnings.push(
-                          `overview_commands: использован кэш (${errorText(overviewCommandsResult.reason)})`,
-                      );
-                      canReconcileWithCommands = false;
-                  } else {
-                      state.overviewCommandsDump = {
-                          version: 1,
-                          fetchedAt: new Date(getServerNowMs()).toISOString(),
-                          sourceUrl: null,
-                          screen: "overview_villages",
-                          mode: "commands",
-                          rowsCount: 0,
-                          rows: [],
-                          commandsCount: 0,
-                          units: [],
-                          byType: { attack: 0, support: 0, return: 0, other: 0 },
-                          items: [],
-                          warning: null,
-                          error: errorText(overviewCommandsResult.reason),
-                      };
-                      saveJson(STORAGE_KEYS.overviewCommands, state.overviewCommandsDump);
-                      state.errors.push(
-                          `overview_commands: ${errorText(overviewCommandsResult.reason)}`,
-                      );
-                  }
-              }
-
-              if (overviewUnitsResult.status === "fulfilled") {
-                  state.overviewUnitsDump = overviewUnitsResult.value;
-                  saveJson(STORAGE_KEYS.overviewUnits, state.overviewUnitsDump);
-              } else {
-                  if (cachedOverviewUnits && Array.isArray(cachedOverviewUnits.rows)) {
-                      state.overviewUnitsDump = {
-                          ...cachedOverviewUnits,
-                          cacheFallback: true,
-                          error: errorText(overviewUnitsResult.reason),
-                      };
-                      saveJson(STORAGE_KEYS.overviewUnits, state.overviewUnitsDump);
-                  } else {
-                      state.overviewUnitsDump = {
-                          version: 1,
-                          fetchedAt: new Date(getServerNowMs()).toISOString(),
-                          sourceUrl: null,
-                          screen: "overview_villages",
-                          mode: "units",
-                          rowsCount: 0,
-                          rows: [],
-                          villagesCount: 0,
-                          units: [],
-                          villages: [],
-                          error: errorText(overviewUnitsResult.reason),
-                      };
-                      saveJson(STORAGE_KEYS.overviewUnits, state.overviewUnitsDump);
-                  }
-              }
-
-              if (overviewUnitsDefenseResult.status === "fulfilled") {
-                  state.overviewUnitsDefenseDump = overviewUnitsDefenseResult.value;
-                  saveJson(
-                      STORAGE_KEYS.overviewUnitsDefense,
-                      state.overviewUnitsDefenseDump,
-                  );
-              } else {
-                  if (
-                      cachedOverviewUnitsDefense &&
-                      Array.isArray(cachedOverviewUnitsDefense.rows)
-                  ) {
-                      state.overviewUnitsDefenseDump = {
-                          ...cachedOverviewUnitsDefense,
-                          cacheFallback: true,
-                          error: errorText(overviewUnitsDefenseResult.reason),
-                      };
-                      saveJson(
-                          STORAGE_KEYS.overviewUnitsDefense,
-                          state.overviewUnitsDefenseDump,
-                      );
-                  } else {
-                      state.overviewUnitsDefenseDump = {
-                          version: 1,
-                          fetchedAt: new Date(getServerNowMs()).toISOString(),
-                          sourceUrl: null,
-                          screen: "overview_villages",
-                          mode: "units",
-                          type: "all",
-                          rowsCount: 0,
-                          rows: [],
-                          villagesCount: 0,
-                          units: [],
-                          villages: [],
-                          error: errorText(overviewUnitsDefenseResult.reason),
-                      };
-                      saveJson(
-                          STORAGE_KEYS.overviewUnitsDefense,
-                          state.overviewUnitsDefenseDump,
-                      );
-                  }
-              }
-
-              state.messageMode = messageInlineMode;
-              if (messageInlineMode) {
-                  const messagePayload = parseMessagePlanningPayload(document);
-                  if (
-                      messagePayload &&
-                      messagePayload.dump &&
-                      Array.isArray(messagePayload.dump.items) &&
-                      messagePayload.dump.items.length
-                  ) {
-                      state.incomings = enrichIncomingsWithSpeed(
-                          messagePayload.dump,
-                          state.speedModel,
-                      );
-                      warnings.push(
-                          `message_parser: найдено ${messagePayload.dump.items.length} целей из текущей страницы`,
-                      );
-                  } else {
-                      warnings.push("message_parser: цели в текущем сообщении не найдены");
-                  }
-                  renderMessageInlineActionButtons(
-                      messagePayload && Array.isArray(messagePayload.anchors)
-                      ? messagePayload.anchors
-                      : [],
-                  );
-                  const forumAutoFavoriteResult = runForumAutoFavoriteImport({
-                      payload: messagePayload,
-                      phase: "refresh",
-                      notifyOnAdd: false,
-                  });
-                  scheduleForumAutoFavoriteImportRetries();
-                  if (
-                      forumAutoFavoriteResult &&
-                      Number(forumAutoFavoriteResult.added) > 0
-                  ) {
-                      warnings.push(
-                          `forum_auto_favorites: +${forumAutoFavoriteResult.added}`,
-                      );
-                  }
-              } else if (!messageScreen) {
-                  clearMessageInlineActionButtons();
-              }
-
-              if (canReconcileWithCommands) {
-                  maneuverReconcileStats = reconcileScheduledCommandsWithOwnCommands(
-                      state.overviewCommandsDump &&
-                      Array.isArray(state.overviewCommandsDump.items)
-                      ? state.overviewCommandsDump.items
-                      : [],
-                      getServerNowMs(),
-                  );
-              } else {
-                  saveScheduledCommands();
-              }
-
-              const ownIncomingIds =
-                    state.incomings && Array.isArray(state.incomings.items)
-              ? state.incomings.items.map((item) => String((item && item.id) || ""))
-              : [];
-              const hubIncomingIds = Array.isArray(state.hubQueryIncomings)
-              ? state.hubQueryIncomings.map((item) => String((item && item.id) || ""))
-              : [];
-              const massIncomingIds = Array.isArray(state.hubMassIncomings)
-              ? state.hubMassIncomings.map((item) => String((item && item.id) || ""))
-              : [];
-              const tribeIncomingIds = Array.isArray(state.hubTribeIncomings)
-              ? state.hubTribeIncomings.map((item) => String((item && item.id) || ""))
-              : [];
-              const knownIncomingIds = new Set(
-                  ownIncomingIds
-                  .concat(hubIncomingIds)
-                  .concat(massIncomingIds)
-                  .concat(tribeIncomingIds)
-                  .filter(Boolean),
-              );
-              if (
-                  state.openIncomingId &&
-                  !knownIncomingIds.has(String(state.openIncomingId))
-              ) {
-                  state.openIncomingId = null;
-              }
-
-              const localSigilPercent = detectActiveSigilPercent();
-              const tribeSigilPercent =
-                    tribeSigilResult.status === "fulfilled"
-              ? toNumber(tribeSigilResult.value.value)
-              : null;
-              const sigilCandidates = [localSigilPercent, tribeSigilPercent].filter(
-                  (value) => Number.isFinite(value),
-              );
-              state.detectedSigilPercent = sigilCandidates.length
-                  ? normalizeSigilPercent(Math.max(...sigilCandidates))
-              : 0;
-              const sigilSource =
-                    Number.isFinite(tribeSigilPercent) &&
-                    tribeSigilPercent === state.detectedSigilPercent
-              ? `tribe:${cleanText(tribeSigilResult.value.source) || "unknown"}`
-          : "page";
-
-              state.snapshot = buildSnapshot({
-                  speedModel: state.speedModel,
-                  incomings: state.incomings,
-                  troops: state.troops,
-                  overviewCommands: state.overviewCommandsDump,
-                  detectedSigilPercent: state.detectedSigilPercent,
-                  sigilSource,
-                  errors: state.errors.slice(),
-              });
-
-              persistAll({
-                  speedModel: state.speedModel,
-                  incomings: state.messageMode ? null : state.incomings,
-                  supportIncomings: state.supportIncomings,
-                  troops: state.troops,
-                  troopsDefense: state.troopsDefense,
-                  snapshot: state.snapshot,
-              });
-
-              renderMeta(state.ui, state.snapshot);
-              if (hasInlinePlanningPanelOpen()) {
-                  state.pendingActiveTabRerender = true;
-              } else {
-                  renderActiveTab(state.ui);
-              }
-              state.hasPrimaryIncomingsRender = true;
-              const activeHubConnection = normalizeHubConnection(state.hubConnection);
-              if (cleanText(activeHubConnection && activeHubConnection.url)) {
-                  void loadHubQueryIncomingsAsync({ force: true, silent: true });
-                  void loadHubOwnQueriesAsync({ force: true, silent: true });
-                  void loadHubMassIncomingsAsync({ force: true, silent: true });
-                  if (getUiSetting("exchangeTribeAttacks")) {
-                      void loadHubTribeIncomingsAsync({ force: true, silent: true });
-                  } else {
-                      clearHubTribeIncomings();
-                  }
-                  if (getUiSetting("loadPlanFromHub")) {
-                      void loadHubPlanFromHubAsync({ force: true, silent: true });
-                  }
-              } else {
-                  clearHubQueryIncomings();
-                  clearHubOwnQueries();
-                  clearHubMassIncomings();
-                  clearHubTribeIncomings();
-              }
-              setUpdated(state.ui, state.snapshot.generatedAt);
-              const maneuverSummary =
-                    maneuverReconcileStats && maneuverReconcileStats.finalizedCount > 0
-              ? ` · манёвры: успешно ${maneuverReconcileStats.successCount}, не в тайминг ${maneuverReconcileStats.timingMissCount}, пропущено ${maneuverReconcileStats.missedCount}`
-          : "";
-
-              if (state.errors.length) {
-                  setStatus(
-                      state.ui,
-                      `Готово с ошибками: ${state.errors.join(" | ")}${maneuverSummary}`,
-                  );
-              } else if (warnings.length) {
-                  setStatus(
-                      state.ui,
-                      `Готово: часть данных из кэша · ${warnings.join(" | ")}${maneuverSummary}`,
-                  );
-              } else {
-                  setStatus(
-                      state.ui,
-                      `Готово: данные обновлены и сохранены в localStorage${maneuverSummary}`,
-                  );
-              }
-              if (state.ui && state.ui.refreshButton)
-                  state.ui.refreshButton.disabled = false;
-
-              console.log(`${LOG_PREFIX} refresh complete`, {
-                  speedModel: state.speedModel,
-                  incomings: state.incomings,
-                  supportIncomings: state.supportIncomings,
-                  troops: state.troops,
-                  troopsDefense: state.troopsDefense,
-                  snapshot: state.snapshot,
-              });
-          } catch (error) {
-              state.errors.push(`refresh: ${errorText(error)}`);
-              setStatus(state.ui, `Ошибка обновления: ${errorText(error)}`);
-              console.error(`${LOG_PREFIX} refresh failed`, error);
-          } finally {
-              state.refreshInProgress = false;
-              progressTracker.finish();
-              if (state.ui && state.ui.refreshButton)
-                  state.ui.refreshButton.disabled = false;
-              flushDeferredUiRerenders();
-          }
+    const cachedOverviewCommands = readJson(STORAGE_KEYS.overviewCommands);
+    if (cachedOverviewCommands && typeof cachedOverviewCommands === "object") {
+      state.overviewCommandsDump = cachedOverviewCommands;
+    } else if (!state.overviewCommandsDump) {
+      state.overviewCommandsDump = {
+        version: 1,
+        fetchedAt: new Date(getServerNowMs()).toISOString(),
+        sourceUrl: null,
+        rowsCount: 0,
+        rows: [],
+        commandsCount: 0,
+        units: [],
+        byType: { attack: 0, support: 0, return: 0, other: 0 },
+        items: [],
       };
+    }
 
-      const initUi = () => {
-          state.ui = createOverlay();
-          applyMobileHeaderActionButtons(state.ui);
-          initVillageGroupState();
-          loadUiSettings();
-          state.planActions = loadPlanActions();
-          loadCalcDisabledUnits();
-          loadHiddenIncomings();
-          loadHiddenVillageGroups();
-          loadFavoriteEntries();
-          loadArchivedManeuvers();
-          loadScheduledCommands();
-          state.hubConnection = loadHubConnection();
-          state.hubLastSyncAtMs = null;
-          state.hubLastSyncError = null;
-          state.hubLastSyncStats = null;
-          state.hubLastCommandsFetchMs = 0;
-          state.hubQueryIncomings = [];
-          state.hubQueryThreshold = null;
-          state.hubQueryLastLoadedMs = null;
-          state.hubQueryLoading = false;
-          state.hubQueryError = null;
-          state.hubOwnQueries = [];
-          state.hubOwnQueriesLastLoadedMs = null;
-          state.hubOwnQueriesLoading = false;
-          state.hubOwnQueriesError = null;
-          state.hubMassIncomings = [];
-          state.hubMassLastLoadedMs = null;
-          state.hubMassLoading = false;
-          state.hubMassError = null;
-          state.hubTribeIncomings = [];
-          state.hubTribeTroopsRows = [];
-          state.hubTribeLastLoadedMs = null;
-          state.hubTribeLoading = false;
-          state.hubTribeError = null;
-          state.hubTribeLastFingerprint = null;
-          state.hubTribeSyncError = null;
-          state.hubTribeLastSyncAtMs = null;
-          state.hubPlanLoading = false;
-          state.hubPlanError = null;
-          state.hubPlanLastLoadedMs = null;
-          state.hubPlanLastFingerprint = null;
-          state.hasPrimaryIncomingsRender = false;
-          state.refreshInProgress = false;
-          state.pendingActiveTabRerender = false;
-          state.pendingPlanRerender = false;
-          state.pendingHubTabRerender = false;
-          state.hubEntries = [];
-          state.activeTab = loadActiveTab();
-          hydrateFromCacheAndRender(state.ui);
+    const cachedOverviewUnits = readJson(STORAGE_KEYS.overviewUnits);
+    if (cachedOverviewUnits && typeof cachedOverviewUnits === "object") {
+      state.overviewUnitsDump = cachedOverviewUnits;
+    } else if (!state.overviewUnitsDump) {
+      state.overviewUnitsDump = {
+        version: 1,
+        fetchedAt: new Date(getServerNowMs()).toISOString(),
+        sourceUrl: null,
+        rowsCount: 0,
+        rows: [],
+        villagesCount: 0,
+        units: [],
+        villages: [],
+      };
+    }
 
-          const closeHubDialog = () => {
-              if (!state.ui || !state.ui.hubDialog) return;
-              state.ui.hubDialog.hidden = true;
-          };
-          const openHubDialog = () => {
-              if (!state.ui || !state.ui.hubDialog) return;
-              state.ui.hubDialog.hidden = false;
-              state.ui.hubDialog.setAttribute("data-mode", "connect");
-              if (state.ui.hubAddressInput) {
-                  const current = cleanText(state.ui.hubAddressInput.value);
-                  const storedUrl = cleanText(
-                      state.hubConnection && state.hubConnection.url,
-                  );
-                  state.ui.hubAddressInput.value = current || storedUrl || "";
-                  state.ui.hubAddressInput.focus();
-                  state.ui.hubAddressInput.select();
-              }
-              setStatus(state.ui, "Хаб: укажи адрес GAS и нажми «Подключиться».");
-          };
-          const closeSettingsDialog = () => {
-              if (!state.ui || !state.ui.settingsDialog) return;
-              if (state.ui.settingsForceSigilInput) {
-                  applyForcedSigilFromInput();
-              }
-              state.ui.settingsDialog.hidden = true;
-          };
-          const syncSettingsDialogUi = () => {
-              if (!state.ui) return;
-              state.uiSettings = normalizeUiSettings(state.uiSettings);
-              state.ui.settingsCheckboxes.forEach((checkbox) => {
-                  const key = cleanText(
-                      checkbox && checkbox.getAttribute("data-setting-key"),
-                  );
-                  if (!key) return;
-                  checkbox.checked = getUiSetting(key);
-              });
-              if (state.ui.settingsHubPollInput) {
-                  const currentSeconds = Math.round(getHubSyncIntervalMs() / 1000);
-                  state.ui.settingsHubPollInput.value = String(currentSeconds);
-              }
-              if (state.ui.settingsNearestSliceWindowInput) {
-                  state.ui.settingsNearestSliceWindowInput.value = String(
-                      getNearestSliceWindowMinutes(),
-                  );
-              }
-              if (state.ui.settingsForceSigilInput) {
-                  const forcedSigilValue = normalizeUiForcedSigilPercent(
-                      getUiSetting("forceSigilPercent"),
-                  );
-                  state.ui.settingsForceSigilInput.value = Number.isFinite(forcedSigilValue)
-                      ? String(forcedSigilValue)
-                  : "";
-              }
-              const hubConnected = Boolean(
-                  cleanText(state.hubConnection && state.hubConnection.url),
-              );
-              const loadPlanCheckbox = state.ui.settingsCheckboxes.find(
-                  (node) =>
-                  cleanText(node && node.getAttribute("data-setting-key")) ===
-                  "loadPlanFromHub",
-              );
-              if (loadPlanCheckbox) {
-                  loadPlanCheckbox.disabled = !hubConnected;
-                  const wrapper = loadPlanCheckbox.closest(
-                      "[data-setting-wrap='loadPlanFromHub'], .smm-settings-item",
-                  );
-                  if (wrapper) {
-                      wrapper.classList.toggle("disabled", !hubConnected);
-                  }
-              }
-              if (state.ui.settingsForceSigilInput) {
-                  const forceSigilEnabled = Boolean(getUiSetting("forceSigilEnabled"));
-                  state.ui.settingsForceSigilInput.disabled = !forceSigilEnabled;
-                  const wrapper = state.ui.settingsForceSigilInput.closest(
-                      "[data-setting-wrap='forceSigilPercent'], .smm-settings-item",
-                  );
-                  if (wrapper) {
-                      wrapper.classList.toggle("disabled", !forceSigilEnabled);
-                  }
-              }
-          };
-          const openSettingsDialog = () => {
-              if (!state.ui || !state.ui.settingsDialog) return;
-              syncSettingsDialogUi();
-              state.ui.settingsDialog.hidden = false;
-              setStatus(
-                  state.ui,
-                  "Настройки: изменения сохраняются в localStorage сразу.",
-              );
-          };
-          const applyHubPollIntervalFromInput = () => {
-              if (!state.ui || !state.ui.settingsHubPollInput) return;
-              const rawSeconds = Number(state.ui.settingsHubPollInput.value);
-              if (!Number.isFinite(rawSeconds)) {
-                  syncSettingsDialogUi();
-                  setStatus(state.ui, "Частота опроса должна быть числом.");
-                  return;
-              }
-              const changed = setHubSyncIntervalMs(Math.round(rawSeconds * 1000));
-              const normalizedSeconds = Math.round(getHubSyncIntervalMs() / 1000);
-              state.ui.settingsHubPollInput.value = String(normalizedSeconds);
-              if (!changed) return;
-              if (cleanText(state.hubConnection && state.hubConnection.url)) {
-                  startHubSyncLoop();
-              }
-              setStatus(state.ui, `Частота опроса сервера: ${normalizedSeconds} сек.`);
-          };
-          const applyNearestSliceWindowFromInput = () => {
-              if (!state.ui || !state.ui.settingsNearestSliceWindowInput) return;
-              const rawMinutes = Number(state.ui.settingsNearestSliceWindowInput.value);
-              if (!Number.isFinite(rawMinutes)) {
-                  syncSettingsDialogUi();
-                  setStatus(
-                      state.ui,
-                      "Длинна окна для ближайших срезов должна быть числом (минуты).",
-                  );
-                  return;
-              }
-              const changed = setNearestSliceWindowMs(
-                  Math.round(rawMinutes * 60 * 1000),
-              );
-              const normalizedMinutes = getNearestSliceWindowMinutes();
-              state.ui.settingsNearestSliceWindowInput.value = String(normalizedMinutes);
-              if (!changed) return;
-              setStatus(
-                  state.ui,
-                  `Длинна окна для ближайших срезов: ${normalizedMinutes} мин.`,
-              );
-          };
-          const applyForcedSigilFromInput = () => {
-              if (!state.ui || !state.ui.settingsForceSigilInput) return;
-              const enabled = Boolean(getUiSetting("forceSigilEnabled"));
-              if (!enabled) {
-                  state.ui.settingsForceSigilInput.value = "";
-                  setUiForcedSigilPercent(null);
-                  return;
-              }
-              const raw = cleanText(state.ui.settingsForceSigilInput.value);
-              const normalized = normalizeUiForcedSigilPercent(raw);
-              if (!Number.isFinite(normalized)) {
-                  state.ui.settingsForceSigilInput.value = "";
-                  setUiForcedSigilPercent(null);
-                  setStatus(
-                      state.ui,
-                      "Принудительный сигил: введи число от 0 до 100, например 17.",
-                  );
-                  return;
-              }
-              const changed = setUiForcedSigilPercent(normalized);
-              state.ui.settingsForceSigilInput.value = String(normalized);
-              if (changed) {
-                  setStatus(state.ui, `Принудительный сигил: ${normalized}%.`);
-                  renderActiveTab(state.ui);
-              }
-          };
+    const cachedOverviewUnitsDefense = readJson(
+      STORAGE_KEYS.overviewUnitsDefense,
+    );
+    if (
+      cachedOverviewUnitsDefense &&
+      typeof cachedOverviewUnitsDefense === "object"
+    ) {
+      state.overviewUnitsDefenseDump = cachedOverviewUnitsDefense;
+    } else if (!state.overviewUnitsDefenseDump) {
+      state.overviewUnitsDefenseDump = {
+        version: 1,
+        fetchedAt: new Date(getServerNowMs()).toISOString(),
+        sourceUrl: null,
+        rowsCount: 0,
+        rows: [],
+        villagesCount: 0,
+        units: [],
+        villages: [],
+      };
+    }
 
-          const closeOverlay = () => {
-              closeHubDialog();
-              closeSettingsDialog();
-              stopCountdownTicker();
-              stopHubSyncLoop();
-              if (state.ui && state.ui.root) {
-                  state.ui.root.remove();
-              }
-              state.ui = null;
-          };
-          const backdrop = state.ui.root.querySelector(".smm-backdrop");
-          if (backdrop) {
-              backdrop.addEventListener("click", closeOverlay);
-          }
-          if (state.ui.closeButton) {
-              state.ui.closeButton.addEventListener("click", closeOverlay);
-          }
-          if (state.ui.refreshButton) {
-              state.ui.refreshButton.addEventListener("click", () => {
-                  void refreshData();
-              });
-          }
-          if (state.ui.settingsButton) {
-              state.ui.settingsButton.addEventListener("click", () => {
-                  openSettingsDialog();
-              });
-          }
-          if (state.ui.settingsDialogCloseButton) {
-              state.ui.settingsDialogCloseButton.addEventListener("click", () => {
-                  closeSettingsDialog();
-              });
-          }
-          if (state.ui.settingsDialog) {
-              state.ui.settingsDialog.addEventListener("click", (event) => {
-                  if (event.target === state.ui.settingsDialog) {
-                      closeSettingsDialog();
-                  }
-              });
-          }
-          if (Array.isArray(state.ui.settingsCheckboxes)) {
-              state.ui.settingsCheckboxes.forEach((checkbox) => {
-                  checkbox.addEventListener("change", () => {
-                      const key = cleanText(
-                          checkbox && checkbox.getAttribute("data-setting-key"),
-                      );
-                      if (!key) return;
-                      const hubConnected = Boolean(
-                          cleanText(state.hubConnection && state.hubConnection.url),
-                      );
-                      if (key === "loadPlanFromHub" && !hubConnected) {
-                          checkbox.checked = false;
-                          syncSettingsDialogUi();
-                          setStatus(state.ui, "Сначала подключи хаб.");
-                          return;
-                      }
-                      const changed = setUiSetting(key, Boolean(checkbox.checked));
-                      syncSettingsDialogUi();
-                      if (!changed) return;
-                      if (key === "loadPlanFromHub") {
-                          if (checkbox.checked) {
-                              setStatus(state.ui, "Загрузка плана из хаба включена.");
-                              void loadHubPlanFromHubAsync({ force: true, silent: false });
-                          } else {
-                              setStatus(state.ui, "Загрузка плана из хаба выключена.");
-                          }
-                      } else if (key === "exchangeTribeAttacks") {
-                          if (!checkbox.checked) {
-                              clearHubTribeIncomings({ rerender: true });
-                              setStatus(state.ui, "Обмен племенными атаками выключен.");
-                          } else {
-                              if (hubConnected) {
-                                  void loadHubTribeIncomingsAsync({ force: true, silent: false });
-                              }
-                              setStatus(state.ui, "Обмен племенными атаками включен.");
-                          }
-                      } else if (key === "forceSigilEnabled") {
-                          if (!checkbox.checked) {
-                              setUiForcedSigilPercent(null);
-                              setStatus(state.ui, "Принудительный сигил выключен.");
-                          } else {
-                              const currentValue = normalizeUiForcedSigilPercent(
-                                  state.ui &&
-                                  state.ui.settingsForceSigilInput &&
-                                  state.ui.settingsForceSigilInput.value,
-                              );
-                              if (Number.isFinite(currentValue)) {
-                                  setUiForcedSigilPercent(currentValue);
-                                  setStatus(state.ui, `Принудительный сигил: ${currentValue}%.`);
-                              } else {
-                                  setStatus(
-                                      state.ui,
-                                      "Принудительный сигил включен. Укажи значение в поле справа.",
-                                  );
-                              }
-                          }
-                      } else if (key === "favoritesEnabled") {
-                          if (!checkbox.checked && state.activeTab === "favorites") {
-                              setActiveTab("incomings");
-                          }
-                          setStatus(
-                              state.ui,
-                              checkbox.checked
-                              ? "Р’РєР»Р°РґРєР° В«РР·Р±СЂР°РЅРЅРѕРµВ» РІРєР»СЋС‡РµРЅР°."
-                              : "Р’РєР»Р°РґРєР° В«РР·Р±СЂР°РЅРЅРѕРµВ» РІС‹РєР»СЋС‡РµРЅР°.",
-                          );
-                      } else {
-                          setStatus(state.ui, "Настройка сохранена.");
-                      }
-                      renderActiveTab(state.ui);
-                  });
-              });
-          }
-          if (state.ui.settingsForceSigilInput) {
-              state.ui.settingsForceSigilInput.addEventListener("input", () => {
-                  // Сохраняем сразу при вводе валидного значения,
-                  // чтобы переход на другой экран не терял принудительный сигил.
-                  const enabled = Boolean(getUiSetting("forceSigilEnabled"));
-                  if (!enabled) return;
-                  const raw = cleanText(state.ui.settingsForceSigilInput.value);
-                  const normalized = normalizeUiForcedSigilPercent(raw);
-                  if (!Number.isFinite(normalized)) return;
-                  const changed = setUiForcedSigilPercent(normalized);
-                  if (changed && state.ui && state.ui.settingsForceSigilInput) {
-                      renderActiveTab(state.ui);
-                  }
-              });
-              state.ui.settingsForceSigilInput.addEventListener(
-                  "change",
-                  applyForcedSigilFromInput,
-              );
-              state.ui.settingsForceSigilInput.addEventListener(
-                  "blur",
-                  applyForcedSigilFromInput,
-              );
-              state.ui.settingsForceSigilInput.addEventListener("keydown", (event) => {
-                  if (event.key !== "Enter") return;
-                  event.preventDefault();
-                  applyForcedSigilFromInput();
-              });
-          }
-          if (state.ui.settingsHubPollInput) {
-              state.ui.settingsHubPollInput.addEventListener(
-                  "change",
-                  applyHubPollIntervalFromInput,
-              );
-              state.ui.settingsHubPollInput.addEventListener(
-                  "blur",
-                  applyHubPollIntervalFromInput,
-              );
-              state.ui.settingsHubPollInput.addEventListener("keydown", (event) => {
-                  if (event.key !== "Enter") return;
-                  event.preventDefault();
-                  applyHubPollIntervalFromInput();
-              });
-          }
-          if (state.ui.settingsNearestSliceWindowInput) {
-              state.ui.settingsNearestSliceWindowInput.addEventListener(
-                  "change",
-                  applyNearestSliceWindowFromInput,
-              );
-              state.ui.settingsNearestSliceWindowInput.addEventListener(
-                  "blur",
-                  applyNearestSliceWindowFromInput,
-              );
-              state.ui.settingsNearestSliceWindowInput.addEventListener(
-                  "keydown",
-                  (event) => {
-                      if (event.key !== "Enter") return;
-                      event.preventDefault();
-                      applyNearestSliceWindowFromInput();
-                  },
-              );
-          }
-          if (state.ui.resetHiddenIncomingsButton) {
-              state.ui.resetHiddenIncomingsButton.addEventListener("click", () => {
-                  clearAllHiddenIncomings();
-                  clearAllHiddenVillageGroups();
-                  setStatus(state.ui, "Скрытые атаки и деревни очищены.");
-                  renderActiveTab(state.ui);
-              });
-          }
-          if (
-              !state.storageSyncListenerBound &&
-              typeof window !== "undefined" &&
-              window &&
-              window.addEventListener
-          ) {
-              window.addEventListener("storage", (event) => {
-                  const key = cleanText(event && event.key);
-                  if (
-                      key &&
-                      key !== STORAGE_KEYS.scheduledCommands &&
-                      key !== STORAGE_KEYS.planActions &&
-                      key !== STORAGE_KEYS.maneuversArchive &&
-                      key !== STORAGE_KEYS.uiSettings &&
-                      key !== STORAGE_KEYS.villageGroupSelection &&
-                      key !== STORAGE_KEYS.villageGroupOptions &&
-                      key !== STORAGE_KEYS.hiddenIncomings &&
-                      key !== STORAGE_KEYS.hiddenVillageGroups &&
-                      key !== STORAGE_KEYS.favorites
-                  ) {
-                      return;
-                  }
-                  if (
-                      key === STORAGE_KEYS.villageGroupSelection ||
-                      key === STORAGE_KEYS.villageGroupOptions
-                  ) {
-                      initVillageGroupState();
-                      syncAllVillageGroupSelects(document);
-                  }
-                  if (key === STORAGE_KEYS.hiddenIncomings) {
-                      loadHiddenIncomings();
-                  }
-                  if (key === STORAGE_KEYS.hiddenVillageGroups) {
-                      loadHiddenVillageGroups();
-                  }
-                  if (key === STORAGE_KEYS.favorites) {
-                      loadFavoriteEntries();
-                  }
-                  if (key === STORAGE_KEYS.uiSettings) {
-                      loadUiSettings();
-                      syncSettingsDialogUi();
-                  }
-                  state.planActions = loadPlanActions();
-                  loadArchivedManeuvers();
-                  syncScheduledCommandsFromStorage();
-                  if (!state.ui) return;
-                  if (state.activeTab === "incomings" || state.activeTab === "tribe") {
-                      requestIncomingsRerender("storage_sync");
-                      return;
-                  }
-                  if (
-                      state.activeTab === "plan" ||
-                      state.activeTab === "archive" ||
-                      state.activeTab === "favorites"
-                  ) {
-                      if (state.refreshInProgress) {
-                          if (state.activeTab === "plan") {
-                              state.pendingPlanRerender = true;
-                          }
-                          return;
-                      }
-                      renderActiveTab(state.ui);
-                  }
-              });
-              state.storageSyncListenerBound = true;
-          }
-          if (state.ui.hubDialogCloseButton) {
-              state.ui.hubDialogCloseButton.addEventListener("click", () => {
-                  closeHubDialog();
-              });
-          }
-          if (state.ui.hubDialog) {
-              state.ui.hubDialog.addEventListener("click", (event) => {
-                  if (event.target === state.ui.hubDialog) {
-                      closeHubDialog();
-                  }
-              });
-          }
-          if (state.ui.hubDialogConnectButton) {
-              state.ui.hubDialogConnectButton.addEventListener("click", () => {
-                  const address = cleanText(
-                      state.ui &&
-                      state.ui.hubAddressInput &&
-                      state.ui.hubAddressInput.value,
-                  );
-                  if (!address) {
-                      setStatus(state.ui, "Хаб: укажи адрес перед подключением.");
-                      return;
-                  }
-                  saveHubConnection({
-                      url: address,
-                      mode: "connect",
-                      connectedAt: new Date(getServerNowMs()).toISOString(),
-                  });
-                  state.hubLastSyncError = null;
-                  state.hubLastSyncStats = null;
-                  state.hubLastSyncAtMs = null;
-                  state.hubLastCommandsFetchMs = 0;
-                  startHubSyncLoop();
-                  closeHubDialog();
-                  syncSettingsDialogUi();
-                  renderActiveTab(state.ui);
-                  setStatus(state.ui, `Хаб подключён: ${address}`);
-              });
-          }
+    const cachedSnapshot = readJson(STORAGE_KEYS.snapshot);
+    if (cachedSnapshot && typeof cachedSnapshot === "object") {
+      state.snapshot = cachedSnapshot;
+      state.detectedSigilPercent = normalizeSigilPercent(
+        cachedSnapshot.sigilPercent,
+      );
+    } else {
+      state.snapshot = buildSnapshot({
+        speedModel: state.speedModel,
+        incomings: state.incomings,
+        troops: state.troops,
+        overviewCommands: state.overviewCommandsDump,
+        detectedSigilPercent: state.detectedSigilPercent,
+        sigilSource: "cache",
+        errors: [],
+      });
+    }
 
-          if (state.ui.tabs) {
-              state.ui.tabs.addEventListener("click", (event) => {
-                  const tabButton = event.target.closest(".smm-tab");
-                  if (!tabButton) return;
-                  const tab = cleanText(tabButton.getAttribute("data-tab"));
-                  if (!tab || !TOP_TABS.includes(tab) || tab === state.activeTab) return;
-                  setActiveTab(tab);
-                  renderActiveTab(state.ui);
-                  setStatus(state.ui, `Вкладка: ${TOP_TAB_LABELS[tab] || tab}`);
-              });
-          }
-          state.ui.list.addEventListener("click", async (event) => {
-              const nearestOpenButton = event.target.closest(
-                  ".smm-nearest-open-btn[data-nearest-source]",
-              );
-              if (nearestOpenButton) {
-                  const source =
-                        cleanText(nearestOpenButton.getAttribute("data-nearest-source")) ||
-                        "incomings";
-                  void openNearestSlicesDialog({ source });
-                  return;
-              }
+    renderMeta(ui, state.snapshot);
+    renderActiveTab(ui);
+    state.hasPrimaryIncomingsRender = true;
+    const updatedAt =
+      cleanText(state.snapshot && state.snapshot.generatedAt) ||
+      cleanText(state.incomings && state.incomings.fetchedAt) ||
+      new Date(getServerNowMs()).toISOString();
+    setUpdated(ui, updatedAt);
+    setStatus(ui, "Показаны кэшированные данные, идёт обновление...");
+    return true;
+  };
 
-              const nearestCloseButton = event.target.closest(".smm-nearest-close-btn");
-              if (nearestCloseButton) {
-                  closeNearestSlicesDialog();
-                  setStatus(state.ui, "Ближайшие срезы закрыты.");
-                  return;
-              }
+  const refreshData = async ({ hydrateFromCacheFirst = true } = {}) => {
+    if (!state.ui) return;
+    if (state.refreshInProgress) {
+      setStatus(state.ui, "Обновление уже выполняется, подожди завершения.");
+      return;
+    }
+    state.refreshInProgress = true;
+    if (hydrateFromCacheFirst) {
+      safe(() => hydrateFromCacheAndRender(state.ui), null);
+    }
+    await ensureVillageGroupsLoaded();
+    syncAllVillageGroupSelects(document);
+    syncScheduledCommandsFromStorage();
 
-              const nearestBackdrop = event.target.closest(
-                  ".smm-nearest-dialog-backdrop",
-              );
-              if (nearestBackdrop && event.target === nearestBackdrop) {
-                  closeNearestSlicesDialog();
-                  setStatus(state.ui, "Ближайшие срезы закрыты.");
-                  return;
-              }
+    setStatus(state.ui, "Загрузка данных через fetch...");
+    if (state.ui && state.ui.refreshButton)
+      state.ui.refreshButton.disabled = true;
+    state.errors = [];
+    const warnings = [];
+    let maneuverReconcileStats = null;
+    let canReconcileWithCommands = false;
+    const messageScreen = isMessagePlanningScreen();
+    const messageInlineMode = Boolean(messageScreen && state.messageMode);
+    const errorText = (reason) =>
+      cleanText(
+        reason && reason.message ? reason.message : String(reason || ""),
+      ) || "unknown";
+    const cachedIncomings = readJson(STORAGE_KEYS.incomings);
+    const cachedSupports = readJson(STORAGE_KEYS.incomingsSupports);
+    const cachedTroops = readJson(STORAGE_KEYS.troops);
+    const cachedTroopsDefense = readJson(STORAGE_KEYS.troopsDefense);
+    const cachedOverviewCommands = readJson(STORAGE_KEYS.overviewCommands);
+    const cachedOverviewUnits = readJson(STORAGE_KEYS.overviewUnits);
+    const cachedOverviewUnitsDefense = readJson(
+      STORAGE_KEYS.overviewUnitsDefense,
+    );
+    saveScheduledCommands();
+    const progressTracker = createProgressTracker(state.ui, 7);
+    try {
+      const speedResultPromise = toSettledResult(
+        progressTracker.track(loadSpeedModel(), "скорость"),
+      );
+      const incomingsResultPromise = toSettledResult(
+        progressTracker.track(fetchIncomingsAttacks(), "входящие атаки"),
+      );
+      const supportsResultPromise = toSettledResult(
+        progressTracker.track(fetchIncomingsSupports(), "входящие подкрeпы"),
+      );
+      const tribeSigilResultPromise = toSettledResult(
+        progressTracker.track(fetchTribeSigilPercent(), "сигил"),
+      );
+      const [speedResult, incomingsResult, supportsResult, tribeSigilResult] =
+        await Promise.all([
+          speedResultPromise,
+          incomingsResultPromise,
+          supportsResultPromise,
+          tribeSigilResultPromise,
+        ]);
+      await sleep(220);
+      const overviewCommandsResult = await toSettledResult(
+        progressTracker.track(
+          fetchOverviewCommandsDump({ groupIdRaw: "0" }),
+          "приказы",
+        ),
+      );
+      await sleep(320);
+      const overviewUnitsResult = await toSettledResult(
+        progressTracker.track(fetchOverviewUnitsDump(), "войска в деревне"),
+      );
+      await sleep(220);
+      const overviewUnitsDefenseResult = await toSettledResult(
+        progressTracker.track(fetchOverviewUnitsDump("all"), "войска всего"),
+      );
 
-              const connectHubButton = event.target.closest(".smm-hub-connect-btn");
-              if (connectHubButton) {
-                  openHubDialog();
-                  return;
-              }
-
-              const leaveHubButton = event.target.closest(".smm-hub-leave-btn");
-              if (leaveHubButton) {
-                  const previousUrl = cleanText(
-                      state.hubConnection && state.hubConnection.url,
-                  );
-                  stopHubSyncLoop();
-                  clearHubConnection();
-                  clearHubQueryIncomings();
-                  clearHubOwnQueries();
-                  clearHubMassIncomings();
-                  clearHubTribeIncomings();
-                  state.hubLastSyncAtMs = null;
-                  state.hubLastSyncError = null;
-                  state.hubLastSyncStats = null;
-                  syncSettingsDialogUi();
-                  renderActiveTab(state.ui);
-                  setStatus(
-                      state.ui,
-                      previousUrl ? `Отключено от хаба: ${previousUrl}` : "Хаб отключён.",
-                  );
-                  return;
-              }
-
-              const deleteHubQueryButton = event.target.closest(
-                  ".smm-hub-query-del-btn[data-row-key]",
-              );
-              if (deleteHubQueryButton) {
-                  const rowKey = cleanText(
-                      deleteHubQueryButton.getAttribute("data-row-key"),
-                  );
-                  if (!rowKey) {
-                      setStatus(
-                          state.ui,
-                          "Не удалось определить строку запроса для удаления.",
-                      );
-                      return;
-                  }
-                  const connection = ensureHubConnectionLoaded();
-                  const hubUrl = cleanText(connection && connection.url);
-                  if (!hubUrl) {
-                      setStatus(state.ui, "Хаб не подключён.");
-                      return;
-                  }
-                  deleteHubQueryButton.disabled = true;
-                  const previousLabel = deleteHubQueryButton.textContent;
-                  deleteHubQueryButton.textContent = "Удаляем...";
-                  (async () => {
-                      try {
-                          const response = await deleteHubOwnQuery({
-                              hubUrl,
-                              hubId: getHubSyncId(connection),
-                              nick: getHubSyncNick(),
-                              rowKey,
-                          });
-                          const removed = Number(response && response.removed) || 0;
-                          if (removed > 0) {
-                              setStatus(state.ui, "Запрос удалён из хаба.");
-                              notifyHubStatus("Запрос удалён из хаба.", {
-                                  success: true,
-                                  timeoutMs: 1800,
-                                  skipStatus: true,
-                              });
-                          } else {
-                              setStatus(state.ui, "Запрос не найден или уже удалён.");
-                          }
-                          await loadHubOwnQueriesAsync({ force: true, silent: true });
-                          void loadHubQueryIncomingsAsync({ force: true, silent: true });
-                      } catch (error) {
-                          setStatus(
-                              state.ui,
-                              `Ошибка удаления запроса: ${formatErrorText(error)}`,
-                          );
-                      } finally {
-                          deleteHubQueryButton.disabled = false;
-                          deleteHubQueryButton.textContent = previousLabel || "Удалить";
-                      }
-                  })();
-                  return;
-              }
-
-              const hideIncomingButton = event.target.closest(
-                  ".smm-hide-incoming-btn[data-hide-key]",
-              );
-              if (hideIncomingButton) {
-                  const hideKey = cleanText(
-                      hideIncomingButton.getAttribute("data-hide-key"),
-                  );
-                  if (!hideKey) {
-                      setStatus(state.ui, "Не удалось скрыть атаку: отсутствует ключ.");
-                      return;
-                  }
-                  const hidden = hideIncomingByKey(hideKey);
-                  if (!hidden) {
-                      setStatus(state.ui, "Атака уже скрыта.");
-                      return;
-                  }
-                  const hiddenIncomingId = cleanText(
-                      hideIncomingButton.getAttribute("data-incoming-id"),
-                  );
-                  if (
-                      hiddenIncomingId &&
-                      String(state.openIncomingId || "") === String(hiddenIncomingId)
-                  ) {
-                      state.openIncomingId = null;
-                  }
-                  setStatus(state.ui, "Атака скрыта.");
-                  renderActiveTab(state.ui);
-                  return;
-              }
-              const hideVillageButton = event.target.closest(
-                  ".smm-hide-village-btn[data-hide-village-key]",
-              );
-              if (hideVillageButton) {
-                  const hideVillageKey = cleanText(
-                      hideVillageButton.getAttribute("data-hide-village-key"),
-                  );
-                  if (!hideVillageKey) {
-                      setStatus(state.ui, "Не удалось скрыть деревню: отсутствует ключ.");
-                      return;
-                  }
-                  const hidden = hideVillageGroupByKey(hideVillageKey);
-                  if (!hidden) {
-                      setStatus(state.ui, "Деревня уже скрыта.");
-                      return;
-                  }
-                  state.openIncomingId = null;
-                  setStatus(state.ui, "Карточка деревни скрыта.");
-                  renderActiveTab(state.ui);
-                  return;
-              }
-
-              const unitToggleButton = event.target.closest(
-                  ".smm-unit-toggle[data-unit-toggle][data-unit]",
-              );
-              if (unitToggleButton) {
-                  const unit = cleanText(unitToggleButton.getAttribute("data-unit"));
-                  if (!unit) return;
-                  const isDisabled = toggleUnitDisabledForCalc(unit);
-                  const nearestDialog = event.target.closest(
-                      ".smm-nearest-dialog-backdrop",
-                  );
-                  if (nearestDialog) {
-                      const source =
-                            cleanText(nearestDialog.getAttribute("data-nearest-source")) ||
-                            (state.activeTab === "tribe" ? "tribe" : "incomings");
-                      void openNearestSlicesDialog({ source }).then((ok) => {
-                          if (ok) {
-                              setStatus(
-                                  state.ui,
-                                  `Ближайшие срезы: ${getUnitLabel(unit)} ${
-                  isDisabled ? "выключен" : "включен"
-                  } в расчёте.`,
-              );
-            } else {
-                setStatus(
-                    state.ui,
-                    "Не удалось пересчитать окно ближайших срезов.",
-                );
-            }
-          });
-            return;
-        }
-          rerenderOverlayAfterUnitToggle(unit, isDisabled);
-          return;
+      if (speedResult.status === "fulfilled") {
+        state.speedModel = speedResult.value;
+      } else {
+        state.speedModel = buildSpeedModel({
+          worldSpeed: null,
+          unitSpeed: null,
+          unitBaseMinutes: UNIT_BASE_MINUTES_FALLBACK,
+          source: "fallback",
+          warning: "Speed model failed, fallback used",
+          error: cleanText(speedResult.reason && speedResult.reason.message),
+        });
+        state.errors.push(
+          `speed: ${cleanText(speedResult.reason && speedResult.reason.message)}`,
+        );
       }
 
-        const etaCopyNode = event.target.closest(".smm-eta[data-copy-time]");
-        if (etaCopyNode) {
-            const value = cleanText(etaCopyNode.getAttribute("data-copy-time"));
-            if (!value) {
-                setStatus(state.ui, "Не удалось извлечь время для копирования.");
-                return;
-            }
-            copyTextToClipboard(value).then((ok) => {
-                setStatus(
-                    state.ui,
-                    ok ? `Скопировано: ${value}` : "Не удалось скопировать время.",
-                );
-            });
-            return;
-        }
-
-        const timingCopyNode = event.target.closest(
-            ".smm-plan-timing-copy[data-copy-time]",
+      if (incomingsResult.status === "fulfilled") {
+        state.incomings = enrichIncomingsWithSpeed(
+          incomingsResult.value,
+          state.speedModel,
         );
-        if (timingCopyNode) {
-            const value = cleanText(timingCopyNode.getAttribute("data-copy-time"));
-            if (!value) {
-                setStatus(state.ui, "Не удалось вычислить центр тайминга.");
-                return;
+      } else {
+        if (cachedIncomings && Array.isArray(cachedIncomings.items)) {
+          state.incomings = enrichIncomingsWithSpeed(
+            cachedIncomings,
+            state.speedModel,
+          );
+          warnings.push(
+            `incomings: использован кэш (${errorText(incomingsResult.reason)})`,
+          );
+        } else {
+          state.incomings = {
+            version: 1,
+            fetchedAt: new Date(getServerNowMs()).toISOString(),
+            sourceUrl: null,
+            count: 0,
+            items: [],
+          };
+          state.errors.push(`incomings: ${errorText(incomingsResult.reason)}`);
+        }
+      }
+
+      if (supportsResult.status === "fulfilled") {
+        state.supportIncomings = enrichIncomingsWithSpeed(
+          supportsResult.value,
+          state.speedModel,
+        );
+        saveJson(STORAGE_KEYS.incomingsSupports, state.supportIncomings);
+      } else {
+        if (cachedSupports && Array.isArray(cachedSupports.items)) {
+          state.supportIncomings = enrichIncomingsWithSpeed(
+            cachedSupports,
+            state.speedModel,
+          );
+          saveJson(STORAGE_KEYS.incomingsSupports, state.supportIncomings);
+          warnings.push(
+            `supports: использован кэш (${errorText(supportsResult.reason)})`,
+          );
+        } else {
+          state.supportIncomings = {
+            version: 1,
+            fetchedAt: new Date(getServerNowMs()).toISOString(),
+            sourceUrl: null,
+            count: 0,
+            items: [],
+          };
+          saveJson(STORAGE_KEYS.incomingsSupports, state.supportIncomings);
+          state.errors.push(`supports: ${errorText(supportsResult.reason)}`);
+        }
+      }
+
+      if (
+        state.supportIncomings &&
+        Array.isArray(state.supportIncomings.items) &&
+        state.supportIncomings.items.length
+      ) {
+        try {
+          const enrichedSupports =
+            await enrichSupportIncomingsWithCommandDetails(
+              state.supportIncomings,
+              state.speedModel,
+            );
+          state.supportIncomings = enrichIncomingsWithSpeed(
+            enrichedSupports,
+            state.speedModel,
+          );
+          saveJson(STORAGE_KEYS.incomingsSupports, state.supportIncomings);
+        } catch (error) {
+          warnings.push(`supports_details: ${errorText(error)}`);
+        }
+      }
+
+      if (overviewUnitsResult.status === "fulfilled") {
+        state.troops = {
+          version: 1,
+          fetchedAt: overviewUnitsResult.value.fetchedAt,
+          sourceUrl: overviewUnitsResult.value.sourceUrl,
+          count: overviewUnitsResult.value.villagesCount || 0,
+          units: overviewUnitsResult.value.units || [],
+          villages: overviewUnitsResult.value.villages || [],
+          warning: null,
+        };
+      } else {
+        const isHomeTroopsPayload = (payload) => {
+          const villages =
+            payload && Array.isArray(payload.villages) ? payload.villages : [];
+          if (!villages.length) return false;
+          const allowed = new Set([
+            "in_village_row",
+            "home_link_row",
+            "own_home_single_row",
+            "own_home_row",
+          ]);
+          const withSource = villages.filter((v) =>
+            cleanText(v && v.troopsSource),
+          );
+          if (!withSource.length) return false;
+          return withSource.every((v) =>
+            allowed.has(cleanText(v.troopsSource)),
+          );
+        };
+
+        const cachedOverviewTroopsPayload =
+          cachedOverviewUnits &&
+          Array.isArray(cachedOverviewUnits.villages) &&
+          cachedOverviewUnits.villages.length
+            ? {
+                version: 1,
+                fetchedAt:
+                  cachedOverviewUnits.fetchedAt ||
+                  new Date(getServerNowMs()).toISOString(),
+                sourceUrl: cachedOverviewUnits.sourceUrl || null,
+                count:
+                  cachedOverviewUnits.villagesCount ||
+                  cachedOverviewUnits.villages.length,
+                units: cachedOverviewUnits.units || [],
+                villages: cachedOverviewUnits.villages || [],
+                warning: `cache fallback: ${errorText(overviewUnitsResult.reason)}`,
+              }
+            : null;
+        const fallbackTroops =
+          cachedOverviewTroopsPayload &&
+          isHomeTroopsPayload(cachedOverviewTroopsPayload)
+            ? cachedOverviewTroopsPayload
+            : cachedTroops &&
+                Array.isArray(cachedTroops.villages) &&
+                cachedTroops.villages.length
+              ? isHomeTroopsPayload(cachedTroops)
+                ? cachedTroops
+                : null
+              : null;
+
+        if (fallbackTroops) {
+          state.troops = fallbackTroops;
+          warnings.push(
+            `troops: использован кэш (${errorText(overviewUnitsResult.reason)})`,
+          );
+        } else {
+          state.troops = {
+            version: 1,
+            fetchedAt: new Date(getServerNowMs()).toISOString(),
+            sourceUrl: null,
+            count: 0,
+            units: [],
+            villages: [],
+            warning: errorText(overviewUnitsResult.reason),
+          };
+          state.errors.push(`troops: ${errorText(overviewUnitsResult.reason)}`);
+        }
+      }
+
+      if (overviewUnitsDefenseResult.status === "fulfilled") {
+        state.troopsDefense = {
+          version: 1,
+          fetchedAt: overviewUnitsDefenseResult.value.fetchedAt,
+          sourceUrl: overviewUnitsDefenseResult.value.sourceUrl,
+          count: overviewUnitsDefenseResult.value.villagesCount || 0,
+          units: overviewUnitsDefenseResult.value.units || [],
+          villages: overviewUnitsDefenseResult.value.villages || [],
+          warning: null,
+        };
+        saveJson(STORAGE_KEYS.troopsDefense, state.troopsDefense);
+      } else {
+        const cachedOverviewDefenseTroopsPayload =
+          cachedOverviewUnitsDefense &&
+          Array.isArray(cachedOverviewUnitsDefense.villages) &&
+          cachedOverviewUnitsDefense.villages.length
+            ? {
+                version: 1,
+                fetchedAt:
+                  cachedOverviewUnitsDefense.fetchedAt ||
+                  new Date(getServerNowMs()).toISOString(),
+                sourceUrl: cachedOverviewUnitsDefense.sourceUrl || null,
+                count:
+                  cachedOverviewUnitsDefense.villagesCount ||
+                  cachedOverviewUnitsDefense.villages.length,
+                units: cachedOverviewUnitsDefense.units || [],
+                villages: cachedOverviewUnitsDefense.villages || [],
+                warning: `cache fallback: ${errorText(overviewUnitsDefenseResult.reason)}`,
+              }
+            : null;
+        const fallbackDefenseTroops =
+          cachedOverviewDefenseTroopsPayload ||
+          (cachedTroopsDefense &&
+          Array.isArray(cachedTroopsDefense.villages) &&
+          cachedTroopsDefense.villages.length
+            ? cachedTroopsDefense
+            : null);
+
+        if (fallbackDefenseTroops) {
+          state.troopsDefense = fallbackDefenseTroops;
+          warnings.push(
+            `troops_defense: использован кэш (${errorText(overviewUnitsDefenseResult.reason)})`,
+          );
+        } else {
+          state.troopsDefense = state.troops;
+          warnings.push(
+            `troops_defense: fallback к troops (${errorText(overviewUnitsDefenseResult.reason)})`,
+          );
+        }
+      }
+
+      if (overviewCommandsResult.status === "fulfilled") {
+        let commandsDump = overviewCommandsResult.value;
+        try {
+          commandsDump =
+            await enrichOverviewCommandsWithRouteDetails(commandsDump);
+        } catch (routeError) {
+          warnings.push(`overview_commands_route: ${errorText(routeError)}`);
+        }
+        state.overviewCommandsDump = commandsDump;
+        saveJson(STORAGE_KEYS.overviewCommands, state.overviewCommandsDump);
+        canReconcileWithCommands = true;
+      } else {
+        if (
+          cachedOverviewCommands &&
+          (Array.isArray(cachedOverviewCommands.rows) ||
+            Array.isArray(cachedOverviewCommands.items))
+        ) {
+          state.overviewCommandsDump = {
+            ...cachedOverviewCommands,
+            cacheFallback: true,
+            error: errorText(overviewCommandsResult.reason),
+          };
+          saveJson(STORAGE_KEYS.overviewCommands, state.overviewCommandsDump);
+          warnings.push(
+            `overview_commands: использован кэш (${errorText(overviewCommandsResult.reason)})`,
+          );
+          canReconcileWithCommands = false;
+        } else {
+          state.overviewCommandsDump = {
+            version: 1,
+            fetchedAt: new Date(getServerNowMs()).toISOString(),
+            sourceUrl: null,
+            screen: "overview_villages",
+            mode: "commands",
+            rowsCount: 0,
+            rows: [],
+            commandsCount: 0,
+            units: [],
+            byType: { attack: 0, support: 0, return: 0, other: 0 },
+            items: [],
+            warning: null,
+            error: errorText(overviewCommandsResult.reason),
+          };
+          saveJson(STORAGE_KEYS.overviewCommands, state.overviewCommandsDump);
+          state.errors.push(
+            `overview_commands: ${errorText(overviewCommandsResult.reason)}`,
+          );
+        }
+      }
+
+      if (overviewUnitsResult.status === "fulfilled") {
+        state.overviewUnitsDump = overviewUnitsResult.value;
+        saveJson(STORAGE_KEYS.overviewUnits, state.overviewUnitsDump);
+      } else {
+        if (cachedOverviewUnits && Array.isArray(cachedOverviewUnits.rows)) {
+          state.overviewUnitsDump = {
+            ...cachedOverviewUnits,
+            cacheFallback: true,
+            error: errorText(overviewUnitsResult.reason),
+          };
+          saveJson(STORAGE_KEYS.overviewUnits, state.overviewUnitsDump);
+        } else {
+          state.overviewUnitsDump = {
+            version: 1,
+            fetchedAt: new Date(getServerNowMs()).toISOString(),
+            sourceUrl: null,
+            screen: "overview_villages",
+            mode: "units",
+            rowsCount: 0,
+            rows: [],
+            villagesCount: 0,
+            units: [],
+            villages: [],
+            error: errorText(overviewUnitsResult.reason),
+          };
+          saveJson(STORAGE_KEYS.overviewUnits, state.overviewUnitsDump);
+        }
+      }
+
+      if (overviewUnitsDefenseResult.status === "fulfilled") {
+        state.overviewUnitsDefenseDump = overviewUnitsDefenseResult.value;
+        saveJson(
+          STORAGE_KEYS.overviewUnitsDefense,
+          state.overviewUnitsDefenseDump,
+        );
+      } else {
+        if (
+          cachedOverviewUnitsDefense &&
+          Array.isArray(cachedOverviewUnitsDefense.rows)
+        ) {
+          state.overviewUnitsDefenseDump = {
+            ...cachedOverviewUnitsDefense,
+            cacheFallback: true,
+            error: errorText(overviewUnitsDefenseResult.reason),
+          };
+          saveJson(
+            STORAGE_KEYS.overviewUnitsDefense,
+            state.overviewUnitsDefenseDump,
+          );
+        } else {
+          state.overviewUnitsDefenseDump = {
+            version: 1,
+            fetchedAt: new Date(getServerNowMs()).toISOString(),
+            sourceUrl: null,
+            screen: "overview_villages",
+            mode: "units",
+            type: "all",
+            rowsCount: 0,
+            rows: [],
+            villagesCount: 0,
+            units: [],
+            villages: [],
+            error: errorText(overviewUnitsDefenseResult.reason),
+          };
+          saveJson(
+            STORAGE_KEYS.overviewUnitsDefense,
+            state.overviewUnitsDefenseDump,
+          );
+        }
+      }
+
+      state.messageMode = messageInlineMode;
+      if (messageInlineMode) {
+        const messagePayload = parseMessagePlanningPayload(document);
+        if (
+          messagePayload &&
+          messagePayload.dump &&
+          Array.isArray(messagePayload.dump.items) &&
+          messagePayload.dump.items.length
+        ) {
+          state.incomings = enrichIncomingsWithSpeed(
+            messagePayload.dump,
+            state.speedModel,
+          );
+          warnings.push(
+            `message_parser: найдено ${messagePayload.dump.items.length} целей из текущей страницы`,
+          );
+        } else {
+          warnings.push("message_parser: цели в текущем сообщении не найдены");
+        }
+        renderMessageInlineActionButtons(
+          messagePayload && Array.isArray(messagePayload.anchors)
+            ? messagePayload.anchors
+            : [],
+        );
+        const forumAutoFavoriteResult = runForumAutoFavoriteImport({
+          payload: messagePayload,
+          phase: "refresh",
+          notifyOnAdd: false,
+        });
+        scheduleForumAutoFavoriteImportRetries();
+        if (
+          forumAutoFavoriteResult &&
+          Number(forumAutoFavoriteResult.added) > 0
+        ) {
+          warnings.push(
+            `forum_auto_favorites: +${forumAutoFavoriteResult.added}`,
+          );
+        }
+      } else if (!messageScreen) {
+        clearMessageInlineActionButtons();
+      }
+
+      if (canReconcileWithCommands) {
+        maneuverReconcileStats = reconcileScheduledCommandsWithOwnCommands(
+          state.overviewCommandsDump &&
+            Array.isArray(state.overviewCommandsDump.items)
+            ? state.overviewCommandsDump.items
+            : [],
+          getServerNowMs(),
+        );
+      } else {
+        saveScheduledCommands();
+      }
+
+      const ownIncomingIds =
+        state.incomings && Array.isArray(state.incomings.items)
+          ? state.incomings.items.map((item) => String((item && item.id) || ""))
+          : [];
+      const hubIncomingIds = Array.isArray(state.hubQueryIncomings)
+        ? state.hubQueryIncomings.map((item) => String((item && item.id) || ""))
+        : [];
+      const massIncomingIds = Array.isArray(state.hubMassIncomings)
+        ? state.hubMassIncomings.map((item) => String((item && item.id) || ""))
+        : [];
+      const tribeIncomingIds = Array.isArray(state.hubTribeIncomings)
+        ? state.hubTribeIncomings.map((item) => String((item && item.id) || ""))
+        : [];
+      const knownIncomingIds = new Set(
+        ownIncomingIds
+          .concat(hubIncomingIds)
+          .concat(massIncomingIds)
+          .concat(tribeIncomingIds)
+          .filter(Boolean),
+      );
+      if (
+        state.openIncomingId &&
+        !knownIncomingIds.has(String(state.openIncomingId))
+      ) {
+        state.openIncomingId = null;
+      }
+
+      const localSigilPercent = detectActiveSigilPercent();
+      const tribeSigilPercent =
+        tribeSigilResult.status === "fulfilled"
+          ? toNumber(tribeSigilResult.value.value)
+          : null;
+      const sigilCandidates = [localSigilPercent, tribeSigilPercent].filter(
+        (value) => Number.isFinite(value),
+      );
+      state.detectedSigilPercent = sigilCandidates.length
+        ? normalizeSigilPercent(Math.max(...sigilCandidates))
+        : 0;
+      const sigilSource =
+        Number.isFinite(tribeSigilPercent) &&
+        tribeSigilPercent === state.detectedSigilPercent
+          ? `tribe:${cleanText(tribeSigilResult.value.source) || "unknown"}`
+          : "page";
+
+      state.snapshot = buildSnapshot({
+        speedModel: state.speedModel,
+        incomings: state.incomings,
+        troops: state.troops,
+        overviewCommands: state.overviewCommandsDump,
+        detectedSigilPercent: state.detectedSigilPercent,
+        sigilSource,
+        errors: state.errors.slice(),
+      });
+
+      persistAll({
+        speedModel: state.speedModel,
+        incomings: state.messageMode ? null : state.incomings,
+        supportIncomings: state.supportIncomings,
+        troops: state.troops,
+        troopsDefense: state.troopsDefense,
+        snapshot: state.snapshot,
+      });
+
+      renderMeta(state.ui, state.snapshot);
+      if (hasInlinePlanningPanelOpen()) {
+        state.pendingActiveTabRerender = true;
+      } else {
+        renderActiveTab(state.ui);
+      }
+      state.hasPrimaryIncomingsRender = true;
+      const activeHubConnection = normalizeHubConnection(state.hubConnection);
+      if (cleanText(activeHubConnection && activeHubConnection.url)) {
+        void loadHubQueryIncomingsAsync({ force: true, silent: true });
+        void loadHubOwnQueriesAsync({ force: true, silent: true });
+        void loadHubMassIncomingsAsync({ force: true, silent: true });
+        if (getUiSetting("exchangeTribeAttacks")) {
+          void loadHubTribeIncomingsAsync({ force: true, silent: true });
+        } else {
+          clearHubTribeIncomings();
+        }
+        if (getUiSetting("loadPlanFromHub")) {
+          void loadHubPlanFromHubAsync({ force: true, silent: true });
+        }
+      } else {
+        clearHubQueryIncomings();
+        clearHubOwnQueries();
+        clearHubMassIncomings();
+        clearHubTribeIncomings();
+      }
+      setUpdated(state.ui, state.snapshot.generatedAt);
+      const maneuverSummary =
+        maneuverReconcileStats && maneuverReconcileStats.finalizedCount > 0
+          ? ` · манёвры: успешно ${maneuverReconcileStats.successCount}, не в тайминг ${maneuverReconcileStats.timingMissCount}, пропущено ${maneuverReconcileStats.missedCount}`
+          : "";
+
+      if (state.errors.length) {
+        setStatus(
+          state.ui,
+          `Готово с ошибками: ${state.errors.join(" | ")}${maneuverSummary}`,
+        );
+      } else if (warnings.length) {
+        setStatus(
+          state.ui,
+          `Готово: часть данных из кэша · ${warnings.join(" | ")}${maneuverSummary}`,
+        );
+      } else {
+        setStatus(
+          state.ui,
+          `Готово: данные обновлены и сохранены в localStorage${maneuverSummary}`,
+        );
+      }
+      if (state.ui && state.ui.refreshButton)
+        state.ui.refreshButton.disabled = false;
+
+      console.log(`${LOG_PREFIX} refresh complete`, {
+        speedModel: state.speedModel,
+        incomings: state.incomings,
+        supportIncomings: state.supportIncomings,
+        troops: state.troops,
+        troopsDefense: state.troopsDefense,
+        snapshot: state.snapshot,
+      });
+    } catch (error) {
+      state.errors.push(`refresh: ${errorText(error)}`);
+      setStatus(state.ui, `Ошибка обновления: ${errorText(error)}`);
+      console.error(`${LOG_PREFIX} refresh failed`, error);
+    } finally {
+      state.refreshInProgress = false;
+      progressTracker.finish();
+      if (state.ui && state.ui.refreshButton)
+        state.ui.refreshButton.disabled = false;
+      flushDeferredUiRerenders();
+    }
+  };
+
+  const initUi = () => {
+    state.ui = createOverlay();
+    applyMobileHeaderActionButtons(state.ui);
+    initVillageGroupState();
+    loadUiSettings();
+    state.planActions = loadPlanActions();
+    loadCalcDisabledUnits();
+    loadHiddenIncomings();
+    loadHiddenVillageGroups();
+    loadFavoriteEntries();
+    loadArchivedManeuvers();
+    loadScheduledCommands();
+    state.hubConnection = loadHubConnection();
+    state.hubLastSyncAtMs = null;
+    state.hubLastSyncError = null;
+    state.hubLastSyncStats = null;
+    state.hubLastCommandsFetchMs = 0;
+    state.hubQueryIncomings = [];
+    state.hubQueryThreshold = null;
+    state.hubQueryLastLoadedMs = null;
+    state.hubQueryLoading = false;
+    state.hubQueryError = null;
+    state.hubOwnQueries = [];
+    state.hubOwnQueriesLastLoadedMs = null;
+    state.hubOwnQueriesLoading = false;
+    state.hubOwnQueriesError = null;
+    state.hubMassIncomings = [];
+    state.hubMassLastLoadedMs = null;
+    state.hubMassLoading = false;
+    state.hubMassError = null;
+    state.hubTribeIncomings = [];
+    state.hubTribeTroopsRows = [];
+    state.hubTribeLastLoadedMs = null;
+    state.hubTribeLoading = false;
+    state.hubTribeError = null;
+    state.hubTribeLastFingerprint = null;
+    state.hubTribeSyncError = null;
+    state.hubTribeLastSyncAtMs = null;
+    state.hubPlanLoading = false;
+    state.hubPlanError = null;
+    state.hubPlanLastLoadedMs = null;
+    state.hubPlanLastFingerprint = null;
+    state.hasPrimaryIncomingsRender = false;
+    state.refreshInProgress = false;
+    state.pendingActiveTabRerender = false;
+    state.pendingPlanRerender = false;
+    state.pendingHubTabRerender = false;
+    state.hubEntries = [];
+    state.activeTab = loadActiveTab();
+    hydrateFromCacheAndRender(state.ui);
+
+    const closeHubDialog = () => {
+      if (!state.ui || !state.ui.hubDialog) return;
+      state.ui.hubDialog.hidden = true;
+    };
+    const openHubDialog = () => {
+      if (!state.ui || !state.ui.hubDialog) return;
+      state.ui.hubDialog.hidden = false;
+      state.ui.hubDialog.setAttribute("data-mode", "connect");
+      if (state.ui.hubAddressInput) {
+        const current = cleanText(state.ui.hubAddressInput.value);
+        const storedUrl = cleanText(
+          state.hubConnection && state.hubConnection.url,
+        );
+        state.ui.hubAddressInput.value = current || storedUrl || "";
+        state.ui.hubAddressInput.focus();
+        state.ui.hubAddressInput.select();
+      }
+      setStatus(state.ui, "Хаб: укажи адрес GAS и нажми «Подключиться».");
+    };
+    const closeSettingsDialog = () => {
+      if (!state.ui || !state.ui.settingsDialog) return;
+      if (state.ui.settingsForceSigilInput) {
+        applyForcedSigilFromInput();
+      }
+      state.ui.settingsDialog.hidden = true;
+    };
+    const syncSettingsDialogUi = () => {
+      if (!state.ui) return;
+      state.uiSettings = normalizeUiSettings(state.uiSettings);
+      state.ui.settingsCheckboxes.forEach((checkbox) => {
+        const key = cleanText(
+          checkbox && checkbox.getAttribute("data-setting-key"),
+        );
+        if (!key) return;
+        checkbox.checked = getUiSetting(key);
+      });
+      if (state.ui.settingsHubPollInput) {
+        const currentSeconds = Math.round(getHubSyncIntervalMs() / 1000);
+        state.ui.settingsHubPollInput.value = String(currentSeconds);
+      }
+      if (state.ui.settingsNearestSliceWindowInput) {
+        state.ui.settingsNearestSliceWindowInput.value = String(
+          getNearestSliceWindowMinutes(),
+        );
+      }
+      if (state.ui.settingsForceSigilInput) {
+        const forcedSigilValue = normalizeUiForcedSigilPercent(
+          getUiSetting("forceSigilPercent"),
+        );
+        state.ui.settingsForceSigilInput.value = Number.isFinite(forcedSigilValue)
+          ? String(forcedSigilValue)
+          : "";
+      }
+      const hubConnected = Boolean(
+        cleanText(state.hubConnection && state.hubConnection.url),
+      );
+      const loadPlanCheckbox = state.ui.settingsCheckboxes.find(
+        (node) =>
+          cleanText(node && node.getAttribute("data-setting-key")) ===
+          "loadPlanFromHub",
+      );
+      if (loadPlanCheckbox) {
+        loadPlanCheckbox.disabled = !hubConnected;
+        const wrapper = loadPlanCheckbox.closest(
+          "[data-setting-wrap='loadPlanFromHub'], .smm-settings-item",
+        );
+        if (wrapper) {
+          wrapper.classList.toggle("disabled", !hubConnected);
+        }
+      }
+      if (state.ui.settingsForceSigilInput) {
+        const forceSigilEnabled = Boolean(getUiSetting("forceSigilEnabled"));
+        state.ui.settingsForceSigilInput.disabled = !forceSigilEnabled;
+        const wrapper = state.ui.settingsForceSigilInput.closest(
+          "[data-setting-wrap='forceSigilPercent'], .smm-settings-item",
+        );
+        if (wrapper) {
+          wrapper.classList.toggle("disabled", !forceSigilEnabled);
+        }
+      }
+    };
+    const openSettingsDialog = () => {
+      if (!state.ui || !state.ui.settingsDialog) return;
+      syncSettingsDialogUi();
+      state.ui.settingsDialog.hidden = false;
+      setStatus(
+        state.ui,
+        "Настройки: изменения сохраняются в localStorage сразу.",
+      );
+    };
+    const applyHubPollIntervalFromInput = () => {
+      if (!state.ui || !state.ui.settingsHubPollInput) return;
+      const rawSeconds = Number(state.ui.settingsHubPollInput.value);
+      if (!Number.isFinite(rawSeconds)) {
+        syncSettingsDialogUi();
+        setStatus(state.ui, "Частота опроса должна быть числом.");
+        return;
+      }
+      const changed = setHubSyncIntervalMs(Math.round(rawSeconds * 1000));
+      const normalizedSeconds = Math.round(getHubSyncIntervalMs() / 1000);
+      state.ui.settingsHubPollInput.value = String(normalizedSeconds);
+      if (!changed) return;
+      if (cleanText(state.hubConnection && state.hubConnection.url)) {
+        startHubSyncLoop();
+      }
+      setStatus(state.ui, `Частота опроса сервера: ${normalizedSeconds} сек.`);
+    };
+    const applyNearestSliceWindowFromInput = () => {
+      if (!state.ui || !state.ui.settingsNearestSliceWindowInput) return;
+      const rawMinutes = Number(state.ui.settingsNearestSliceWindowInput.value);
+      if (!Number.isFinite(rawMinutes)) {
+        syncSettingsDialogUi();
+        setStatus(
+          state.ui,
+          "Длинна окна для ближайших срезов должна быть числом (минуты).",
+        );
+        return;
+      }
+      const changed = setNearestSliceWindowMs(
+        Math.round(rawMinutes * 60 * 1000),
+      );
+      const normalizedMinutes = getNearestSliceWindowMinutes();
+      state.ui.settingsNearestSliceWindowInput.value = String(normalizedMinutes);
+      if (!changed) return;
+      setStatus(
+        state.ui,
+        `Длинна окна для ближайших срезов: ${normalizedMinutes} мин.`,
+      );
+    };
+    const applyForcedSigilFromInput = () => {
+      if (!state.ui || !state.ui.settingsForceSigilInput) return;
+      const enabled = Boolean(getUiSetting("forceSigilEnabled"));
+      if (!enabled) {
+        state.ui.settingsForceSigilInput.value = "";
+        setUiForcedSigilPercent(null);
+        return;
+      }
+      const raw = cleanText(state.ui.settingsForceSigilInput.value);
+      const normalized = normalizeUiForcedSigilPercent(raw);
+      if (!Number.isFinite(normalized)) {
+        state.ui.settingsForceSigilInput.value = "";
+        setUiForcedSigilPercent(null);
+        setStatus(
+          state.ui,
+          "Принудительный сигил: введи число от 0 до 100, например 17.",
+        );
+        return;
+      }
+      const changed = setUiForcedSigilPercent(normalized);
+      state.ui.settingsForceSigilInput.value = String(normalized);
+      if (changed) {
+        setStatus(state.ui, `Принудительный сигил: ${normalized}%.`);
+        renderActiveTab(state.ui);
+      }
+    };
+
+    const closeOverlay = () => {
+      closeHubDialog();
+      closeSettingsDialog();
+      stopCountdownTicker();
+      stopHubSyncLoop();
+      if (state.ui && state.ui.root) {
+        state.ui.root.remove();
+      }
+      state.ui = null;
+    };
+    const backdrop = state.ui.root.querySelector(".smm-backdrop");
+    if (backdrop) {
+      backdrop.addEventListener("click", closeOverlay);
+    }
+    if (state.ui.closeButton) {
+      state.ui.closeButton.addEventListener("click", closeOverlay);
+    }
+    if (state.ui.refreshButton) {
+      state.ui.refreshButton.addEventListener("click", () => {
+        void refreshData();
+      });
+    }
+    if (state.ui.settingsButton) {
+      state.ui.settingsButton.addEventListener("click", () => {
+        openSettingsDialog();
+      });
+    }
+    if (state.ui.settingsDialogCloseButton) {
+      state.ui.settingsDialogCloseButton.addEventListener("click", () => {
+        closeSettingsDialog();
+      });
+    }
+    if (state.ui.settingsDialog) {
+      state.ui.settingsDialog.addEventListener("click", (event) => {
+        if (event.target === state.ui.settingsDialog) {
+          closeSettingsDialog();
+        }
+      });
+    }
+    if (Array.isArray(state.ui.settingsCheckboxes)) {
+      state.ui.settingsCheckboxes.forEach((checkbox) => {
+        checkbox.addEventListener("change", () => {
+          const key = cleanText(
+            checkbox && checkbox.getAttribute("data-setting-key"),
+          );
+          if (!key) return;
+          const hubConnected = Boolean(
+            cleanText(state.hubConnection && state.hubConnection.url),
+          );
+          if (key === "loadPlanFromHub" && !hubConnected) {
+            checkbox.checked = false;
+            syncSettingsDialogUi();
+            setStatus(state.ui, "Сначала подключи хаб.");
+            return;
+          }
+          const changed = setUiSetting(key, Boolean(checkbox.checked));
+          syncSettingsDialogUi();
+          if (!changed) return;
+          if (key === "loadPlanFromHub") {
+            if (checkbox.checked) {
+              setStatus(state.ui, "Загрузка плана из хаба включена.");
+              void loadHubPlanFromHubAsync({ force: true, silent: false });
+            } else {
+              setStatus(state.ui, "Загрузка плана из хаба выключена.");
             }
-            copyTextToClipboard(value).then((ok) => {
+          } else if (key === "exchangeTribeAttacks") {
+            if (!checkbox.checked) {
+              clearHubTribeIncomings({ rerender: true });
+              setStatus(state.ui, "Обмен племенными атаками выключен.");
+            } else {
+              if (hubConnected) {
+                void loadHubTribeIncomingsAsync({ force: true, silent: false });
+              }
+              setStatus(state.ui, "Обмен племенными атаками включен.");
+            }
+          } else if (key === "forceSigilEnabled") {
+            if (!checkbox.checked) {
+              setUiForcedSigilPercent(null);
+              setStatus(state.ui, "Принудительный сигил выключен.");
+            } else {
+              const currentValue = normalizeUiForcedSigilPercent(
+                state.ui &&
+                  state.ui.settingsForceSigilInput &&
+                  state.ui.settingsForceSigilInput.value,
+              );
+              if (Number.isFinite(currentValue)) {
+                setUiForcedSigilPercent(currentValue);
+                setStatus(state.ui, `Принудительный сигил: ${currentValue}%.`);
+              } else {
                 setStatus(
-                    state.ui,
-                    ok
-                    ? `Скопировано: ${value}`
+                  state.ui,
+                  "Принудительный сигил включен. Укажи значение в поле справа.",
+                );
+              }
+            }
+          } else if (key === "favoritesEnabled") {
+            if (!checkbox.checked && state.activeTab === "favorites") {
+              setActiveTab("incomings");
+            }
+            setStatus(
+              state.ui,
+              checkbox.checked
+                ? "Р’РєР»Р°РґРєР° В«РР·Р±СЂР°РЅРЅРѕРµВ» РІРєР»СЋС‡РµРЅР°."
+                : "Р’РєР»Р°РґРєР° В«РР·Р±СЂР°РЅРЅРѕРµВ» РІС‹РєР»СЋС‡РµРЅР°.",
+            );
+          } else {
+            setStatus(state.ui, "Настройка сохранена.");
+          }
+          renderActiveTab(state.ui);
+        });
+      });
+    }
+    if (state.ui.settingsForceSigilInput) {
+      state.ui.settingsForceSigilInput.addEventListener("input", () => {
+        // Сохраняем сразу при вводе валидного значения,
+        // чтобы переход на другой экран не терял принудительный сигил.
+        const enabled = Boolean(getUiSetting("forceSigilEnabled"));
+        if (!enabled) return;
+        const raw = cleanText(state.ui.settingsForceSigilInput.value);
+        const normalized = normalizeUiForcedSigilPercent(raw);
+        if (!Number.isFinite(normalized)) return;
+        const changed = setUiForcedSigilPercent(normalized);
+        if (changed && state.ui && state.ui.settingsForceSigilInput) {
+          renderActiveTab(state.ui);
+        }
+      });
+      state.ui.settingsForceSigilInput.addEventListener(
+        "change",
+        applyForcedSigilFromInput,
+      );
+      state.ui.settingsForceSigilInput.addEventListener(
+        "blur",
+        applyForcedSigilFromInput,
+      );
+      state.ui.settingsForceSigilInput.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter") return;
+        event.preventDefault();
+        applyForcedSigilFromInput();
+      });
+    }
+    if (state.ui.settingsHubPollInput) {
+      state.ui.settingsHubPollInput.addEventListener(
+        "change",
+        applyHubPollIntervalFromInput,
+      );
+      state.ui.settingsHubPollInput.addEventListener(
+        "blur",
+        applyHubPollIntervalFromInput,
+      );
+      state.ui.settingsHubPollInput.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter") return;
+        event.preventDefault();
+        applyHubPollIntervalFromInput();
+      });
+    }
+    if (state.ui.settingsNearestSliceWindowInput) {
+      state.ui.settingsNearestSliceWindowInput.addEventListener(
+        "change",
+        applyNearestSliceWindowFromInput,
+      );
+      state.ui.settingsNearestSliceWindowInput.addEventListener(
+        "blur",
+        applyNearestSliceWindowFromInput,
+      );
+      state.ui.settingsNearestSliceWindowInput.addEventListener(
+        "keydown",
+        (event) => {
+          if (event.key !== "Enter") return;
+          event.preventDefault();
+          applyNearestSliceWindowFromInput();
+        },
+      );
+    }
+    if (state.ui.resetHiddenIncomingsButton) {
+      state.ui.resetHiddenIncomingsButton.addEventListener("click", () => {
+        clearAllHiddenIncomings();
+        clearAllHiddenVillageGroups();
+        setStatus(state.ui, "Скрытые атаки и деревни очищены.");
+        renderActiveTab(state.ui);
+      });
+    }
+    if (
+      !state.storageSyncListenerBound &&
+      typeof window !== "undefined" &&
+      window &&
+      window.addEventListener
+    ) {
+      window.addEventListener("storage", (event) => {
+        const key = cleanText(event && event.key);
+        if (
+          key &&
+          key !== STORAGE_KEYS.scheduledCommands &&
+          key !== STORAGE_KEYS.planActions &&
+          key !== STORAGE_KEYS.maneuversArchive &&
+          key !== STORAGE_KEYS.uiSettings &&
+          key !== STORAGE_KEYS.villageGroupSelection &&
+          key !== STORAGE_KEYS.villageGroupOptions &&
+          key !== STORAGE_KEYS.hiddenIncomings &&
+          key !== STORAGE_KEYS.hiddenVillageGroups &&
+          key !== STORAGE_KEYS.favorites
+        ) {
+          return;
+        }
+        if (
+          key === STORAGE_KEYS.villageGroupSelection ||
+          key === STORAGE_KEYS.villageGroupOptions
+        ) {
+          initVillageGroupState();
+          syncAllVillageGroupSelects(document);
+        }
+        if (key === STORAGE_KEYS.hiddenIncomings) {
+          loadHiddenIncomings();
+        }
+        if (key === STORAGE_KEYS.hiddenVillageGroups) {
+          loadHiddenVillageGroups();
+        }
+        if (key === STORAGE_KEYS.favorites) {
+          loadFavoriteEntries();
+        }
+        if (key === STORAGE_KEYS.uiSettings) {
+          loadUiSettings();
+          syncSettingsDialogUi();
+        }
+        state.planActions = loadPlanActions();
+        loadArchivedManeuvers();
+        syncScheduledCommandsFromStorage();
+        if (!state.ui) return;
+        if (state.activeTab === "incomings" || state.activeTab === "tribe") {
+          requestIncomingsRerender("storage_sync");
+          return;
+        }
+        if (
+          state.activeTab === "plan" ||
+          state.activeTab === "archive" ||
+          state.activeTab === "favorites"
+        ) {
+          if (state.refreshInProgress) {
+            if (state.activeTab === "plan") {
+              state.pendingPlanRerender = true;
+            }
+            return;
+          }
+          renderActiveTab(state.ui);
+        }
+      });
+      state.storageSyncListenerBound = true;
+    }
+    if (state.ui.hubDialogCloseButton) {
+      state.ui.hubDialogCloseButton.addEventListener("click", () => {
+        closeHubDialog();
+      });
+    }
+    if (state.ui.hubDialog) {
+      state.ui.hubDialog.addEventListener("click", (event) => {
+        if (event.target === state.ui.hubDialog) {
+          closeHubDialog();
+        }
+      });
+    }
+    if (state.ui.hubDialogConnectButton) {
+      state.ui.hubDialogConnectButton.addEventListener("click", () => {
+        const address = cleanText(
+          state.ui &&
+            state.ui.hubAddressInput &&
+            state.ui.hubAddressInput.value,
+        );
+        if (!address) {
+          setStatus(state.ui, "Хаб: укажи адрес перед подключением.");
+          return;
+        }
+        saveHubConnection({
+          url: address,
+          mode: "connect",
+          connectedAt: new Date(getServerNowMs()).toISOString(),
+        });
+        state.hubLastSyncError = null;
+        state.hubLastSyncStats = null;
+        state.hubLastSyncAtMs = null;
+        state.hubLastCommandsFetchMs = 0;
+        startHubSyncLoop();
+        closeHubDialog();
+        syncSettingsDialogUi();
+        renderActiveTab(state.ui);
+        setStatus(state.ui, `Хаб подключён: ${address}`);
+      });
+    }
+
+    if (state.ui.tabs) {
+      state.ui.tabs.addEventListener("click", (event) => {
+        const tabButton = event.target.closest(".smm-tab");
+        if (!tabButton) return;
+        const tab = cleanText(tabButton.getAttribute("data-tab"));
+        if (!tab || !TOP_TABS.includes(tab) || tab === state.activeTab) return;
+        setActiveTab(tab);
+        renderActiveTab(state.ui);
+        setStatus(state.ui, `Вкладка: ${TOP_TAB_LABELS[tab] || tab}`);
+      });
+    }
+    state.ui.list.addEventListener("click", async (event) => {
+      const nearestOpenButton = event.target.closest(
+        ".smm-nearest-open-btn[data-nearest-source]",
+      );
+      if (nearestOpenButton) {
+        const source =
+          cleanText(nearestOpenButton.getAttribute("data-nearest-source")) ||
+          "incomings";
+        void openNearestSlicesDialog({ source });
+        return;
+      }
+
+      const nearestCloseButton = event.target.closest(".smm-nearest-close-btn");
+      if (nearestCloseButton) {
+        closeNearestSlicesDialog();
+        setStatus(state.ui, "Ближайшие срезы закрыты.");
+        return;
+      }
+
+      const nearestBackdrop = event.target.closest(
+        ".smm-nearest-dialog-backdrop",
+      );
+      if (nearestBackdrop && event.target === nearestBackdrop) {
+        closeNearestSlicesDialog();
+        setStatus(state.ui, "Ближайшие срезы закрыты.");
+        return;
+      }
+
+      const connectHubButton = event.target.closest(".smm-hub-connect-btn");
+      if (connectHubButton) {
+        openHubDialog();
+        return;
+      }
+
+      const leaveHubButton = event.target.closest(".smm-hub-leave-btn");
+      if (leaveHubButton) {
+        const previousUrl = cleanText(
+          state.hubConnection && state.hubConnection.url,
+        );
+        stopHubSyncLoop();
+        clearHubConnection();
+        clearHubQueryIncomings();
+        clearHubOwnQueries();
+        clearHubMassIncomings();
+        clearHubTribeIncomings();
+        state.hubLastSyncAtMs = null;
+        state.hubLastSyncError = null;
+        state.hubLastSyncStats = null;
+        syncSettingsDialogUi();
+        renderActiveTab(state.ui);
+        setStatus(
+          state.ui,
+          previousUrl ? `Отключено от хаба: ${previousUrl}` : "Хаб отключён.",
+        );
+        return;
+      }
+
+      const deleteHubQueryButton = event.target.closest(
+        ".smm-hub-query-del-btn[data-row-key]",
+      );
+      if (deleteHubQueryButton) {
+        const rowKey = cleanText(
+          deleteHubQueryButton.getAttribute("data-row-key"),
+        );
+        if (!rowKey) {
+          setStatus(
+            state.ui,
+            "Не удалось определить строку запроса для удаления.",
+          );
+          return;
+        }
+        const connection = ensureHubConnectionLoaded();
+        const hubUrl = cleanText(connection && connection.url);
+        if (!hubUrl) {
+          setStatus(state.ui, "Хаб не подключён.");
+          return;
+        }
+        deleteHubQueryButton.disabled = true;
+        const previousLabel = deleteHubQueryButton.textContent;
+        deleteHubQueryButton.textContent = "Удаляем...";
+        (async () => {
+          try {
+            const response = await deleteHubOwnQuery({
+              hubUrl,
+              hubId: getHubSyncId(connection),
+              nick: getHubSyncNick(),
+              rowKey,
+            });
+            const removed = Number(response && response.removed) || 0;
+            if (removed > 0) {
+              setStatus(state.ui, "Запрос удалён из хаба.");
+              notifyHubStatus("Запрос удалён из хаба.", {
+                success: true,
+                timeoutMs: 1800,
+                skipStatus: true,
+              });
+            } else {
+              setStatus(state.ui, "Запрос не найден или уже удалён.");
+            }
+            await loadHubOwnQueriesAsync({ force: true, silent: true });
+            void loadHubQueryIncomingsAsync({ force: true, silent: true });
+          } catch (error) {
+            setStatus(
+              state.ui,
+              `Ошибка удаления запроса: ${formatErrorText(error)}`,
+            );
+          } finally {
+            deleteHubQueryButton.disabled = false;
+            deleteHubQueryButton.textContent = previousLabel || "Удалить";
+          }
+        })();
+        return;
+      }
+
+      const hideIncomingButton = event.target.closest(
+        ".smm-hide-incoming-btn[data-hide-key]",
+      );
+      if (hideIncomingButton) {
+        const hideKey = cleanText(
+          hideIncomingButton.getAttribute("data-hide-key"),
+        );
+        if (!hideKey) {
+          setStatus(state.ui, "Не удалось скрыть атаку: отсутствует ключ.");
+          return;
+        }
+        const hidden = hideIncomingByKey(hideKey);
+        if (!hidden) {
+          setStatus(state.ui, "Атака уже скрыта.");
+          return;
+        }
+        const hiddenIncomingId = cleanText(
+          hideIncomingButton.getAttribute("data-incoming-id"),
+        );
+        if (
+          hiddenIncomingId &&
+          String(state.openIncomingId || "") === String(hiddenIncomingId)
+        ) {
+          state.openIncomingId = null;
+        }
+        setStatus(state.ui, "Атака скрыта.");
+        renderActiveTab(state.ui);
+        return;
+      }
+      const hideVillageButton = event.target.closest(
+        ".smm-hide-village-btn[data-hide-village-key]",
+      );
+      if (hideVillageButton) {
+        const hideVillageKey = cleanText(
+          hideVillageButton.getAttribute("data-hide-village-key"),
+        );
+        if (!hideVillageKey) {
+          setStatus(state.ui, "Не удалось скрыть деревню: отсутствует ключ.");
+          return;
+        }
+        const hidden = hideVillageGroupByKey(hideVillageKey);
+        if (!hidden) {
+          setStatus(state.ui, "Деревня уже скрыта.");
+          return;
+        }
+        state.openIncomingId = null;
+        setStatus(state.ui, "Карточка деревни скрыта.");
+        renderActiveTab(state.ui);
+        return;
+      }
+
+      const unitToggleButton = event.target.closest(
+        ".smm-unit-toggle[data-unit-toggle][data-unit]",
+      );
+      if (unitToggleButton) {
+        const unit = cleanText(unitToggleButton.getAttribute("data-unit"));
+        if (!unit) return;
+        const isDisabled = toggleUnitDisabledForCalc(unit);
+        const nearestDialog = event.target.closest(
+          ".smm-nearest-dialog-backdrop",
+        );
+        if (nearestDialog) {
+          const source =
+            cleanText(nearestDialog.getAttribute("data-nearest-source")) ||
+            (state.activeTab === "tribe" ? "tribe" : "incomings");
+          void openNearestSlicesDialog({ source }).then((ok) => {
+            if (ok) {
+              setStatus(
+                state.ui,
+                `Ближайшие срезы: ${getUnitLabel(unit)} ${
+                  isDisabled ? "выключен" : "включен"
+                } в расчёте.`,
+              );
+            } else {
+              setStatus(
+                state.ui,
+                "Не удалось пересчитать окно ближайших срезов.",
+              );
+            }
+          });
+          return;
+        }
+        rerenderOverlayAfterUnitToggle(unit, isDisabled);
+        return;
+      }
+
+      const etaCopyNode = event.target.closest(".smm-eta[data-copy-time]");
+      if (etaCopyNode) {
+        const value = cleanText(etaCopyNode.getAttribute("data-copy-time"));
+        if (!value) {
+          setStatus(state.ui, "Не удалось извлечь время для копирования.");
+          return;
+        }
+        copyTextToClipboard(value).then((ok) => {
+          setStatus(
+            state.ui,
+            ok ? `Скопировано: ${value}` : "Не удалось скопировать время.",
+          );
+        });
+        return;
+      }
+
+      const timingCopyNode = event.target.closest(
+        ".smm-plan-timing-copy[data-copy-time]",
+      );
+      if (timingCopyNode) {
+        const value = cleanText(timingCopyNode.getAttribute("data-copy-time"));
+        if (!value) {
+          setStatus(state.ui, "Не удалось вычислить центр тайминга.");
+          return;
+        }
+        copyTextToClipboard(value).then((ok) => {
+          setStatus(
+            state.ui,
+            ok
+              ? `Скопировано: ${value}`
               : "Не удалось скопировать центр тайминга.",
           );
         });
-          return;
+        return;
       }
 
-        const hubOpenButton = event.target.closest(".smm-hub-open-btn");
-        if (hubOpenButton) {
-            const url = cleanText(hubOpenButton.getAttribute("data-url"));
-            if (!url) {
-                setStatus(state.ui, "В хабе нет ссылки для перехода.");
-                return;
-            }
-            window.open(url, "_blank", "noopener");
-            setStatus(state.ui, "Открыта площадь по записи из хаба.");
-            return;
+      const hubOpenButton = event.target.closest(".smm-hub-open-btn");
+      if (hubOpenButton) {
+        const url = cleanText(hubOpenButton.getAttribute("data-url"));
+        if (!url) {
+          setStatus(state.ui, "В хабе нет ссылки для перехода.");
+          return;
         }
+        window.open(url, "_blank", "noopener");
+        setStatus(state.ui, "Открыта площадь по записи из хаба.");
+        return;
+      }
 
-        const planGoButton = event.target.closest(".smm-plan-go-btn");
-        if (planGoButton) {
-            const commandId = cleanText(
-                planGoButton.getAttribute("data-cmd-id") ||
-                planGoButton
-                .closest(".smm-plan-cmd-row")
-                ?.getAttribute("data-cmd-id"),
-            );
-            let scheduledCommand = null;
-            let url = cleanText(planGoButton.getAttribute("data-url"));
-            syncScheduledCommandsFromStorage();
-            scheduledCommand = (
-                Array.isArray(state.scheduledCommands) ? state.scheduledCommands : []
-            )
-                .map((command) => normalizeScheduledCommand(command))
-                .find(
-                (command) =>
-                command &&
-                String(cleanText(command.id) || "") === String(commandId || ""),
-            );
-            if (!url) {
-                if (scheduledCommand) {
-                    url = cleanText(resolveScheduledCommandGoUrl(scheduledCommand));
-                    if (url) {
-                        planGoButton.setAttribute("data-url", url);
-                    }
-                }
+      const planGoButton = event.target.closest(".smm-plan-go-btn");
+      if (planGoButton) {
+        const commandId = cleanText(
+          planGoButton.getAttribute("data-cmd-id") ||
+            planGoButton
+              .closest(".smm-plan-cmd-row")
+              ?.getAttribute("data-cmd-id"),
+        );
+        let scheduledCommand = null;
+        let url = cleanText(planGoButton.getAttribute("data-url"));
+        syncScheduledCommandsFromStorage();
+        scheduledCommand = (
+          Array.isArray(state.scheduledCommands) ? state.scheduledCommands : []
+        )
+          .map((command) => normalizeScheduledCommand(command))
+          .find(
+            (command) =>
+              command &&
+              String(cleanText(command.id) || "") === String(commandId || ""),
+          );
+        if (!url) {
+          if (scheduledCommand) {
+            url = cleanText(resolveScheduledCommandGoUrl(scheduledCommand));
+            if (url) {
+              planGoButton.setAttribute("data-url", url);
             }
-            if (!url) {
-                setStatus(
-                    state.ui,
-                    "Для этого приказа нет корректной ссылки перехода. Обнови данные войск и попробуй снова.",
-                );
-                return;
-            }
-            const planWindowInfo =
-                  buildSliceTimingWindowFromPlanCommand(scheduledCommand);
-            const shouldCheckSliceConflicts = Boolean(
-                getUiSetting("checkSliceConflicts"),
-            );
-            const planConflictSummary = shouldCheckSliceConflicts
-            ? await buildAllySliceConflictSummaryByWindowAsync(planWindowInfo, {
-                source: "go_click_plan",
+          }
+        }
+        if (!url) {
+          setStatus(
+            state.ui,
+            "Для этого приказа нет корректной ссылки перехода. Обнови данные войск и попробуй снова.",
+          );
+          return;
+        }
+        const planWindowInfo =
+          buildSliceTimingWindowFromPlanCommand(scheduledCommand);
+        const shouldCheckSliceConflicts = Boolean(
+          getUiSetting("checkSliceConflicts"),
+        );
+        const planConflictSummary = shouldCheckSliceConflicts
+          ? await buildAllySliceConflictSummaryByWindowAsync(planWindowInfo, {
+              source: "go_click_plan",
             })
-            : null;
-            const fullDump = buildSliceConflictFullDebugDump(planWindowInfo);
-            if (typeof window !== "undefined") {
-                window.__smmSliceConflictDebugLast = fullDump;
-            }
-            logSliceConflictDebug("go_click_plan", {
-                commandId: commandId || null,
-                action: cleanText(scheduledCommand && scheduledCommand.action) || null,
-                targetCoord:
-                cleanText(scheduledCommand && scheduledCommand.targetCoord) || null,
-                hasUrl: Boolean(url),
-                conflictFound: Boolean(planConflictSummary),
-                debug: buildSliceConflictDebugSnapshot(planWindowInfo),
-            });
-            logSliceConflictDebug("go_click_plan_full", fullDump);
-            if (planConflictSummary) {
-                const accepted = await askSliceConflictProceedDialog({
-                    summary: planConflictSummary,
-                });
-                if (!accepted) {
-                    setStatus(
-                        state.ui,
-                        "Отправка отменена: в это окно уже идёт срез соплеменников.",
-                    );
-                    return;
-                }
-            }
-            const timingCenter = cleanText(
-                planGoButton.getAttribute("data-copy-time"),
+          : null;
+        const fullDump = buildSliceConflictFullDebugDump(planWindowInfo);
+        if (typeof window !== "undefined") {
+          window.__smmSliceConflictDebugLast = fullDump;
+        }
+        logSliceConflictDebug("go_click_plan", {
+          commandId: commandId || null,
+          action: cleanText(scheduledCommand && scheduledCommand.action) || null,
+          targetCoord:
+            cleanText(scheduledCommand && scheduledCommand.targetCoord) || null,
+          hasUrl: Boolean(url),
+          conflictFound: Boolean(planConflictSummary),
+          debug: buildSliceConflictDebugSnapshot(planWindowInfo),
+        });
+        logSliceConflictDebug("go_click_plan_full", fullDump);
+        if (planConflictSummary) {
+          const accepted = await askSliceConflictProceedDialog({
+            summary: planConflictSummary,
+          });
+          if (!accepted) {
+            setStatus(
+              state.ui,
+              "Отправка отменена: в это окно уже идёт срез соплеменников.",
             );
-            const copiedSync = timingCenter
-            ? copyTextToClipboardSync(timingCenter)
-            : false;
-            window.open(url, "_blank", "noopener");
-            if (timingCenter) {
-                if (copiedSync) {
-                    setStatus(
-                        state.ui,
-                        `Открыта площадь. Центр тайминга скопирован: ${timingCenter}`,
-                    );
-                    return;
-                }
-                copyTextToClipboard(timingCenter).then((ok) => {
-                    setStatus(
-                        state.ui,
-                        ok
-                        ? `Открыта площадь. Центр тайминга скопирован: ${timingCenter}`
+            return;
+          }
+        }
+        const timingCenter = cleanText(
+          planGoButton.getAttribute("data-copy-time"),
+        );
+        const copiedSync = timingCenter
+          ? copyTextToClipboardSync(timingCenter)
+          : false;
+        window.open(url, "_blank", "noopener");
+        if (timingCenter) {
+          if (copiedSync) {
+            setStatus(
+              state.ui,
+              `Открыта площадь. Центр тайминга скопирован: ${timingCenter}`,
+            );
+            return;
+          }
+          copyTextToClipboard(timingCenter).then((ok) => {
+            setStatus(
+              state.ui,
+              ok
+                ? `Открыта площадь. Центр тайминга скопирован: ${timingCenter}`
                 : `Открыта площадь. Не удалось скопировать центр тайминга: ${timingCenter}`,
             );
           });
-            return;
-        }
-          setStatus(state.ui, "Открыта площадь по запланированному приказу.");
           return;
+        }
+        setStatus(state.ui, "Открыта площадь по запланированному приказу.");
+        return;
       }
 
-        const planDeleteButton = event.target.closest(".smm-plan-del-btn");
-        if (planDeleteButton) {
-            const commandId = cleanText(
-                planDeleteButton.getAttribute("data-cmd-id"),
-            );
-            if (!commandId) {
-                setStatus(state.ui, "Не удалось определить приказ для удаления.");
-                return;
-            }
-            syncScheduledCommandsFromStorage();
-            const before = Array.isArray(state.scheduledCommands)
-            ? state.scheduledCommands.length
-            : 0;
-            state.scheduledCommands = (
-                Array.isArray(state.scheduledCommands) ? state.scheduledCommands : []
-            ).filter((command) => String(command.id) !== String(commandId));
-            saveScheduledCommands();
-            renderActiveTab(state.ui);
-            const removed = before - state.scheduledCommands.length;
-            if (removed <= 0) {
-                setStatus(state.ui, "Приказ не найден в плане.");
-                return;
-            }
-            setStatus(state.ui, "Приказ удалён из плана.");
-
-            const connection = ensureHubConnectionLoaded();
-            const hubUrl = cleanText(connection && connection.url);
-            if (!hubUrl) {
-                return;
-            }
-            (async () => {
-                try {
-                    const response = await deleteHubOwnPlan({
-                        hubUrl,
-                        hubId: getHubSyncId(connection),
-                        nick: getHubSyncNick(),
-                        planId: commandId,
-                    });
-                    const removedHub = Number(response && response.removed) || 0;
-                    if (removedHub > 0) {
-                        setStatus(state.ui, "Приказ удалён из плана и хаба.");
-                    } else {
-                        setStatus(
-                            state.ui,
-                            "Приказ удалён из плана. В хабе запись не найдена.",
-                        );
-                    }
-                    if (getUiSetting("loadPlanFromHub")) {
-                        void loadHubPlanFromHubAsync({ force: true, silent: true });
-                    }
-                } catch (error) {
-                    setStatus(
-                        state.ui,
-                        `Приказ удалён из плана, но не удалён из хаба: ${formatErrorText(error)}`,
-                    );
-                }
-            })();
-            return;
-        }
-
-        const hubButton = event.target.closest(".smm-hub-btn");
-        if (hubButton) {
-            const row = hubButton.closest(".smm-slice-row");
-            if (!row) return;
-            const selection = collectSliceRowSelection(row);
-            const unitKeys = Object.keys(selection.units || {});
-            if (!unitKeys.length) {
-                setStatus(state.ui, "Выбери войска, чтобы добавить строку в Хаб.");
-                return;
-            }
-            const incomingId = cleanText(row.getAttribute("data-incoming-id"));
-            const action = cleanText(row.getAttribute("data-action")) || "slice";
-            const goUrl = cleanText(
-                row.querySelector(".smm-go-btn")?.getAttribute("data-url"),
-            );
-            state.hubEntries.push({
-                incomingId,
-                action,
-                actionLabel: PLAN_ACTION_LABELS[action] || action,
-                villageCoord:
-                cleanText(row.getAttribute("data-village-coord")) || "?",
-                targetCoord: cleanText(row.getAttribute("data-target-coord")) || "?",
-                units: selection.units,
-                departureMs: Number.isFinite(selection.departureMs)
-                ? selection.departureMs
-                : null,
-                goUrl: goUrl || null,
-                addedAt: new Date(getServerNowMs()).toISOString(),
-            });
-            if (state.hubEntries.length > 500) {
-                state.hubEntries.splice(0, state.hubEntries.length - 500);
-            }
-            setStatus(
-                state.ui,
-                `Добавлено в Хаб: #${incomingId || "?"}, юнитов ${unitKeys.length}.`,
-            );
-            return;
-        }
-
-        const scheduleButton = event.target.closest(".smm-schedule-btn");
-        if (scheduleButton) {
-            const row = scheduleButton.closest(".smm-slice-row");
-            if (!row) return;
-            syncScheduledCommandsFromStorage();
-            const selection = collectSliceRowSelection(row);
-            const units = selection.units || {};
-            const unitKeys = Object.keys(units);
-            const departureMs = Number(
-                getSliceRowDisplayedDepartureMs(row, selection.departureMs),
-            );
-            if (!unitKeys.length || !Number.isFinite(departureMs)) {
-                setStatus(
-                    state.ui,
-                    "Нельзя запланировать: выбери юниты, которые успевают.",
-                );
-                return;
-            }
-
-            const fromVillageId = cleanText(row.getAttribute("data-village-id"));
-            const fromVillageCoord = cleanText(
-                row.getAttribute("data-village-coord"),
-            );
-            const targetCoord = cleanText(row.getAttribute("data-target-coord"));
-            const incomingId = cleanText(row.getAttribute("data-incoming-id"));
-            const incomingEtaMs = Number(row.getAttribute("data-eta-ms"));
-            const action = cleanText(row.getAttribute("data-action")) || "slice";
-            let plannerComment = null;
-            if (getUiSetting("plannerCommentEnabled")) {
-                const commentResult = await askFavoriteCommentDialog({
-                    title: "Добавь комментарий:",
-                });
-                if (!commentResult || commentResult.canceled) {
-                    setStatus(state.ui, "Планирование отменено.");
-                    return;
-                }
-                plannerComment = cleanText(commentResult.comment) || null;
-            }
-            const timing = buildTimingPayload({
-                action,
-                incomingId,
-                targetCoord,
-                incomingEtaMs,
-            });
-            const goUrl = cleanText(
-                row.querySelector(".smm-go-btn")?.getAttribute("data-url"),
-            );
-            const normalized = normalizeScheduledCommand({
-                id: createScheduledCommandId(),
-                createdAtMs: getServerNowMs(),
-                fromVillageId,
-                fromVillageCoord,
-                targetCoord,
-                incomingId,
-                incomingEtaMs,
-                action,
-                actionLabel: PLAN_ACTION_LABELS[action] || action,
-                timingType: timing.timingType,
-                timingLabel: timing.timingLabel,
-                timingGapMs: timing.timingGapMs,
-                timingStartMs: timing.timingStartMs,
-                timingEndMs: timing.timingEndMs,
-                timingPointMs: timing.timingPointMs,
-                departureMs,
-                units,
-                comment: plannerComment,
-                goUrl,
-            });
-            if (!normalized) {
-                setStatus(state.ui, "Не удалось сохранить приказ в план.");
-                return;
-            }
-
-            state.scheduledCommands.push(normalized);
-            saveScheduledCommands();
-            state.hubPlanLastFingerprint = buildScheduledCommandsFingerprint(
-                state.scheduledCommands,
-            );
-            renderActiveTab(state.ui);
-            setStatus(
-                state.ui,
-                `Запланировано: ${normalized.fromVillageCoord || normalized.fromVillageId || "?"} → ${
-            normalized.targetCoord || "?"
-            }, юнитов ${unitKeys.length}.${plannerComment ? " Комментарий сохранён." : ""}`,
+      const planDeleteButton = event.target.closest(".smm-plan-del-btn");
+      if (planDeleteButton) {
+        const commandId = cleanText(
+          planDeleteButton.getAttribute("data-cmd-id"),
         );
+        if (!commandId) {
+          setStatus(state.ui, "Не удалось определить приказ для удаления.");
           return;
+        }
+        syncScheduledCommandsFromStorage();
+        const before = Array.isArray(state.scheduledCommands)
+          ? state.scheduledCommands.length
+          : 0;
+        state.scheduledCommands = (
+          Array.isArray(state.scheduledCommands) ? state.scheduledCommands : []
+        ).filter((command) => String(command.id) !== String(commandId));
+        saveScheduledCommands();
+        renderActiveTab(state.ui);
+        const removed = before - state.scheduledCommands.length;
+        if (removed <= 0) {
+          setStatus(state.ui, "Приказ не найден в плане.");
+          return;
+        }
+        setStatus(state.ui, "Приказ удалён из плана.");
+
+        const connection = ensureHubConnectionLoaded();
+        const hubUrl = cleanText(connection && connection.url);
+        if (!hubUrl) {
+          return;
+        }
+        (async () => {
+          try {
+            const response = await deleteHubOwnPlan({
+              hubUrl,
+              hubId: getHubSyncId(connection),
+              nick: getHubSyncNick(),
+              planId: commandId,
+            });
+            const removedHub = Number(response && response.removed) || 0;
+            if (removedHub > 0) {
+              setStatus(state.ui, "Приказ удалён из плана и хаба.");
+            } else {
+              setStatus(
+                state.ui,
+                "Приказ удалён из плана. В хабе запись не найдена.",
+              );
+            }
+            if (getUiSetting("loadPlanFromHub")) {
+              void loadHubPlanFromHubAsync({ force: true, silent: true });
+            }
+          } catch (error) {
+            setStatus(
+              state.ui,
+              `Приказ удалён из плана, но не удалён из хаба: ${formatErrorText(error)}`,
+            );
+          }
+        })();
+        return;
       }
 
-        const goButton = event.target.closest(".smm-go-btn");
-        if (
-            goButton &&
-            !event.target.closest(".smm-plan-go-btn") &&
-            !event.target.closest(".smm-schedule-btn") &&
-            !event.target.closest(".smm-hub-btn")
-        ) {
-            const row = goButton.closest(".smm-slice-row");
-            const windowInfo = buildSliceTimingWindowFromRow(row);
-            const debugSnapshot = buildSliceConflictDebugSnapshot(windowInfo);
-            let url = cleanText(goButton.getAttribute("data-url"));
-            if (!url && row) {
-                url = cleanText(resolveSliceRowGoUrl(row));
-                if (url) {
-                    goButton.setAttribute("data-url", url);
-                }
-            }
-            if (!url) {
-                setStatus(
-                    state.ui,
-                    "Выбери войска, которые успевают, чтобы сформировать приказ.",
-                );
-                return;
-            }
-            const shouldCheckSliceConflicts = Boolean(
-                getUiSetting("checkSliceConflicts"),
-            );
-            const conflictSummary = shouldCheckSliceConflicts
-            ? await buildAllySliceConflictSummaryByWindowAsync(windowInfo, {
-                source: "go_click_main_overlay",
+      const hubButton = event.target.closest(".smm-hub-btn");
+      if (hubButton) {
+        const row = hubButton.closest(".smm-slice-row");
+        if (!row) return;
+        const selection = collectSliceRowSelection(row);
+        const unitKeys = Object.keys(selection.units || {});
+        if (!unitKeys.length) {
+          setStatus(state.ui, "Выбери войска, чтобы добавить строку в Хаб.");
+          return;
+        }
+        const incomingId = cleanText(row.getAttribute("data-incoming-id"));
+        const action = cleanText(row.getAttribute("data-action")) || "slice";
+        const goUrl = cleanText(
+          row.querySelector(".smm-go-btn")?.getAttribute("data-url"),
+        );
+        state.hubEntries.push({
+          incomingId,
+          action,
+          actionLabel: PLAN_ACTION_LABELS[action] || action,
+          villageCoord:
+            cleanText(row.getAttribute("data-village-coord")) || "?",
+          targetCoord: cleanText(row.getAttribute("data-target-coord")) || "?",
+          units: selection.units,
+          departureMs: Number.isFinite(selection.departureMs)
+            ? selection.departureMs
+            : null,
+          goUrl: goUrl || null,
+          addedAt: new Date(getServerNowMs()).toISOString(),
+        });
+        if (state.hubEntries.length > 500) {
+          state.hubEntries.splice(0, state.hubEntries.length - 500);
+        }
+        setStatus(
+          state.ui,
+          `Добавлено в Хаб: #${incomingId || "?"}, юнитов ${unitKeys.length}.`,
+        );
+        return;
+      }
+
+      const scheduleButton = event.target.closest(".smm-schedule-btn");
+      if (scheduleButton) {
+        const row = scheduleButton.closest(".smm-slice-row");
+        if (!row) return;
+        syncScheduledCommandsFromStorage();
+        const selection = collectSliceRowSelection(row);
+        const units = selection.units || {};
+        const unitKeys = Object.keys(units);
+        const departureMs = Number(
+          getSliceRowDisplayedDepartureMs(row, selection.departureMs),
+        );
+        if (!unitKeys.length || !Number.isFinite(departureMs)) {
+          setStatus(
+            state.ui,
+            "Нельзя запланировать: выбери юниты, которые успевают.",
+          );
+          return;
+        }
+
+        const fromVillageId = cleanText(row.getAttribute("data-village-id"));
+        const fromVillageCoord = cleanText(
+          row.getAttribute("data-village-coord"),
+        );
+        const targetCoord = cleanText(row.getAttribute("data-target-coord"));
+        const incomingId = cleanText(row.getAttribute("data-incoming-id"));
+        const incomingEtaMs = Number(row.getAttribute("data-eta-ms"));
+        const action = cleanText(row.getAttribute("data-action")) || "slice";
+        let plannerComment = null;
+        if (getUiSetting("plannerCommentEnabled")) {
+          const commentResult = await askFavoriteCommentDialog({
+            title: "Добавь комментарий:",
+          });
+          if (!commentResult || commentResult.canceled) {
+            setStatus(state.ui, "Планирование отменено.");
+            return;
+          }
+          plannerComment = cleanText(commentResult.comment) || null;
+        }
+        const timing = buildTimingPayload({
+          action,
+          incomingId,
+          targetCoord,
+          incomingEtaMs,
+        });
+        const goUrl = cleanText(
+          row.querySelector(".smm-go-btn")?.getAttribute("data-url"),
+        );
+        const normalized = normalizeScheduledCommand({
+          id: createScheduledCommandId(),
+          createdAtMs: getServerNowMs(),
+          fromVillageId,
+          fromVillageCoord,
+          targetCoord,
+          incomingId,
+          incomingEtaMs,
+          action,
+          actionLabel: PLAN_ACTION_LABELS[action] || action,
+          timingType: timing.timingType,
+          timingLabel: timing.timingLabel,
+          timingGapMs: timing.timingGapMs,
+          timingStartMs: timing.timingStartMs,
+          timingEndMs: timing.timingEndMs,
+          timingPointMs: timing.timingPointMs,
+          departureMs,
+          units,
+          comment: plannerComment,
+          goUrl,
+        });
+        if (!normalized) {
+          setStatus(state.ui, "Не удалось сохранить приказ в план.");
+          return;
+        }
+
+        state.scheduledCommands.push(normalized);
+        saveScheduledCommands();
+        state.hubPlanLastFingerprint = buildScheduledCommandsFingerprint(
+          state.scheduledCommands,
+        );
+        renderActiveTab(state.ui);
+        setStatus(
+          state.ui,
+          `Запланировано: ${normalized.fromVillageCoord || normalized.fromVillageId || "?"} → ${
+            normalized.targetCoord || "?"
+          }, юнитов ${unitKeys.length}.${plannerComment ? " Комментарий сохранён." : ""}`,
+        );
+        return;
+      }
+
+      const goButton = event.target.closest(".smm-go-btn");
+      if (
+        goButton &&
+        !event.target.closest(".smm-plan-go-btn") &&
+        !event.target.closest(".smm-schedule-btn") &&
+        !event.target.closest(".smm-hub-btn")
+      ) {
+        const row = goButton.closest(".smm-slice-row");
+        const windowInfo = buildSliceTimingWindowFromRow(row);
+        const debugSnapshot = buildSliceConflictDebugSnapshot(windowInfo);
+        let url = cleanText(goButton.getAttribute("data-url"));
+        if (!url && row) {
+          url = cleanText(resolveSliceRowGoUrl(row));
+          if (url) {
+            goButton.setAttribute("data-url", url);
+          }
+        }
+        if (!url) {
+          setStatus(
+            state.ui,
+            "Выбери войска, которые успевают, чтобы сформировать приказ.",
+          );
+          return;
+        }
+        const shouldCheckSliceConflicts = Boolean(
+          getUiSetting("checkSliceConflicts"),
+        );
+        const conflictSummary = shouldCheckSliceConflicts
+          ? await buildAllySliceConflictSummaryByWindowAsync(windowInfo, {
+              source: "go_click_main_overlay",
             })
-            : null;
-            const fullDump = buildSliceConflictFullDebugDump(windowInfo);
-            if (typeof window !== "undefined") {
-                window.__smmSliceConflictDebugLast = fullDump;
-            }
-            logSliceConflictDebug("go_click_main_overlay", {
-                action: cleanText(row && row.getAttribute("data-action")) || null,
-                incomingId: cleanText(row && row.getAttribute("data-incoming-id")) || null,
-                targetCoord:
-                cleanText(row && row.getAttribute("data-target-coord")) || null,
-                hasUrl: Boolean(url),
-                conflictFound: Boolean(conflictSummary),
-                debug: debugSnapshot,
-            });
-            logSliceConflictDebug("go_click_main_overlay_full", fullDump);
-            if (conflictSummary) {
-                const accepted = await askSliceConflictProceedDialog({
-                    summary: conflictSummary,
-                });
-                if (!accepted) {
-                    setStatus(
-                        state.ui,
-                        "Отправка отменена: в это окно уже идёт срез соплеменников.",
-                    );
-                    return;
-                }
-            }
-            const timingCenter =
-                  cleanText(goButton.getAttribute("data-copy-time")) ||
-                  getSliceRowTimingCenterCopyValue(row);
-            const copiedSync = timingCenter
-            ? copyTextToClipboardSync(timingCenter)
-            : false;
-            window.open(url, "_blank", "noopener");
-            if (timingCenter) {
-                if (copiedSync) {
-                    setStatus(
-                        state.ui,
-                        `Открыта площадь. Центр тайминга скопирован: ${timingCenter}`,
-                    );
-                    return;
-                }
-                copyTextToClipboard(timingCenter).then((ok) => {
-                    setStatus(
-                        state.ui,
-                        ok
-                        ? `Открыта площадь. Центр тайминга скопирован: ${timingCenter}`
+          : null;
+        const fullDump = buildSliceConflictFullDebugDump(windowInfo);
+        if (typeof window !== "undefined") {
+          window.__smmSliceConflictDebugLast = fullDump;
+        }
+        logSliceConflictDebug("go_click_main_overlay", {
+          action: cleanText(row && row.getAttribute("data-action")) || null,
+          incomingId: cleanText(row && row.getAttribute("data-incoming-id")) || null,
+          targetCoord:
+            cleanText(row && row.getAttribute("data-target-coord")) || null,
+          hasUrl: Boolean(url),
+          conflictFound: Boolean(conflictSummary),
+          debug: debugSnapshot,
+        });
+        logSliceConflictDebug("go_click_main_overlay_full", fullDump);
+        if (conflictSummary) {
+          const accepted = await askSliceConflictProceedDialog({
+            summary: conflictSummary,
+          });
+          if (!accepted) {
+            setStatus(
+              state.ui,
+              "Отправка отменена: в это окно уже идёт срез соплеменников.",
+            );
+            return;
+          }
+        }
+        const timingCenter =
+          cleanText(goButton.getAttribute("data-copy-time")) ||
+          getSliceRowTimingCenterCopyValue(row);
+        const copiedSync = timingCenter
+          ? copyTextToClipboardSync(timingCenter)
+          : false;
+        window.open(url, "_blank", "noopener");
+        if (timingCenter) {
+          if (copiedSync) {
+            setStatus(
+              state.ui,
+              `Открыта площадь. Центр тайминга скопирован: ${timingCenter}`,
+            );
+            return;
+          }
+          copyTextToClipboard(timingCenter).then((ok) => {
+            setStatus(
+              state.ui,
+              ok
+                ? `Открыта площадь. Центр тайминга скопирован: ${timingCenter}`
                 : `Открыта площадь. Не удалось скопировать центр тайминга: ${timingCenter}`,
             );
           });
         } else {
-            setStatus(
-                state.ui,
-                "Открыта площадь с подставленными координатами и войсками.",
-            );
+          setStatus(
+            state.ui,
+            "Открыта площадь с подставленными координатами и войсками.",
+          );
         }
-          return;
+        return;
       }
 
-        const favoriteButton = event.target.closest(
-            ".smm-favorite-btn[data-incoming-id]",
+      const favoriteButton = event.target.closest(
+        ".smm-favorite-btn[data-incoming-id]",
+      );
+      if (favoriteButton) {
+        const incomingId = cleanText(
+          favoriteButton.getAttribute("data-incoming-id"),
         );
-        if (favoriteButton) {
-            const incomingId = cleanText(
-                favoriteButton.getAttribute("data-incoming-id"),
-            );
-            if (!incomingId) {
-                setStatus(state.ui, "Не удалось определить атаку для избранного.");
-                return;
-            }
-            const incoming = getIncomingById(incomingId);
-            if (!incoming) {
-                setStatus(state.ui, "Атака не найдена.");
-                return;
-            }
-            const commentResult = await askFavoriteCommentDialog({
-                title: "Добавить в избранное",
-            });
-            if (!commentResult || commentResult.canceled) return;
-            const comment = commentResult.comment;
-            const result = addIncomingToFavorites({
-                incoming,
-                comment,
-                sigilPercent: resolveSigilPercentForAction("slice", incoming),
-            });
-            if (!result || !result.ok) {
-                setStatus(state.ui, "Не удалось добавить в избранное.");
-                return;
-            }
-            if (state.activeTab === "favorites") {
-                renderActiveTab(state.ui);
-            }
-            setStatus(
-                state.ui,
-                result.updated ? "Избранное обновлено." : "Добавлено в избранное.",
-            );
-            return;
+        if (!incomingId) {
+          setStatus(state.ui, "Не удалось определить атаку для избранного.");
+          return;
         }
-        const favoriteDeleteButton = event.target.closest(
-            ".smm-favorite-del-btn[data-favorite-id]",
+        const incoming = getIncomingById(incomingId);
+        if (!incoming) {
+          setStatus(state.ui, "Атака не найдена.");
+          return;
+        }
+        const commentResult = await askFavoriteCommentDialog({
+          title: "Добавить в избранное",
+        });
+        if (!commentResult || commentResult.canceled) return;
+        const comment = commentResult.comment;
+        const result = addIncomingToFavorites({
+          incoming,
+          comment,
+          sigilPercent: resolveSigilPercentForAction("slice", incoming),
+        });
+        if (!result || !result.ok) {
+          setStatus(state.ui, "Не удалось добавить в избранное.");
+          return;
+        }
+        if (state.activeTab === "favorites") {
+          renderActiveTab(state.ui);
+        }
+        setStatus(
+          state.ui,
+          result.updated ? "РР·Р±СЂР°РЅРЅРѕРµ РѕР±РЅРѕРІР»РµРЅРѕ." : "Р”РѕР±Р°РІР»РµРЅРѕ РІ РёР·Р±СЂР°РЅРЅРѕРµ.",
         );
-        if (favoriteDeleteButton) {
-            const favoriteId = cleanText(
-                favoriteDeleteButton.getAttribute("data-favorite-id"),
-            );
-            if (!favoriteId) {
-                setStatus(state.ui, "Не удалось определить избранную атаку.");
-                return;
-            }
-            const removed = removeFavoriteEntryById(favoriteId);
-            if (!removed) {
-                setStatus(state.ui, "Запись в избранном уже удалена.");
-                return;
-            }
-            if (state.activeTab === "favorites") {
-                renderActiveTab(state.ui);
-            }
-            setStatus(state.ui, "Удалено из избранного.");
-            return;
+        return;
+      }
+      const favoriteDeleteButton = event.target.closest(
+        ".smm-favorite-del-btn[data-favorite-id]",
+      );
+      if (favoriteDeleteButton) {
+        const favoriteId = cleanText(
+          favoriteDeleteButton.getAttribute("data-favorite-id"),
+        );
+        if (!favoriteId) {
+          setStatus(state.ui, "Не удалось определить избранную атаку.");
+          return;
         }
-
-        const target = event.target.closest(".smm-plan-btn");
-        if (!target) return;
-        if (target.classList.contains("smm-open-hub-btn")) {
-            const incomingIdForHub = cleanText(
-                target.getAttribute("data-incoming-id"),
-            );
-            void sendIncomingTimingToHubQuery({
-                incomingId: incomingIdForHub,
-                source: "overlay_buttons",
-            });
-            return;
+        const removed = removeFavoriteEntryById(favoriteId);
+        if (!removed) {
+          setStatus(state.ui, "Запись в избранном уже удалена.");
+          return;
         }
+        if (state.activeTab === "favorites") {
+          renderActiveTab(state.ui);
+        }
+        setStatus(state.ui, "Удалено из избранного.");
+        return;
+      }
 
-        const incomingId = cleanText(target.getAttribute("data-incoming-id"));
-        const action = cleanText(target.getAttribute("data-action"));
-        const sourceTab =
-              cleanText(target.getAttribute("data-source-tab")) ||
-              (state.activeTab === "favorites" ? "favorites" : null);
-        activateIncomingPlanAction(incomingId, action, null, sourceTab);
+      const target = event.target.closest(".smm-plan-btn");
+      if (!target) return;
+      if (target.classList.contains("smm-open-hub-btn")) {
+        const incomingIdForHub = cleanText(
+          target.getAttribute("data-incoming-id"),
+        );
+        void sendIncomingTimingToHubQuery({
+          incomingId: incomingIdForHub,
+          source: "overlay_buttons",
+        });
+        return;
+      }
+
+      const incomingId = cleanText(target.getAttribute("data-incoming-id"));
+      const action = cleanText(target.getAttribute("data-action"));
+      const sourceTab =
+        cleanText(target.getAttribute("data-source-tab")) ||
+        (state.activeTab === "favorites" ? "favorites" : null);
+      activateIncomingPlanAction(incomingId, action, null, sourceTab);
     });
 
-      state.ui.list.addEventListener("input", (event) => {
-          const tribeSearchInput = event.target.closest(".smm-tribe-search-input");
-          if (tribeSearchInput) {
-              state.tribeSearchQuery = cleanText(tribeSearchInput.value) || "";
-              if (state.activeTab === "tribe") {
-                  renderTribeTab(state.ui);
-              }
-              return;
-          }
-          const tribeFilterToggle = event.target.closest(".smm-tribe-filter-toggle");
-          if (tribeFilterToggle) {
-              const filterKey = cleanText(
-                  tribeFilterToggle.getAttribute("data-filter"),
-              );
-              const checked = Boolean(tribeFilterToggle.checked);
-              if (filterKey === "noble") state.tribeFilterNoble = checked;
-              if (filterKey === "large") state.tribeFilterLarge = checked;
-              if (filterKey === "medium") state.tribeFilterMedium = checked;
-              if (state.activeTab === "tribe") {
-                  renderTribeTab(state.ui);
-              }
-              return;
-          }
-          const scale = event.target.closest(".smm-row-scale");
-          if (scale) {
-              const row = scale.closest(".smm-slice-row");
-              if (!row) return;
-              applyRowScaleToInputs(row);
-              updateSliceRowState(row);
-              updateCountdownNodes();
-              return;
-          }
-
-          const input = event.target.closest(".smm-slice-input, .smm-sigil-input");
-          if (!input) return;
-          const row = input.closest(".smm-slice-row");
-          if (!row) return;
-          updateSliceRowState(row);
-          updateCountdownNodes();
-      });
-      state.ui.list.addEventListener("change", (event) => {
-          const tribeOwnerSelect = event.target.closest(".smm-tribe-owner-select");
-          if (tribeOwnerSelect) {
-              const nextOwnerNick =
-                    normalizeNickKey(tribeOwnerSelect.value) || "all";
-              state.tribeOwnerNickFilter = nextOwnerNick;
-              if (state.activeTab === "tribe") {
-                  renderTribeTab(state.ui);
-              }
-              return;
-          }
-          const groupSelect = event.target.closest(
-              'select[data-village-group-select="1"]',
-          );
-          if (!groupSelect) return;
-          const nextGroupId = normalizeVillageGroupId(groupSelect.value);
-          const nearestSource =
-                cleanText(groupSelect.getAttribute("data-nearest-source")) ||
-                cleanText(
-                    safe(
-                        () =>
-                        groupSelect
-                        .closest(".smm-nearest-dialog-backdrop")
-                        .getAttribute("data-nearest-source"),
-                        null,
-                    ),
-                ) ||
-                null;
-          groupSelect.disabled = true;
-          (async () => {
-              try {
-                  const changedResult = await switchVillageGroupAndReloadTroops({
-                      nextGroupId,
-                      statusTarget: state.ui,
-                  });
-                  if (!changedResult.changed) {
-                      setStatus(
-                          state.ui,
-                          `Группа «${changedResult.groupLabel}» уже выбрана.`,
-                      );
-                      syncAllVillageGroupSelects(document);
-                      return;
-                  }
-                  const statusText = `Группа «${changedResult.groupLabel}»: загружено деревень ${changedResult.villagesCount}.`;
-                  renderMeta(state.ui, state.snapshot);
-                  renderActiveTab(state.ui);
-                  if (nearestSource) {
-                      await openNearestSlicesDialog({ source: nearestSource });
-                  }
-                  setStatus(state.ui, statusText);
-                  rerenderAllMessageInlinePanels(statusText);
-              } catch (error) {
-                  const text = cleanText(error && error.message) || "unknown";
-                  setStatus(state.ui, `Ошибка загрузки группы: ${text}`);
-              } finally {
-                  syncAllVillageGroupSelects(document);
-                  groupSelect.disabled = false;
-              }
-          })();
-      });
-
-      // Важно: сначала полностью поднимаем интерактивный UI,
-      // и только после этого запускаем сетевой цикл хаба в фоне.
-      setTimeout(() => {
-          if (!state.ui) return;
-          startHubSyncLoop();
-      }, 0);
-  };
-
-      const messagePlanningScreen = isMessagePlanningScreen();
-      const useMessageInlineScenario = shouldUseMessageInlineScenario();
-      ensureMessageActionListenerBound();
-      if (messagePlanningScreen && useMessageInlineScenario) {
-          bootstrapMessageInlinePlanning();
-      } else {
-          if (messagePlanningScreen) {
-              state.messageMode = false;
-              clearMessageInlineActionButtons();
-          }
-          initUi();
-          setTimeout(() => {
-              void refreshData();
-          }, 0);
+    state.ui.list.addEventListener("input", (event) => {
+      const tribeSearchInput = event.target.closest(".smm-tribe-search-input");
+      if (tribeSearchInput) {
+        state.tribeSearchQuery = cleanText(tribeSearchInput.value) || "";
+        if (state.activeTab === "tribe") {
+          renderTribeTab(state.ui);
+        }
+        return;
+      }
+      const tribeFilterToggle = event.target.closest(".smm-tribe-filter-toggle");
+      if (tribeFilterToggle) {
+        const filterKey = cleanText(
+          tribeFilterToggle.getAttribute("data-filter"),
+        );
+        const checked = Boolean(tribeFilterToggle.checked);
+        if (filterKey === "noble") state.tribeFilterNoble = checked;
+        if (filterKey === "large") state.tribeFilterLarge = checked;
+        if (filterKey === "medium") state.tribeFilterMedium = checked;
+        if (state.activeTab === "tribe") {
+          renderTribeTab(state.ui);
+        }
+        return;
+      }
+      const scale = event.target.closest(".smm-row-scale");
+      if (scale) {
+        const row = scale.closest(".smm-slice-row");
+        if (!row) return;
+        applyRowScaleToInputs(row);
+        updateSliceRowState(row);
+        updateCountdownNodes();
+        return;
       }
 
-     window.ScriptMM = {
+      const input = event.target.closest(".smm-slice-input, .smm-sigil-input");
+      if (!input) return;
+      const row = input.closest(".smm-slice-row");
+      if (!row) return;
+      updateSliceRowState(row);
+      updateCountdownNodes();
+    });
+    state.ui.list.addEventListener("change", (event) => {
+      const tribeOwnerSelect = event.target.closest(".smm-tribe-owner-select");
+      if (tribeOwnerSelect) {
+        const nextOwnerNick =
+          normalizeNickKey(tribeOwnerSelect.value) || "all";
+        state.tribeOwnerNickFilter = nextOwnerNick;
+        if (state.activeTab === "tribe") {
+          renderTribeTab(state.ui);
+        }
+        return;
+      }
+      const groupSelect = event.target.closest(
+        'select[data-village-group-select="1"]',
+      );
+      if (!groupSelect) return;
+      const nextGroupId = normalizeVillageGroupId(groupSelect.value);
+      const nearestSource =
+        cleanText(groupSelect.getAttribute("data-nearest-source")) ||
+        cleanText(
+          safe(
+            () =>
+              groupSelect
+                .closest(".smm-nearest-dialog-backdrop")
+                .getAttribute("data-nearest-source"),
+            null,
+          ),
+        ) ||
+        null;
+      groupSelect.disabled = true;
+      (async () => {
+        try {
+          const changedResult = await switchVillageGroupAndReloadTroops({
+            nextGroupId,
+            statusTarget: state.ui,
+          });
+          if (!changedResult.changed) {
+            setStatus(
+              state.ui,
+              `Группа «${changedResult.groupLabel}» уже выбрана.`,
+            );
+            syncAllVillageGroupSelects(document);
+            return;
+          }
+          const statusText = `Группа «${changedResult.groupLabel}»: загружено деревень ${changedResult.villagesCount}.`;
+          renderMeta(state.ui, state.snapshot);
+          renderActiveTab(state.ui);
+          if (nearestSource) {
+            await openNearestSlicesDialog({ source: nearestSource });
+          }
+          setStatus(state.ui, statusText);
+          rerenderAllMessageInlinePanels(statusText);
+        } catch (error) {
+          const text = cleanText(error && error.message) || "unknown";
+          setStatus(state.ui, `Ошибка загрузки группы: ${text}`);
+        } finally {
+          syncAllVillageGroupSelects(document);
+          groupSelect.disabled = false;
+        }
+      })();
+    });
+
+    // Важно: сначала полностью поднимаем интерактивный UI,
+    // и только после этого запускаем сетевой цикл хаба в фоне.
+    setTimeout(() => {
+      if (!state.ui) return;
+      startHubSyncLoop();
+    }, 0);
+  };
+
+  const messagePlanningScreen = isMessagePlanningScreen();
+  const useMessageInlineScenario = shouldUseMessageInlineScenario();
+  ensureMessageActionListenerBound();
+  if (messagePlanningScreen && useMessageInlineScenario) {
+    bootstrapMessageInlinePlanning();
+  } else {
+    if (messagePlanningScreen) {
+      state.messageMode = false;
+      clearMessageInlineActionButtons();
+    }
+    initUi();
+    setTimeout(() => {
+      void refreshData();
+    }, 0);
+  }
+
+  window.ScriptMM = {
     version: VERSION,
     refresh: refreshData,
     storageKeys: STORAGE_KEYS,
     getMessageParserDebug: () => {
-        const payload = parseMessagePlanningPayload(document);
-        const dumpItems =
-            payload && payload.dump && Array.isArray(payload.dump.items)
-                ? payload.dump.items
-                : [];
-        const anchors =
-            payload && Array.isArray(payload.anchors) ? payload.anchors : [];
-        return {
-            url: location.href,
-            isMessagePlanningScreen: isMessagePlanningScreen(),
-            itemsCount: dumpItems.length,
-            anchorsCount: anchors.length,
-            sampleItems: dumpItems.slice(0, 5).map((item) => ({
-                id: item && item.id,
-                originCoord: item && item.originCoord,
-                targetCoord: item && item.targetCoord,
-                arrivalText: item && item.arrivalText,
-                arrivalMs: item && item.arrivalMs,
-            })),
-            sampleAnchors: anchors.slice(0, 5).map((anchor) => ({
-                incomingId: anchor && anchor.incomingId,
-                timeToken: anchor && anchor.timeToken,
-                originCoord: anchor && anchor.originCoord,
-                targetCoord: anchor && anchor.targetCoord,
-                hasSourceNode: Boolean(
-                    anchor && anchor.sourceNode && anchor.sourceNode.isConnected,
-                ),
-                hasHost: Boolean(
-                    anchor && anchor.hostElement && anchor.hostElement.isConnected,
-                ),
-                line: anchor && anchor.line,
-            })),
-        };
+      const payload = parseMessagePlanningPayload(document);
+      const dumpItems =
+        payload && payload.dump && Array.isArray(payload.dump.items)
+          ? payload.dump.items
+          : [];
+      const anchors =
+        payload && Array.isArray(payload.anchors) ? payload.anchors : [];
+      return {
+        url: location.href,
+        isMessagePlanningScreen: isMessagePlanningScreen(),
+        itemsCount: dumpItems.length,
+        anchorsCount: anchors.length,
+        sampleItems: dumpItems.slice(0, 5).map((item) => ({
+          id: item && item.id,
+          originCoord: item && item.originCoord,
+          targetCoord: item && item.targetCoord,
+          arrivalText: item && item.arrivalText,
+          arrivalMs: item && item.arrivalMs,
+        })),
+        sampleAnchors: anchors.slice(0, 5).map((anchor) => ({
+          incomingId: anchor && anchor.incomingId,
+          timeToken: anchor && anchor.timeToken,
+          originCoord: anchor && anchor.originCoord,
+          targetCoord: anchor && anchor.targetCoord,
+          hasSourceNode: Boolean(
+            anchor && anchor.sourceNode && anchor.sourceNode.isConnected,
+          ),
+          hasHost: Boolean(
+            anchor && anchor.hostElement && anchor.hostElement.isConnected,
+          ),
+          line: anchor && anchor.line,
+        })),
+      };
     },
     getOwnCommands: () => {
-        const dump = state.overviewCommandsDump;
-        return dump && Array.isArray(dump.items) ? dump.items : [];
+      const dump = state.overviewCommandsDump;
+      return dump && Array.isArray(dump.items) ? dump.items : [];
     },
     getDefenseDebug: () => {
-        const defenseTroopsModel =
-            state.troopsDefense &&
-            Array.isArray(state.troopsDefense.villages) &&
-            state.troopsDefense.villages.length
-                ? state.troopsDefense
-                : state.troops;
-        const map = buildIncomingDefenseAssessmentMap({
-            incomings: state.incomings,
-            troops: defenseTroopsModel,
-            supportIncomings: state.supportIncomings,
-            overviewCommands: state.overviewCommandsDump,
-        });
-        const items =
-            state.incomings && Array.isArray(state.incomings.items)
-                ? state.incomings.items
-                : [];
-        return items.map((item) => {
-            const id = String((item && item.id) || "");
-            return {
-                id,
-                type: getIncomingTypeKey(item),
-                threatType: getIncomingThreatType(item),
-                targetCoord: item && item.targetCoord,
-                targetVillageId: item && item.targetVillageId,
-                player: item && item.player,
-                playerId: item && item.playerId,
-                assessment: map.get(id) || null,
-            };
-        });
+      const defenseTroopsModel =
+        state.troopsDefense &&
+        Array.isArray(state.troopsDefense.villages) &&
+        state.troopsDefense.villages.length
+          ? state.troopsDefense
+          : state.troops;
+      const map = buildIncomingDefenseAssessmentMap({
+        incomings: state.incomings,
+        troops: defenseTroopsModel,
+        supportIncomings: state.supportIncomings,
+        overviewCommands: state.overviewCommandsDump,
+      });
+      const items =
+        state.incomings && Array.isArray(state.incomings.items)
+          ? state.incomings.items
+          : [];
+      return items.map((item) => {
+        const id = String((item && item.id) || "");
+        return {
+          id,
+          type: getIncomingTypeKey(item),
+          threatType: getIncomingThreatType(item),
+          targetCoord: item && item.targetCoord,
+          targetVillageId: item && item.targetVillageId,
+          player: item && item.player,
+          playerId: item && item.playerId,
+          assessment: map.get(id) || null,
+        };
+      });
     },
     getIncomingsEtaDebug: () => {
-        const items =
-            state.incomings && Array.isArray(state.incomings.items)
-                ? state.incomings.items
-                : [];
-        return items.map((item) => {
-            const eta = toFiniteEpochMs(item && item.etaEpochMs);
-            return {
-                id: cleanText(item && item.id) || null,
-                type:
-                    cleanText(item && item.displayType) ||
-                    cleanText(item && item.commandType) ||
-                    null,
-                targetCoord:
-                    cleanText(item && (item.targetCoord || item.target)) || null,
-                arrivalText: cleanText(item && item.arrivalText) || null,
-                arrivalMs: Number.isFinite(Number(item && item.arrivalMs))
-                    ? Number(item.arrivalMs)
-                    : null,
-                timerText: cleanText(item && item.timerText) || null,
-                timerSeconds: Number.isFinite(Number(item && item.timerSeconds))
-                    ? Number(item.timerSeconds)
-                    : null,
-                etaEpochMs: Number.isFinite(eta) ? eta : null,
-                etaIso: Number.isFinite(eta) ? new Date(eta).toISOString() : null,
-                arrivalEpochSource: cleanText(item && item.arrivalEpochSource) || null,
-            };
-        });
+      const items =
+        state.incomings && Array.isArray(state.incomings.items)
+          ? state.incomings.items
+          : [];
+      return items.map((item) => ({
+        id: cleanText(item && item.id) || null,
+        type:
+          cleanText(item && item.displayType) ||
+          cleanText(item && item.commandType) ||
+          null,
+        targetCoord:
+          cleanText(item && (item.targetCoord || item.target)) || null,
+        arrivalText: cleanText(item && item.arrivalText) || null,
+        arrivalMs: Number.isFinite(Number(item && item.arrivalMs))
+          ? Number(item.arrivalMs)
+          : null,
+        timerText: cleanText(item && item.timerText) || null,
+        timerSeconds: Number.isFinite(Number(item && item.timerSeconds))
+          ? Number(item.timerSeconds)
+          : null,
+        etaEpochMs: Number.isFinite(toFiniteEpochMs(item && item.etaEpochMs))
+          ? toFiniteEpochMs(item.etaEpochMs)
+          : null,
+        etaIso: Number.isFinite(toFiniteEpochMs(item && item.etaEpochMs))
+          ? new Date(toFiniteEpochMs(item.etaEpochMs)).toISOString()
+          : null,
+        arrivalEpochSource: cleanText(item && item.arrivalEpochSource) || null,
+      }));
     },
     getForumAutoFavoritesDebug: () => {
-        const uiSettings = normalizeUiSettings(readJson(STORAGE_KEYS.uiSettings));
-        const payload = parseMessagePlanningPayload(document);
-        const dumpItems =
-            payload && payload.dump && Array.isArray(payload.dump.items)
-                ? payload.dump.items
-                : [];
-        const hints = parseForumSliceAutoFavoriteHints(document);
-        return {
-            url: location.href,
-            isForumThreadPlanningScreen: isForumThreadPlanningScreen(),
-            favoritesEnabled: Boolean(uiSettings && uiSettings.favoritesEnabled),
-            parseDebug: cloneSerializable(state.forumAutoFavoriteParseDebug, null),
-            parsedHints: hints.length,
-            sampleHints: hints.slice(0, 10),
-            parsedIncomingItems: dumpItems.length,
-        };
+      const uiSettings = normalizeUiSettings(readJson(STORAGE_KEYS.uiSettings));
+      const payload = parseMessagePlanningPayload(document);
+      const dumpItems =
+        payload && payload.dump && Array.isArray(payload.dump.items)
+          ? payload.dump.items
+          : [];
+      const hints = parseForumSliceAutoFavoriteHints(document);
+      return {
+        url: location.href,
+        isForumThreadPlanningScreen: isForumThreadPlanningScreen(),
+        favoritesEnabled: Boolean(uiSettings && uiSettings.favoritesEnabled),
+        parseDebug: cloneSerializable(state.forumAutoFavoriteParseDebug, null),
+        parsedHints: hints.length,
+        sampleHints: hints.slice(0, 10),
+        parsedIncomingItems: dumpItems.length,
+      };
     },
     getState: () => state,
-};
-
+  };
+})();
 (() => {
-    const BTN_ID = "hub-top-toggle-btn";
-    const STYLE_ID = "hub-top-toggle-style";
-    const HIDE_STYLE_ID = "hub-hide-on-boot-style";
-    const STORAGE_KEY = "hub_panel_hidden_v1";
+  const BTN_ID = 'hub-top-toggle-btn';
+  const STYLE_ID = 'hub-top-toggle-style';
+  const HIDE_STYLE_ID = 'hub-hide-on-boot-style';
+  const STORAGE_KEY = 'hub_panel_hidden_v1';
 
-    function isHiddenSaved() {
-        try {
-            return localStorage.getItem(STORAGE_KEY) === "1";
-        } catch (_) {
-            return false;
+  function isHiddenSaved() {
+    try { return localStorage.getItem(STORAGE_KEY) === '1'; } catch (_) { return false; }
+  }
+
+  function setHiddenSaved(v) {
+    try { localStorage.setItem(STORAGE_KEY, v ? '1' : '0'); } catch (_) {}
+  }
+
+  function applyBootHideRule(hide) {
+    let st = document.getElementById(HIDE_STYLE_ID);
+    if (hide) {
+      if (!st) {
+        st = document.createElement('style');
+        st.id = HIDE_STYLE_ID;
+        st.textContent = '[data-hub-panel="1"], .hub-command-panel { display: none !important; }';
+        (document.head || document.documentElement).appendChild(st);
+      }
+    } else if (st) {
+      st.remove();
+    }
+  }
+
+  function findHubPanels() {
+    const res = [];
+    document.querySelectorAll('div, section, dialog').forEach((el) => {
+      if (el.id === BTN_ID || el.closest?.('#' + BTN_ID)) return;
+      const head = (el.textContent || '').slice(0, 300);
+      if (head.includes('Command Panel by GGG') || head.includes('fetch-based data collector')) {
+        el.dataset.hubPanel = '1';
+        res.push(el);
+      }
+    });
+    return res;
+  }
+
+  function applyVisibility() {
+    const hidden = isHiddenSaved();
+    applyBootHideRule(hidden);
+    const panels = findHubPanels();
+    panels.forEach((p) => {
+      p.style.setProperty('display', hidden ? 'none' : 'block', 'important');
+    });
+    const btn = document.getElementById(BTN_ID);
+    if (btn) {
+      btn.textContent = hidden ? 'Хабл' : 'Скрыть Хабл';
+      btn.classList.toggle('hub-active', !hidden);
+    }
+  }
+
+  function toggleHub() {
+    const nextHidden = !isHiddenSaved();
+    setHiddenSaved(nextHidden);
+    applyVisibility();
+  }
+
+  function ensureBtn() {
+    if (!document.getElementById(STYLE_ID)) {
+      const style = document.createElement('style');
+      style.id = STYLE_ID;
+      style.textContent = `
+        #${BTN_ID} {
+          position: fixed; top: 4px; right: 120px; padding: 3px 9px;
+          font-size: 11px; font-weight: 700; color: #fff3d1;
+          background: linear-gradient(to bottom, #7a4b1e, #4e2d10);
+          border: 1px solid #c99b52; border-radius: 3px; cursor: pointer; z-index: 999999;
         }
+        #${BTN_ID}.hub-active { background: linear-gradient(to bottom, #b87324, #734211); }
+      `;
+      (document.head || document.documentElement).appendChild(style);
     }
-
-    function setHiddenSaved(v) {
-        try {
-            localStorage.setItem(STORAGE_KEY, v ? "1" : "0");
-        } catch (_) {}
+    if (!document.getElementById(BTN_ID) && document.body) {
+      const btn = document.createElement('button');
+      btn.id = BTN_ID;
+      btn.type = 'button';
+      btn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); toggleHub(); });
+      document.body.appendChild(btn);
     }
+    applyVisibility();
+  }
 
-    function applyBootHideRule(hide) {
-        let st = document.getElementById(HIDE_STYLE_ID);
-        if (hide) {
-            if (!st) {
-                st = document.createElement("style");
-                st.id = HIDE_STYLE_ID;
-                st.textContent =
-                    '[data-hub-panel="1"], .hub-command-panel { display: none !important; }';
-                (document.head || document.documentElement).appendChild(st);
-            }
-        } else if (st) {
-            st.remove();
-        }
-    }
+  applyBootHideRule(isHiddenSaved());
 
-    function findHubPanels() {
-        const res = [];
-        document.querySelectorAll("div, section, dialog").forEach((el) => {
-            if (el.id === BTN_ID || el.closest?.("#" + BTN_ID)) return;
-            const head = (el.textContent || "").slice(0, 300);
-            if (
-                head.includes("Command Panel by GGG") ||
-                head.includes("fetch-based data collector")
-            ) {
-                el.dataset.hubPanel = "1";
-                res.push(el);
-            }
-        });
-        return res;
-    }
+  document.addEventListener('keydown', (e) => {
+    if (e.altKey && e.code === 'KeyH') { e.preventDefault(); toggleHub(); }
+  });
 
-    function applyVisibility() {
-        const hidden = isHiddenSaved();
-        applyBootHideRule(hidden);
-        const panels = findHubPanels();
-        panels.forEach((p) => {
-            if (hidden) {
-                p.style.setProperty("display", "none", "important");
-            } else {
-                p.style.removeProperty("display");
-            }
-        });
-        const btn = document.getElementById(BTN_ID);
-        if (btn) {
-            btn.textContent = hidden ? "Хабл" : "Скрыть Хабл";
-            btn.classList.toggle("hub-active", !hidden);
-        }
-    }
-
-    function toggleHub() {
-        const nextHidden = !isHiddenSaved();
-        setHiddenSaved(nextHidden);
-        applyVisibility();
-    }
-
-    function ensureBtn() {
-        if (!document.getElementById(STYLE_ID)) {
-            const style = document.createElement("style");
-            style.id = STYLE_ID;
-            style.textContent = `
-                #${BTN_ID} {
-                    position: fixed; top: 4px; right: 120px; padding: 3px 9px;
-                    font-size: 11px; font-weight: 700; color: #fff3d1;
-                    background: linear-gradient(to bottom, #7a4b1e, #4e2d10);
-                    border: 1px solid #c99b52; border-radius: 3px; cursor: pointer; z-index: 999999;
-                }
-                #${BTN_ID}.hub-active { background: linear-gradient(to bottom, #b87324, #734211); }
-            `;
-            (document.head || document.documentElement).appendChild(style);
-        }
-        if (!document.getElementById(BTN_ID) && document.body) {
-            const btn = document.createElement("button");
-            btn.id = BTN_ID;
-            btn.type = "button";
-            btn.addEventListener("click", (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                toggleHub();
-            });
-            document.body.appendChild(btn);
-        }
-        applyVisibility();
-    }
-
-    if (!window.__hubToggleHotkeyBound) {
-        window.__hubToggleHotkeyBound = true;
-        document.addEventListener("keydown", (e) => {
-            if (e.altKey && e.code === "KeyH") {
-                e.preventDefault();
-                toggleHub();
-            }
-        });
-    }
-
-    applyBootHideRule(isHiddenSaved());
-
-    if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", ensureBtn, { once: true });
-    } else {
-        ensureBtn();
-    }
-    setTimeout(ensureBtn, 400);
-    setTimeout(ensureBtn, 1500);
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', ensureBtn, { once: true });
+  } else {
+    ensureBtn();
+  }
+  setTimeout(applyVisibility, 400);
+  setTimeout(applyVisibility, 1500);
 })();
