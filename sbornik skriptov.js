@@ -1716,9 +1716,9 @@
             : `Скрипт ${i}`;
 
         buttonsHTML += `
-            <button class="tw-hub-btn" data-target="script${i}" style="background: #3b2812; border: 1px solid #7d510f; color: #f4e4bc; padding: 6px 8px; text-align: left; font-size: 10px; font-weight: bold; cursor: pointer; border-radius: 3px; display: flex; align-items: center; justify-content: space-between; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+            <button class="tw-hub-btn" data-target="script${i}" style="background: #3b2812; border: 1px solid #7d510f; color: #f4e4bc; padding: 6px 8px; text-align: left; font-size: 12px; font-weight: bold; cursor: pointer; border-radius: 3px; display: flex; align-items: center; justify-content: space-between; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
                 <span style="overflow: hidden; text-overflow: ellipsis;">⚡ ${name}</span>
-                <span style="font-size: 8px; background: #5a3b0c; padding: 2px 4px; border-radius: 2px; color: #ffd700; flex-shrink: 0; margin-left: 4px;">#${i}</span>
+                <span style="font-size: 10px; background: #5a3b0c; padding: 2px 4px; border-radius: 2px; color: #ffd700; flex-shrink: 0; margin-left: 4px;">#${i}</span>
             </button>
         `;
 
