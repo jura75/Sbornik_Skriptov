@@ -28,8 +28,8 @@
         else if (i === 6) defaultLinks['script6'] = "https://raw.githack.com/jura75/Sbornik_Skriptov/refs/heads/main/Massfeyk.js";
         else if (i === 7) defaultLinks['script7'] =
         else if (i === 8) defaultLinks['script8'] =
-        else if (i === 11) defaultLinks['script11'] =
-        else if (i === 12) defaultLinks['script12'] =
+        else if (i === 11) defaultLinks['script11'] ="https://raw.githack.com/jura75/Sbornik_Skriptov/refs/heads/main/Skaner%2BPlaner20%25.js";
+        else if (i === 12) defaultLinks['script12'] ="https://raw.githack.com/jura75/Sbornik_Skriptov/refs/heads/main/Zametki-Otchetov.js";
         else if (i === 13) defaultLinks['script13'] ="https://raw.githack.com/jura75/Sbornik_Skriptov/refs/heads/main/Xab.js";
         else defaultLinks['script' + i] = "";
     }
