@@ -29,6 +29,7 @@
         else if (i === 11) defaultLinks['script11'] ="https://raw.githack.com/jura75/Sbornik_Skriptov/refs/heads/main/Skaner%2BPlaner20%25.js";
         else if (i === 12) defaultLinks['script12'] ="https://raw.githack.com/jura75/Sbornik_Skriptov/refs/heads/main/Zametki-Otchetov.js";
         else if (i === 13) defaultLinks['script13'] ="https://raw.githack.com/jura75/Sbornik_Skriptov/refs/heads/main/Xab.js";
+        else if (i === 14) defaultLinks['script14'] ="https://raw.githack.com/jura75/Sbornik_Skriptov/refs/heads/main/Sbor_Voyska_Plemya.js"; 
         else defaultLinks['script' + i] = "";
     }
 
@@ -1709,6 +1710,7 @@
             : (i === 11) ? "Сканер+План20%"
             : (i === 12) ? "📝Заметки-Отчётов"
             : (i === 13) ? "Хаб"
+            : (i === 14) ? "⌚️Сбор_Войска_Племя"
             : `Скрипт ${i}`;
 
         buttonsHTML += `
