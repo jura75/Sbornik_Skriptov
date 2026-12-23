@@ -1732,7 +1732,7 @@
 
     panel.innerHTML = `
         <div id="tw-hub-header" style="background: #1a1006; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #7d510f; cursor: move; user-select: none; flex-shrink: 0;">
-            <b style="font-size: 12px; color: #f4e4bc;">🛠️ Тактический Хаб Обезбашки (30 Скриптов)</b>
+            <b style="font-size: 12px; color: #f4e4bc;">🛠️ Сборник-Скриптов 🤡 (30 Скриптов)</b>
             <span id="tw-hub-close" style="cursor: pointer; color: #a63a3a; font-weight: bold; font-size: 14px; padding: 0 4px;" title="Закрыть">✕</span>
         </div>
 
