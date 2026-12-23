@@ -1,5 +1,5 @@
 // ==UserScript==
-// @name         TW Custom Tactical Hub (30 Links, 2 Columns)
+// @name         TW Custom Tactical Hub (40 Links, 2 Columns)
 // @namespace    https://www.innogames.com/
 // @version      2.8
 // @match        https://*.voynaplemyon.com/game.php*
@@ -19,7 +19,7 @@
     }
 
     let defaultLinks = {};
-    for (let i = 1; i <= 30; i++) {
+    for (let i = 1; i <= 40; i++) {
         if (i === 1) defaultLinks['script1'] = "https://raw.githack.com/jura75/Mega-Skanner-Plan-Builder/main/Mega-Skanner-Plan-Builder.js";
         else if (i === 2) defaultLinks['script2'] = "https://raw.githack.com/jura75/Skaner-KAZUAL-20-1/main/Skaner-KAZUAL-20-1.js";
         else if (i === 3) defaultLinks['script3'] = "https://raw.githack.com/jura75/tw-snipe-planner/main/tw-snipe-planner.js";
@@ -34,7 +34,7 @@
         else defaultLinks['script' + i] = "";
     }
 
-    let scriptLinks = JSON.parse(localStorage.getItem('twHubLinks30') || JSON.stringify(defaultLinks));
+    let scriptLinks = JSON.parse(localStorage.getItem('twHubLinks40') || JSON.stringify(defaultLinks));
 
     function runEmbeddedFakeTrain() {
         if (typeof window.DEBUG !== 'boolean') window.DEBUG = false;
@@ -1697,7 +1697,7 @@
     let buttonsHTML = '';
     let inputsHTML = '';
 
-    for (let i = 1; i <= 30; i++) {
+    for (let i = 1; i <= 40; i++) {
         let name = (i === 1) ? "Сканер-Планировщик"
             : (i === 2) ? "Казуал / 20:1 Сканер"
             : (i === 3) ? "Мульти-Планер"
@@ -1732,13 +1732,13 @@
 
     panel.innerHTML = `
         <div id="tw-hub-header" style="background: #1a1006; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #7d510f; cursor: move; user-select: none; flex-shrink: 0;">
-            <b style="font-size: 12px; color: #f4e4bc;">🛠️ Сборник-Скриптов 🤡 (30 Скриптов)</b>
+            <b style="font-size: 12px; color: #f4e4bc;">🛠️ Сборник-Скриптов 🤡 (40 Скриптов)</b>
             <span id="tw-hub-close" style="cursor: pointer; color: #a63a3a; font-weight: bold; font-size: 14px; padding: 0 4px;" title="Закрыть">✕</span>
         </div>
 
         <div style="padding: 10px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; flex-grow: 1;">
             <div style="font-size: 10px; color: #c8b188; border-bottom: 1px dashed #5a3b0c; padding-bottom: 4px;">
-                💡 Кликни на кнопку для запуска скрипта. Все 30 слотов распределены в две колонки.
+                💡 Кликни на кнопку для запуска скрипта. Все 40 слотов распределены в две колонки.
             </div>
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
@@ -1746,13 +1746,13 @@
             </div>
 
             <details style="background: #1f1408; border: 1px solid #5a3b0c; border-radius: 3px; padding: 6px; margin-top: 6px;">
-                <summary style="font-size: 10px; font-weight: bold; color: #ffd700; cursor: pointer; user-select: none;">⚙️ Редактор всех 30 ссылок (Открыть/Закрыть)</summary>
+                <summary style="font-size: 10px; font-weight: bold; color: #ffd700; cursor: pointer; user-select: none;">⚙️ Редактор всех 40 ссылок (Открыть/Закрыть)</summary>
 
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px;">
                     ${inputsHTML}
                 </div>
 
-                <button id="tw-save-links" style="margin-top: 10px; background: #4a3b2c; color: #fff; border: 1px solid #7d510f; font-size: 10px; padding: 6px 12px; cursor: pointer; border-radius: 2px; font-weight: bold; display: block; width: 100%;">💾 Сохранить все 30 ссылок</button>
+                <button id="tw-save-links" style="margin-top: 10px; background: #4a3b2c; color: #fff; border: 1px solid #7d510f; font-size: 10px; padding: 6px 12px; cursor: pointer; border-radius: 2px; font-weight: bold; display: block; width: 100%;">💾 Сохранить все 40 ссылок</button>
             </details>
         </div>
 
@@ -1799,14 +1799,14 @@
     document.getElementById('tw-hub-close').onclick = () => panel.remove();
 
     document.getElementById('tw-save-links').onclick = () => {
-        for (let i = 1; i <= 30; i++) {
+        for (let i = 1; i <= 40; i++) {
             let inputEl = document.getElementById('tw-link-input-script' + i);
             if (inputEl) {
                 scriptLinks['script' + i] = inputEl.value.trim();
             }
         }
         localStorage.setItem('twHubLinks30', JSON.stringify(scriptLinks));
-        alert('Все 30 ссылок успешно сохранены в память браузера!');
+        alert('Все 40 ссылок успешно сохранены в память браузера!');
     };
 
     panel.querySelectorAll('.tw-hub-btn').forEach(btn => {
