@@ -30,7 +30,7 @@
             { label: "Казуал / 20:1 Сканер", url: "https://raw.githack.com/jura75/Skaner-KAZUAL-20-1/main/Skaner-KAZUAL-20-1.js" },
         ],
         2: [
-            { label: "(Вариант 1)", url: "" },
+            { label: "(Планер_Среза_Задефа)", url: "https://raw.githack.com/jura75/tw-tactical-hub/refs/heads/main/tw-tactical-hub.js" },
             { label: "(вариант 2)", url: "" }
         ],
         3: [
