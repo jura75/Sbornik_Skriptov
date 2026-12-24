@@ -28,6 +28,7 @@
         1: [
             { label: "🔎Сканер-Планировщик", url: "https://raw.githack.com/jura75/Mega-Skanner-Plan-Builder/main/Mega-Skanner-Plan-Builder.js" },
             { label: "Казуал / 20:1 Сканер", url: "https://raw.githack.com/jura75/Skaner-KAZUAL-20-1/main/Skaner-KAZUAL-20-1.js" },
+            { label: "Сканер+План20%", url: "https://raw.githack.com/jura75/Sbornik_Skriptov/refs/heads/main/Skaner%2BPlaner20%25.js" },
         ],
         2: [
             { label: "(🗡️Планер_Среза_Задефа)", url: "https://raw.githack.com/jura75/tw-tactical-hub/refs/heads/main/tw-tactical-hub.js" },
@@ -43,11 +44,12 @@
         ],
         5: [
             { label: "Масс-Рассылка-Писем", url: "https://raw.githack.com/jura75/Sbornik_Skriptov/refs/heads/main/AvtoMassPisem.js" },
-            { label: "Масс-Рассылка (вариант 2)", url: "" }
+            { label: "ФейкПисьма", url: "https://raw.githack.com/jura75/Sbornik_Skriptov/refs/heads/main/Massfeyk.js" },
+            { label: "Масс-Рассылка (вариант 3)", url: "" }
         ],
         6: [
-            { label: "ФейкПисьма", url: "https://raw.githack.com/jura75/Sbornik_Skriptov/refs/heads/main/Massfeyk.js" },
-            { label: "ФейкПисьма (вариант 2)", url: "" }
+            { label: "(вариант 1)", url: "" }
+            { label: "(вариант 2)", url: "" }
         ],
         7: [
             { label: "Срез-Отменой (встроенный)", url: "", embedded: "srez" },
@@ -68,8 +70,8 @@
             { label: "Фейк Паровоз (вариант 2)", url: "" }
         ],
         11: [
-            { label: "Сканер+План20%", url: "https://raw.githack.com/jura75/Sbornik_Skriptov/refs/heads/main/Skaner%2BPlaner20%25.js" },
-            { label: "Сканер+План20% (вариант 2)", url: "" }
+            { label: "(вариант 1)", url: "" }
+            { label: "(вариант 2)", url: "" }
         ],
         12: [
             { label: "📝 Заметки-Отчётов", url: "https://raw.githack.com/jura75/Sbornik_Skriptov/refs/heads/main/Zametki-Otchetov.js" },
