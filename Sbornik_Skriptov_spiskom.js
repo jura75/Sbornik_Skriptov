@@ -27,11 +27,11 @@
     const defaultSlotVariants = {
         1: [
             { label: "Сканер-Планировщик", url: "https://raw.githack.com/jura75/Mega-Skanner-Plan-Builder/main/Mega-Skanner-Plan-Builder.js" },
-            { label: "Сканер-Планировщик (вариант 2)", url: "" }
+            { label: "Казуал / 20:1 Сканер", url: "https://raw.githack.com/jura75/Skaner-KAZUAL-20-1/main/Skaner-KAZUAL-20-1.js" },
         ],
         2: [
-            { label: "Казуал / 20:1 Сканер", url: "https://raw.githack.com/jura75/Skaner-KAZUAL-20-1/main/Skaner-KAZUAL-20-1.js" },
-            { label: "Казуал / 20:1 (вариант 2)", url: "" }
+            { label: "(Вариант 1)", url: "" },
+            { label: "(вариант 2)", url: "" }
         ],
         3: [
             { label: "Мульти-Планер", url: "https://raw.githack.com/jura75/tw-snipe-planner/main/tw-snipe-planner.js" },
