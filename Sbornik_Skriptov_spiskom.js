@@ -45,11 +45,10 @@
         5: [
             { label: "Масс-Рассылка-Писем", url: "https://raw.githack.com/jura75/Sbornik_Skriptov/refs/heads/main/AvtoMassPisem.js" },
             { label: "ФейкПисьма", url: "https://raw.githack.com/jura75/Sbornik_Skriptov/refs/heads/main/Massfeyk.js" },
-            { label: "Масс-Рассылка (вариант 3)", url: "" }
+            { label: "(вариант 3)", url: "" }
         ],
         6: [
             { label: "(вариант 1)", url: "" }
-            { label: "(вариант 2)", url: "" }
         ],
         7: [
             { label: "Срез-Отменой (встроенный)", url: "", embedded: "srez" },
@@ -71,7 +70,6 @@
         ],
         11: [
             { label: "(вариант 1)", url: "" }
-            { label: "(вариант 2)", url: "" }
         ],
         12: [
             { label: "📝 Заметки-Отчётов", url: "https://raw.githack.com/jura75/Sbornik_Skriptov/refs/heads/main/Zametki-Otchetov.js" },
