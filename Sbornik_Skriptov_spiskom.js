@@ -26,15 +26,15 @@
     // { label: "Название в списке", url: "https://...", embedded: "fakeTrain" | "srez" | "dsCoords" | "coordExtractor" | null }
     const defaultSlotVariants = {
         1: [
-            { label: "Сканер-Планировщик", url: "https://raw.githack.com/jura75/Mega-Skanner-Plan-Builder/main/Mega-Skanner-Plan-Builder.js" },
+            { label: "🔎Сканер-Планировщик", url: "https://raw.githack.com/jura75/Mega-Skanner-Plan-Builder/main/Mega-Skanner-Plan-Builder.js" },
             { label: "Казуал / 20:1 Сканер", url: "https://raw.githack.com/jura75/Skaner-KAZUAL-20-1/main/Skaner-KAZUAL-20-1.js" },
         ],
         2: [
-            { label: "(Планер_Среза_Задефа)", url: "https://raw.githack.com/jura75/tw-tactical-hub/refs/heads/main/tw-tactical-hub.js" },
+            { label: "(🗡️Планер_Среза_Задефа)", url: "https://raw.githack.com/jura75/tw-tactical-hub/refs/heads/main/tw-tactical-hub.js" },
             { label: "(вариант 2)", url: "" }
         ],
         3: [
-            { label: "Мульти-Планер", url: "https://raw.githack.com/jura75/tw-snipe-planner/main/tw-snipe-planner.js" },
+            { label: "⚔️Мульти-Планер", url: "https://raw.githack.com/jura75/tw-snipe-planner/main/tw-snipe-planner.js" },
             { label: "Мульти-Планер (вариант 2)", url: "" }
         ],
         4: [
