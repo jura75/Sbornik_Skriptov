@@ -57,14 +57,12 @@
             { label: "Срез-Отменой (вариант 2)", url: "" }
         ],
         8: [
-            { label: "ДС-Координаты (встроенный)", url: "", embedded: "dsCoords" },
-            { label: "ДС-Координаты (вариант 2)", url: "" }
+            { label: "ДС-Координаты", url: "https://raw.githack.com/jura75/Sbornik_Skriptov/refs/heads/main/DS-Sbor_koordinat.js" },
+            { label: "Извлекатель координат (встроенный)", url: "", embedded: "coordExtractor" },
+            { label: "(вариант 3)", url: "" }
         ],
         9: [
-            { label: "Извлекатель координат (встроенный)", url: "", embedded: "coordExtractor" },
-            { label: "Координаты с карты — вариант 2", url: "" },
-            { label: "Координаты с карты — вариант 3", url: "" },
-            { label: "Координаты с карты — вариант 4", url: "" }
+            { label: "(Скрипт)", url: "" }
         ],
         10: [
             { label: "Фейк Паровоз (встроенный)", url: "", embedded: "fakeTrain" },
