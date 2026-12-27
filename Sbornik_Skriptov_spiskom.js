@@ -43,13 +43,15 @@
             { label: "Верстак (вариант 2)", url: "" }
         ],
         5: [
-            { label: "Масс-Рассылка-Писем", url: "https://raw.githack.com/jura75/Sbornik_Skriptov/refs/heads/main/AvtoMassPisem.js" },
-            { label: "ФейкПисьма", url: "https://raw.githack.com/jura75/Sbornik_Skriptov/refs/heads/main/Massfeyk.js" },
+            { label: "📧Масс-Рассылка-Писем", url: "https://raw.githack.com/jura75/Sbornik_Skriptov/refs/heads/main/AvtoMassPisem.js" },
+            { label: "📧ФейкПисьма", url: "https://raw.githack.com/jura75/Sbornik_Skriptov/refs/heads/main/Massfeyk.js" },
             { label: "(вариант 3)", url: "" }
         ],
         6: [
-            { label: "(вариант 1)", url: "" }
+            { label: "⚔️Кого атакуют в племени", url: "https://raw.githack.com/jura75/Sbornik_Skriptov/refs/heads/main/Kogo_Atakuyt.js" },
+            { label: "⚔️Анализ_Входящих_Атак", url: "https://raw.githack.com/jura75/Sbornik_Skriptov/refs/heads/main/Analiz_vxodyashix-Atak.js" },
         ],
+        
         7: [
             { label: "Срез-Отменой (встроенный)", url: "", embedded: "srez" },
             { label: "Срез-Отменой (вариант 2)", url: "" }
@@ -69,7 +71,7 @@
             { label: "Фейк Паровоз (вариант 2)", url: "" }
         ],
         11: [
-            { label: "(вариант 1)", url: "" }
+            { label: "(Скрипт 11 )", url: "" }
         ],
         12: [
             { label: "📝 Заметки-Отчётов", url: "https://raw.githack.com/jura75/Sbornik_Skriptov/refs/heads/main/Zametki-Otchetov.js" },
@@ -84,8 +86,7 @@
             { label: "Сбор_Войска_Племя (вариант 2)", url: "" }
         ],
         15: [
-            { label: "⚔️ Анализ_Входящих_Атак", url: "https://raw.githack.com/jura75/Sbornik_Skriptov/refs/heads/main/Analiz_vxodyashix-Atak.js" },
-            { label: "Анализ_Входящих_Атак (вариант 2)", url: "" }
+            { label: "(Скрипт 15)", url: "" }
         ]
     };
 
