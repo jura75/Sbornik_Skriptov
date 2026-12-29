@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Монитор плана атак
-// @version      4.2
+// @version      4.7
 // @description  По кнопке сверяет план с приказами, открытыми вам. Только чтение: ничего не отправляет.
 // @match        https://*.voynaplemyon.com/game.php*
 // @grant        none
@@ -11,6 +11,7 @@
     if (typeof game_data === 'undefined') return;
 
     const DELAY = 300;       // пауза между запросами, мс
+    const REPLACE = 3 * 3600000; // замена цели: приход не дальше этого от планового
     const GRACE = 60000;     // сколько ждать после времени отправки, прежде чем писать «не вышел»
     const MONTHS = { янв: 0, фев: 1, мар: 2, апр: 3, мая: 4, май: 4, июн: 5, июл: 6, авг: 7, сен: 8, окт: 9, ноя: 10, дек: 11 };
     const KEY = 'tw_monitor_' + game_data.world;
@@ -80,8 +81,8 @@
     }
 
     // Откуда, куда и время прихода берутся со страницы самого приказа.
-    async function readCommand(id) {
-        const doc = await getDoc('/game.php?' + sitter + 'screen=info_command&type=other&id=' + id);
+    async function readCommand(href) {
+        const doc = await getDoc(href);
         const root = doc.querySelector('#content_value') || doc.body;
         const coords = [...root.querySelectorAll('a[href*="screen=info_village"]')].map(a => (a.textContent.match(/\d{3}\|\d{3}/g) || []).pop()).filter(Boolean);
         let arrive = null;
@@ -91,6 +92,7 @@
         return coords.length >= 2 && arrive ? { from: coords[0], to: coords[1], arrive } : null;
     }
 
+    let report = '';
     async function check(planText, tolerance, progress) {
         const plan = parsePlan(planText);
         if (!plan.length) throw new Error('в тексте не найдено ни одной строки плана');
@@ -99,54 +101,135 @@
         state.cache = state.cache || {};   // разобранные приказы
         const now = serverNow();
         const ids = await getVillageIds();
-        const live = {}, failed = new Set();
+        const live = {}, failed = new Set(), broken = new Set(), diag = {};
         let visible = 0, unreadable = 0;
-        const targets = [...new Set(plan.filter(r => r.send <= now && r.arrive > now).map(r => r.to))];
+        const planned = plan.filter(r => r.arrive > now).map(r => r.to);
+        const extra = (panel.querySelector('#mon_extra').value.match(/\d{3}\|\d{3}/g) || []);
+        if (panel.querySelector('#mon_enemy').checked) {
+            const enemies = new Set(plan.map(r => ids[r.to]?.owner).filter(o => o && o !== '0'));
+            Object.keys(ids).forEach(c => { if (enemies.has(ids[c].owner)) extra.push(c); });
+        }
+        const targets = [...new Set(planned.concat(extra))];
+        if (targets.length > 100 && !confirm('Будет проверено деревень: ' + targets.length + ' (не меньше ' + Math.ceil(targets.length / 120) + ' мин). Большое число запросов повышает риск проверки на бота. Продолжить?')) throw new Error('проверка отменена');
+        let stopped = '';
 
-        for (let i = 0; i < targets.length; i++) {
+        for (let i = 0; i < targets.length && !stopped; i++) {
             progress('Цель ' + (i + 1) + ' из ' + targets.length + '...');
             const to = targets[i];
             if (!ids[to]) { failed.add(to); continue; }
+            try {
             const doc = await getDoc('/game.php?' + sitter + 'screen=info_village&id=' + ids[to].id);
-            const commands = new Set([...doc.querySelectorAll('a[href*="screen=info_command"]')].map(a => a.getAttribute('href').match(/[?&]id=(\d+)/)?.[1]).filter(Boolean));
+            const commands = new Map();
+            doc.querySelectorAll('a[href*="screen=info_command"]').forEach(a => {
+                const href = a.getAttribute('href'), id = href.match(/[?&]id=(\d+)/)?.[1];
+                if (id) commands.set(id, href);
+            });
+            const link = doc.querySelector('a[href*="screen=info_command"]');
+            const block = doc.querySelector('.commands-container, #commands_outgoings, #commands_table') || link?.closest('table') || doc.querySelector('#content_value');
+            // из фрагмента вырезается защитный токен h=
+            diag[to] = { links: commands.size, html: (block?.outerHTML || '').replace(/([?&;]h=)\w+/g, '$1***').replace(/\s+/g, ' ').slice(0, 5000) };
             live[to] = [];
-            for (const id of commands) {
+            for (const [id, href] of commands) {
                 if (!state.cache[id]) {
-                    const info = await readCommand(id);
-                    if (!info) { unreadable++; continue; }
+                    const info = await readCommand(href);
+                    if (!info) { unreadable++; broken.add(to); continue; }
                     state.cache[id] = info;
                 }
                 visible++;
                 live[to].push({ id, ...state.cache[id] });
             }
+            } catch (err) {
+                stopped = err.message;
+                delete live[to];
+            }
         }
 
-        const used = new Set();
+        // Сначала разбираются приказы, пришедшие точно по плану, затем остальные: по наименьшей разнице.
+        const used = new Set(), found = {};
+        const free = r => (live[r.to] || []).filter(c => c.from === r.from && !used.has(c.id));
+        const claim = (r, first) => {
+            const group = free(r).filter(c => Math.abs(c.arrive - first.arrive) <= tolerance);
+            group.forEach(c => used.add(c.id));
+            found[r.key] = { count: group.length, diff: first.arrive - r.arrive };
+        };
+        plan.forEach(r => {
+            const exact = free(r).find(c => Math.abs(c.arrive - r.arrive) <= tolerance);
+            if (!found[r.key] && exact) claim(r, exact);
+        });
+        plan.flatMap(r => free(r).map(c => ({ r, c }))).sort((a, b) => Math.abs(a.c.arrive - a.r.arrive) - Math.abs(b.c.arrive - b.r.arrive))
+            .forEach(({ r, c }) => { if (!found[r.key] && !used.has(c.id)) claim(r, c); });
+        plan.forEach(r => {
+            if (!found[r.key]) return;
+            const extra = free(r);
+            extra.forEach(c => used.add(c.id));
+            found[r.key].count += extra.length;
+        });
+
+        // Игроки, чьи приказы вам точно видны: только для них «не виден» означает «не вышел».
+        // Замена цели: деревня из плана отправила атаку на другую из проверенных целей.
+        Object.values(live).flat()
+            .flatMap(c => plan.filter(r => r.from === c.from && r.to !== c.to && Math.abs(c.arrive - r.arrive) <= REPLACE).map(r => ({ r, c })))
+            .sort((a, b) => Math.abs(a.c.arrive - a.r.arrive) - Math.abs(b.c.arrive - b.r.arrive))
+            .forEach(({ r, c }) => {
+                if (found[r.key] || used.has(c.id) || (state.seen[r.key] && r.arrive <= now)) return;
+                const group = Object.values(live).flat().filter(x => !used.has(x.id) && x.from === c.from && x.to === c.to && Math.abs(x.arrive - c.arrive) <= tolerance);
+                group.forEach(x => used.add(x.id));
+                found[r.key] = { count: group.length, diff: c.arrive - r.arrive, to: c.to };
+            });
+
+        const lost = plan.filter(r => r.send <= now && r.arrive > now && !found[r.key]);
+        const lines = ['Отчёт монитора 4.7, ' + fmt(now), 'целей проверено: ' + targets.length + ', ссылок на приказы: ' + Object.values(diag).reduce((n, d) => n + d.links, 0) + ', прочитано: ' + visible + ', не разобрано: ' + unreadable + ', совпало с планом: ' + used.size];
+        [...new Set(lost.map(r => r.to))].slice(0, 15).forEach(to => {
+            const d = diag[to] || { links: 0 };
+            lines.push('', 'Цель ' + to + ': ссылок на приказы ' + d.links);
+            (live[to] || []).forEach(c => lines.push('  приказ из ' + c.from + ' на ' + c.to + ', приход ' + fmt(c.arrive)));
+            lost.filter(r => r.to === to).forEach(r => lines.push('  в плане без приказа: из ' + r.from + ', приход ' + fmt(r.arrive)));
+        });
+        const sample = lost.map(r => diag[r.to]).find(d => d && d.html);
+        if (sample) lines.push('', '--- фрагмент страницы цели ---', sample.html);
+        report = lines.join('\n');
+
+        state.open = state.open || {};
+        const commandsFrom = new Set(Object.values(live).flat().map(c => c.from));
+        plan.forEach(r => { if (found[r.key] || state.seen[r.key] || commandsFrom.has(r.from)) state.open[r.nick] = true; });
+
         const problems = {};
         let wait = 0;
-        [...plan].sort((a, b) => a.send - b.send).forEach(r => {
-            if (r.send > now) { wait++; return; }
-            const cmds = (live[r.to] || []).filter(c => c.from === r.from && !used.has(c.id));
-            const onTime = cmds.filter(c => Math.abs(c.arrive - r.arrive) <= tolerance);
-            onTime.forEach(c => used.add(c.id));
-            if (onTime.length) {
-                state.seen[r.key] = { count: onTime.length, diff: onTime[0].arrive - r.arrive };
-            } else if (cmds.length) {
-                delete state.seen[r.key];
-                problems[r.key] = { text: '⚠️ вышел НЕ В ТО ВРЕМЯ: приход ' + fmt(cmds[0].arrive) + ' вместо ' + fmt(r.arrive) };
-            } else if (r.arrive <= now) {
-                if (!state.seen[r.key]) problems[r.key] = { text: '❔ уже должен был прийти, проверить нечем' };
+        plan.forEach(r => {
+            if (found[r.key]) { state.seen[r.key] = found[r.key]; return; }
+            const past = r.arrive <= now, was = state.seen[r.key];
+            if (was && was.to && !live[was.to]) return; // замена подтверждена раньше, её цель сейчас не проверялась
+            if (stopped) {
+                if (r.send <= now && !was) problems[r.key] = { text: '❓ проверка прервана, не всё проверено' };
+            } else if (past) {
+                if (!was && r.send <= now) problems[r.key] = { text: '❓ уже должен был прийти, проверить нечем' };
             } else if (failed.has(r.to)) {
-                problems[r.key] = { text: '❔ не найдена деревня-цель' };
+                if (r.send <= now && !was) problems[r.key] = { text: '❓ не найдена деревня-цель' };
+            } else if (broken.has(r.to)) {
+                if (r.send <= now && !was) problems[r.key] = { text: '❓ на цели есть приказ, который не удалось прочитать' };
             } else if (now - r.send >= GRACE) {
-                problems[r.key] = { text: state.seen[r.key] ? '❌ был виден и пропал (отменён?)' : '❌ не виден' };
+                problems[r.key] = { text: was ? '❌ НЕ ВЫШЕЛ: приказ был и пропал (отменён)'
+                    : state.open[r.nick] ? '❌ НЕ ВЫШЕЛ'
+                    : '❓ не видно: у игрока не найдено ни одного приказа (не открыл доступ или не слал)' };
                 delete state.seen[r.key];
-            } else wait++;
+            } else {
+                if (live[r.to]) delete state.seen[r.key];
+                wait++;
+            }
         });
         state.problems = problems;
         state.checked = now;
         save(state);
-        return { total: plan.length, wait, visible, unreadable };
+        return { total: plan.length, wait, visible, unreadable, stopped, checked: targets.length };
+    }
+
+    // «Вышел» и точность времени показываются раздельно.
+    const tolMs = () => (parseFloat(panel.querySelector('#mon_tol').value) || 30) * 1000;
+    function okNote(ok) {
+        const sec = Math.round(Math.abs(ok.diff) / 1000), p = n => String(n).padStart(2, '0');
+        const gap = Math.floor(sec / 3600) + ':' + p(Math.floor(sec / 60) % 60) + ':' + p(sec % 60);
+        const timing = Math.abs(ok.diff) <= tolMs() ? '✅ ВЫШЕЛ вовремя' : '⚠️ ВЫШЕЛ, приход ' + (ok.diff > 0 ? 'ПОЗЖЕ' : 'РАНЬШЕ') + ' плана на ' + gap;
+        return (ok.to ? '🔁 ЗАМЕНА ЦЕЛИ на ' + ok.to + '. ' : '') + timing + ' (приказов: ' + ok.count + ')';
     }
 
     // Отрисовка только по сохранённым данным и часам сервера, без запросов к игре.
@@ -159,10 +242,12 @@
             const ok = seen[r.key];
             if (ok) {
                 hidden.add(r.n);
-                sent.push({ r, note: '✅ приказов: ' + ok.count + ', отклонение ' + Math.round(ok.diff / 1000) + ' с' });
+                sent.push({ r, note: okNote(ok), off: Math.abs(ok.diff) > tolMs(), newTo: ok.to });
             } else if (problems[r.key]) {
+                hidden.add(r.n);
                 missed.push({ r, note: problems[r.key].text });
             } else if (now - r.send >= GRACE) {
+                hidden.add(r.n);
                 due++;
                 missed.push({ r, note: '⏳ время выхода прошло, ещё не проверено' });
             }
@@ -179,11 +264,12 @@
     panel.innerHTML = '<style>.mon_t{width:100%;border-collapse:separate;border-spacing:2px;font-size:11px}.mon_t th{background:#c1a264;text-align:left;padding:3px;position:sticky;top:0}.mon_t td{background:#f4e4bc;padding:3px;vertical-align:top}.mon_t a{color:#603000;font-weight:bold;text-decoration:none}</style>' +
         '<div id="mon_head" style="cursor:move;user-select:none;touch-action:none;background:#c1a264;padding:4px 6px;margin-bottom:4px"><b>✥ Монитор плана атак</b> <button data-a="close" style="float:right">✕</button> <button data-a="layout" style="float:right;margin-right:6px">Сбросить размеры</button></div>' +
         'Допуск по времени прихода, с: <input id="mon_tol" value="30" style="width:45px"> ' +
-        '<button data-a="check" style="font-weight:bold">Проверить</button> <button data-a="reset">Забыть подтверждённые</button> <span id="mon_status"></span>' +
+        '<button data-a="check" style="font-weight:bold">Проверить</button> <button data-a="reset">Забыть подтверждённые</button> <button data-a="report">Отчёт для проверки</button> <span id="mon_status"></span>' +
         '<div style="margin-top:6px"><b>1. Сырой план (<span id="mon_nplan">0</span>)</b><textarea id="mon_plan" style="width:100%;box-sizing:border-box;height:80px;font:11px monospace"></textarea></div>' +
-        box('2. Ещё не отправлено', 'left', '#804000', '<button data-a="copy">Копировать BB-кодами</button>') +
+        '<div style="margin-top:4px">Замены, цели вне плана: <input id="mon_extra" placeholder="512|505 ..." style="width:40%"> <label><input type="checkbox" id="mon_enemy"> искать по всем деревням противников из плана (долго)</label></div>' +
+        box('2. Ещё предстоит отправить', 'left', '#804000', '<button data-a="copy">Копировать BB-кодами</button> <button data-a="copysit">Копировать со ссылками присмотра</button>') +
         box('3. Вышли', 'sent', '#137333', '') +
-        box('4. Не вышли / проверить', 'miss', '#b22222', '') +
+        box('4. Не вышли / не видно', 'miss', '#b22222', '') +
         box('5. Цели по игрокам: игроков', 'join', '#1a4f8b', '<button data-a="copyall">Копировать все BB-кодами</button> <label><input type="checkbox" id="mon_only"> только где 2 атаки и больше</label>');
     const open = document.createElement('button');
     open.textContent = '📡 Монитор атак';
@@ -192,6 +278,11 @@
     document.body.append(open, panel);
     const $ = id => panel.querySelector('#mon_' + id);
     $('plan').value = load().plan || '';
+    $('extra').value = load().extra || '';
+    $('enemy').checked = !!load().enemy;
+    const keep = () => save({ ...load(), extra: $('extra').value, enemy: $('enemy').checked });
+    $('extra').addEventListener('input', keep);
+    $('enemy').addEventListener('change', keep);
 
     const link = (query, html, title) => '<a href="/game.php?' + sitter + query + '" target="_blank" title="' + title + '">' + html + '</a>';
     function village(coords) {
@@ -203,13 +294,17 @@
     }
     const when = t => { const d = new Date(t), p = n => String(n).padStart(2, '0'); return p(d.getUTCDate()) + '.' + p(d.getUTCMonth() + 1) + '.' + d.getUTCFullYear() + '<br>' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes()) + ':' + p(d.getUTCSeconds()); };
     const icon = u => u ? '<img src="' + esc((window.image_base || '/graphic/') + 'unit/unit_' + u + '.png') + '" alt="' + u + '" title="' + u + '">' : '';
+    function links(r) {
+        const sit = sitterUrl(r);
+        return (r.url ? '<a href="' + esc(r.url) + '" target="_blank">Rally point</a>' : '') + (sit ? '<br><a href="' + esc(sit) + '" target="_blank">Присмотр</a>' : '');
+    }
     function table(items, withNote) {
         if (!items.length) return '<div style="padding:6px">пусто</div>';
         const head = ['ID', 'Ник', 'Тип атаки', 'вид', 'откуда', 'куда', 'время отправки', 'время прихода', 'ссылка'].concat(withNote ? ['статус'] : []);
-        return '<table class="mon_t"><tr>' + head.map(h => '<th>' + h + '</th>').join('') + '</tr>' + items.map(({ r, note }) => '<tr><td>' + [
+        return '<table class="mon_t"><tr>' + head.map(h => '<th>' + h + '</th>').join('') + '</tr>' + items.map(({ r, note, newTo }) => '<tr><td>' + [
             r.id, esc(r.nick), esc(r.type), icon(r.unit), village(r.from), village(r.to), '<b>' + when(r.send) + '</b>', when(r.arrive),
-            r.url ? '<a href="' + esc(r.url) + '" target="_blank">Rally point</a>' : ''
-        ].concat(withNote ? [esc(note)] : []).join('</td><td>') + '</td></tr>').join('') + '</table>';
+            links(r)
+        ].concat(withNote ? [esc(note) + (newTo ? '<br>' + village(newTo) : '')] : []).join('</td><td>') + '</td></tr>').join('') + '</table>';
     }
 
     // Владелец цели → его деревни → кто атакует, в порядке прихода.
@@ -239,15 +334,33 @@
     function joint(list) {
         if (!list.length) return '<div style="padding:6px">пусто</div>';
         const state = load(), seen = state.seen || {}, problems = state.problems || {};
-        const mark = r => seen[r.key] ? '✅ вышел' : problems[r.key] ? esc(problems[r.key].text) : '';
+        const mark = r => seen[r.key] ? esc(okNote(seen[r.key])) : problems[r.key] ? esc(problems[r.key].text) : '';
         const head = ['Деревня', 'Кто атакует', 'Тип атаки', 'откуда', 'время отправки', 'время прихода', 'ссылка', 'статус'];
         return list.map(g => '<div style="background:#804000;color:#fff;padding:4px 6px;margin-top:6px"><b>Игрок: ' + esc(g.name) + '</b> — деревень: ' + g.list.length + ', атак: ' + g.count +
             ' <button data-a="copyt" data-to="' + esc(g.name) + '">Копировать</button></div>' +
             '<table class="mon_t" style="table-layout:fixed"><tr>' + head.map(h => '<th style="position:static">' + h + '</th>').join('') + '</tr>' +
             g.list.map(v => v.rows.map((r, i) => '<tr>' + (i ? '' : '<td rowspan="' + v.rows.length + '">' + village(v.to) + '<br>атак: ' + v.rows.length + '</td>') + '<td>' +
                 ['<b>' + esc(r.nick) + '</b>', icon(r.unit) + ' ' + esc(r.type), village(r.from), '<b>' + when(r.send) + '</b>', when(r.arrive),
-                    r.url ? '<a href="' + esc(r.url) + '" target="_blank">Rally point</a>' : '', mark(r)].join('</td><td>') + '</td></tr>').join('')).join('') +
+                    links(r), mark(r)].join('</td><td>') + '</td></tr>').join('')).join('') +
             '</table>').join('');
+    }
+    // Ссылка на площадь деревни-источника с t=ID хозяина: открывается у того, кто за ним присматривает.
+    function sitterUrl(r) {
+        const v = villageIds && villageIds[r.from], [x, y] = r.to.split('|');
+        return v && v.owner !== '0' ? location.origin + '/game.php?village=' + v.id + '&screen=place&x=' + x + '&y=' + y + '&t=' + v.owner : '';
+    }
+    // Добавляет колонку «присмотр» в готовый план, не меняя самих атак.
+    function withSitterLinks(text) {
+        const rows = new Map(parsePlan($('plan').value).map(r => [r.key, r]));
+        return text.split('\n').map(line => {
+            if (line.includes(']Присмотр[/url]')) return line;
+            if (line.includes('[/**]')) return line.includes('присмотр') ? line : line.replace('[/**]', '[||]присмотр[/**]');
+            const r = parsePlan(line)[0];
+            const url = r && rows.has(r.key) && sitterUrl(r);
+            if (!url) return line;
+            const cell = '[|][url=' + url + ']Присмотр[/url]';
+            return line.includes('[/*]') ? line.replace('[/*]', cell + '[/*]') : line.replace(/\r?$/, cell);
+        }).join('\n');
     }
     function copy(text, message) {
         const done = () => { $('status').textContent = message; };
@@ -270,7 +383,7 @@
         $('njoin').textContent = list.length;
         $('nplan').textContent = v.total;
         $('nleft').textContent = v.rest.length;
-        $('nsent').textContent = v.sent.length;
+        $('nsent').textContent = v.sent.length + ', не по времени: ' + v.sent.filter(i => i.off).length + ', замен: ' + v.sent.filter(i => i.newTo).length;
         $('nmiss').textContent = v.missed.length;
         const label = '📡 Монитор атак' + (v.due ? ' (пора проверить: ' + v.due + ')' : '');
         if (open.textContent !== label) open.textContent = label;
@@ -279,6 +392,7 @@
     open.addEventListener('click', () => { getVillageIds().then(render).catch(e => { $('status').textContent = 'Ошибка: ' + e.message; }); });
     $('plan').addEventListener('input', () => { save({ ...load(), plan: $('plan').value }); render(); });
     $('only').addEventListener('change', render);
+    $('tol').addEventListener('input', render);
     render();
     setInterval(render, 1000);
 
@@ -332,6 +446,11 @@
         }
         if (action === 'reset' && confirm('Забыть подтверждённые атаки?')) { save({ plan: $('plan').value }); render(); }
         if (action === 'copy') copy(rest, 'Остаток плана скопирован');
+        if (action === 'copysit') {
+            try { await getVillageIds(); copy(withSitterLinks(rest), 'План со ссылками присмотра скопирован'); }
+            catch (err) { $('status').textContent = 'Ошибка: ' + err.message; }
+        }
+        if (action === 'report') report ? copy(report, 'Отчёт скопирован') : ($('status').textContent = 'Сначала нажмите «Проверить»');
         if (action === 'copyall') copy(groups().map(groupBB).join('\n\n'), 'Все игроки скопированы');
         if (action === 'copyt') {
             const group = groups().find(g => g.name === e.target.dataset.to);
@@ -344,7 +463,7 @@
             save({ ...load(), plan: $('plan').value });
             const r = await check($('plan').value, (parseFloat($('tol').value) || 30) * 1000, t => { $('status').textContent = t; });
             render();
-            $('status').textContent = 'Проверено ' + fmt(serverNow()) + ': строк ' + r.total + ', ещё рано ' + r.wait + ', приказов прочитано ' + r.visible + (r.unreadable ? ', не разобрано ' + r.unreadable : '');
+            $('status').textContent = (r.stopped ? 'ПРЕРВАНО: ' + r.stopped + '. ' : 'Проверено ') + fmt(serverNow()) + ': деревень ' + r.checked + ', строк ' + r.total + ', ещё рано ' + r.wait + ', приказов прочитано ' + r.visible + ' (отчёт — кнопкой «Отчёт для проверки»)' + (r.unreadable ? ', не разобрано ' + r.unreadable : '');
         } catch (err) {
             $('status').textContent = 'Ошибка: ' + err.message;
         }
